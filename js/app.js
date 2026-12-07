@@ -1,0 +1,276 @@
+/* Crudus Lux <> Ex Umbra: the piece, the history, the finger and the light. */
+
+import { DB, FEEL, VERSION } from './db.js';
+import { Renderer } from './gl.js';
+import { loadPiece, savePiece, askToKeep, getSetting, setSetting } from './store.js';
+import { UI } from './ui.js';
+
+const W = DB.story.w, H = DB.story.h;
+
+/* ---------- the piece ---------- */
+function newPiece() {
+  return {
+    v: 1,
+    layers: [{ id: 1, name: 'layer 1', sketch: false, visible: true }],
+    active: 1,
+    bg: 'black',
+    ops: [],
+    redo: [],
+    nextId: 2,
+    tools: JSON.parse(JSON.stringify(FEEL.defaults)),
+    tool: 'glow',
+    color: '#d12d69'
+  };
+}
+
+export const app = {
+  piece: null,
+  r: null,
+  ui: null,
+  ceiling: DB.layerCap,
+  live: null,          /* the stroke under the finger */
+  stats: { fps: 0, delay: 0, coalesced: false, persisted: false, frames: [], delays: [] },
+  dirty: true,
+
+  layer(id) { return this.piece.layers.find(l => l.id === id); },
+  activeLayer() { return this.layer(this.piece.active) || this.piece.layers[this.piece.layers.length - 1]; },
+  bgColor() { const b = DB.backgrounds.find(x => x.id === this.piece.bg); return b ? b.c : '#000000'; },
+  settings(tool) { return this.piece.tools[tool || this.piece.tool]; },
+
+  /* ---------- layers ---------- */
+  allocate(L) {
+    L.t = this.r.target();
+    if (!L.t) throw new Error('No room for another layer on this phone.');
+  },
+  rebuild(L) {
+    this.r.clear(L.t, [0, 0, 0, 0]);
+    for (const op of this.piece.ops) if (op.k === 'stroke' && op.layer === L.id) this.r.paintStroke(op, L.t);
+  },
+  addLayer(sketch) {
+    const p = this.piece;
+    if (p.layers.length >= this.ceiling) return false;
+    if (sketch && p.layers.some(l => l.sketch)) return false;
+    const id = p.nextId++;
+    const n = p.layers.filter(l => !l.sketch).length + 1;
+    const L = { id, name: sketch ? 'sketch' : 'layer ' + n, sketch: !!sketch, visible: true };
+    this.allocate(L);
+    p.layers.push(L);
+    p.active = id;
+    this.push({ k: 'addLayer', layer: meta(L), at: p.layers.length - 1 });
+    return true;
+  },
+  removeLayer(id) {
+    const p = this.piece;
+    if (p.layers.length <= 1) return false;
+    const at = p.layers.findIndex(l => l.id === id);
+    if (at < 0) return false;
+    const [L] = p.layers.splice(at, 1);
+    this.r.free(L.t); L.t = null;
+    if (p.active === id) p.active = p.layers[Math.min(at, p.layers.length - 1)].id;
+    this.push({ k: 'removeLayer', layer: meta(L), at });
+    return true;
+  },
+  setActive(id) { this.piece.active = id; this.changed(true); },
+  toggleVisible(id) { const L = this.layer(id); if (L) { L.visible = !L.visible; this.changed(true); } },
+  setBackground(id) { this.piece.bg = id; this.changed(true); },
+
+  /* ---------- history: every stroke can be taken back and brought forward again ---------- */
+  push(op) {
+    this.piece.ops.push(op);
+    this.piece.redo = [];
+    this.changed(false);
+    this.scheduleSave(120);
+  },
+  undo() {
+    const p = this.piece, op = p.ops.pop();
+    if (!op) return;
+    p.redo.push(op);
+    if (op.k === 'stroke') { const L = this.layer(op.layer); if (L) this.rebuild(L); }
+    else if (op.k === 'addLayer') {
+      const at = p.layers.findIndex(l => l.id === op.layer.id);
+      if (at >= 0) { this.r.free(p.layers[at].t); p.layers.splice(at, 1); }
+      if (!this.layer(p.active)) p.active = p.layers[p.layers.length - 1].id;
+    } else if (op.k === 'removeLayer') {
+      const L = Object.assign({}, op.layer);
+      this.allocate(L);
+      p.layers.splice(op.at, 0, L);
+      this.rebuild(L);
+      p.active = L.id;
+    }
+    this.changed(true);
+  },
+  redo() {
+    const p = this.piece, op = p.redo.pop();
+    if (!op) return;
+    p.ops.push(op);
+    if (op.k === 'stroke') { const L = this.layer(op.layer); if (L) this.r.paintStroke(op, L.t); }
+    else if (op.k === 'addLayer') {
+      const L = Object.assign({}, op.layer);
+      this.allocate(L);
+      p.layers.splice(op.at, 0, L);
+      p.active = L.id;
+    } else if (op.k === 'removeLayer') {
+      const at = p.layers.findIndex(l => l.id === op.layer.id);
+      if (at >= 0) { this.r.free(p.layers[at].t); p.layers.splice(at, 1); }
+      if (!this.layer(p.active)) p.active = p.layers[p.layers.length - 1].id;
+    }
+    this.changed(true);
+  },
+
+  /* ---------- drawing ---------- */
+  startStroke(x, y, t) {
+    const s = this.settings();
+    const tool = this.piece.tool;
+    const A = this.activeLayer();
+    if (!A.visible) A.visible = true;      /* drawing on a hidden layer shows it */
+    this.r.beginLive(this.piece.layers, this.bgColor(), A.id);
+    this.live = {
+      k: 'stroke', layer: this.activeLayer().id, tool,
+      color: tool === 'shadow' || tool === 'eraser' ? '#000000' : this.piece.color,
+      size: s.size, softness: tool === 'pencil' || tool === 'mesh' ? 0 : s.softness, opacity: s.opacity,
+      taper: s.taper, seed: Math.random(),
+      pts: [x, y], times: [t], w: null, drawn: 0
+    };
+    this.r.beginStroke();
+  },
+  addPoint(x, y, t) {
+    const s = this.live; if (!s) return;
+    const n = s.pts.length;
+    const dx = x - s.pts[n - 2], dy = y - s.pts[n - 1];
+    if (dx * dx + dy * dy < 0.0001) return;     /* the very same spot: nothing new to draw */
+    s.pts.push(x, y); s.times.push(t);
+  },
+  endStroke(lifted) {
+    const s = this.live; if (!s) return;
+    this.live = null;
+    s.w = taperWidths(s, lifted);
+    const op = {
+      k: 'stroke', layer: s.layer, tool: s.tool, color: s.color, size: s.size, softness: s.softness,
+      opacity: s.opacity, taper: s.taper, seed: s.seed,
+      pts: s.pts.map(v => Math.round(v * 10) / 10), w: s.w ? s.w.map(v => Math.round(v * 1000) / 1000) : null
+    };
+    const L = this.layer(op.layer);
+    if (L) { this.r.beginStroke(); this.r.drawSegments(op, 0); this.r.bake(op, L.t); }
+    this.push(op);
+  },
+
+  /* ---------- the picture ---------- */
+  changed(save) { this.dirty = true; if (save) this.scheduleSave(); this.request(); },
+  request() { if (!this.raf) this.raf = requestAnimationFrame(t => this.frame(t)); },
+  frame(now) {
+    this.raf = 0;
+    const s = this.live;
+    if (s) {
+      const nPts = s.pts.length / 2;
+      if (!s.dot) { if (nPts === 1) this.r.drawSegments(s, 0, 0); s.dot = true; }
+      if (nPts - 1 > s.drawn) { this.r.drawSegments(s, s.drawn, nPts - 1); s.drawn = nPts - 1; }
+    }
+    if (s) this.r.composeLive(s);
+    else this.r.compose(this.piece.layers, this.bgColor());
+    this.r.present();
+    this.dirty = false;
+    /* the readout: frames per second while drawing, and how long a touch waits for its light */
+    const st = this.stats;
+    st.frames.push(now); while (st.frames.length > 30) st.frames.shift();
+    if (st.frames.length > 5) st.fps = Math.round(1000 * (st.frames.length - 1) / (st.frames[st.frames.length - 1] - st.frames[0]));
+    if (this.lastEventTime) { st.delays.push(performance.now() - this.lastEventTime); this.lastEventTime = 0; while (st.delays.length > 30) st.delays.shift(); st.delay = Math.round(st.delays.reduce((a, b) => a + b, 0) / st.delays.length); }
+    if (this.ui) this.ui.readout();
+    if (s) this.request();
+  },
+
+  scheduleSave(ms) {
+    clearTimeout(this.saveT);
+    this.saveT = setTimeout(() => this.saveNow(), ms || 400);
+  },
+  async saveNow() {
+    clearTimeout(this.saveT);
+    if (this.loadFailed) return;            /* the stored piece could not be read: never save over it */
+    const p = this.piece;
+    const plain = Object.assign({}, p, { layers: p.layers.map(meta) });
+    try { await savePiece(plain); this.stats.saved = new Date(); } catch (e) { this.stats.saveError = String(e); }
+    if (this.ui) this.ui.readout();
+  },
+
+  /* ---------- export: the story picture, 1206 x 2144 PNG ---------- */
+  picture(what, bgMode) {
+    const p = this.piece;
+    let bg = this.bgColor(), seeThrough = false;
+    if (bgMode === 'see-through' || (bgMode === 'as drawn' && !bg)) { bg = null; seeThrough = true; }
+    if (bgMode === 'on black') bg = '#000000';
+    const opts = { ignoreVisibility: what !== 'whole piece' };
+    if (what === 'whole piece') opts.skipSketch = true;
+    if (what === 'this layer') opts.only = this.activeLayer().id;
+    if (what === 'sketch layer') { const sk = p.layers.find(l => l.sketch); if (!sk) return null; opts.only = sk.id; }
+    this.r.compose(p.layers, bg, opts);
+    const px = this.r.readPicture(seeThrough);
+    this.changed(false);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    c.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0);
+    return c;
+  }
+};
+
+/* readbacks for the checks (tools/check.py): what the screen holds at full view brightness */
+app.snapshot = function () {
+  this.r.compose(this.piece.layers, this.bgColor(), {});
+  this._snap = this.r.readPicture(false);
+  this.changed(false);
+  return true;
+};
+app.px = function (x, y) { const i = (Math.round(y) * W + Math.round(x)) * 4, s = this._snap; return [s[i], s[i + 1], s[i + 2], s[i + 3]]; };
+app.hash = function () { let h = 2166136261 >>> 0; const s = this._snap; for (let i = 0; i < s.length; i += 1) { h ^= s[i]; h = Math.imul(h, 16777619) >>> 0; } return h; };
+app.maxChannel = function () { let m = 0; const s = this._snap; for (let i = 0; i < s.length; i += 4) { const v = Math.min(s[i], s[i + 1], s[i + 2]); if (v > m) m = v; } return m; };
+
+function meta(L) { return { id: L.id, name: L.name, sketch: L.sketch, visible: L.visible }; }
+
+/* a lift while still moving thins the tail, over a length set by the taper string; never rounds a corner */
+function taperWidths(s, lifted) {
+  const n = s.pts.length / 2;
+  if (!lifted || !s.taper || n < 3) return null;
+  const k = Math.max(0, n - 4);
+  const dt = s.times[n - 1] - s.times[k];
+  let dist = 0;
+  for (let i = k; i < n - 1; i++) dist += Math.hypot(s.pts[i * 2 + 2] - s.pts[i * 2], s.pts[i * 2 + 3] - s.pts[i * 2 + 1]);
+  const speed = dist / Math.max(dt, 1);
+  if (speed < FEEL.taperSpeed) return null;
+  const L = s.taper * FEEL.taperLen * Math.min(2, speed / FEEL.taperSpeed);
+  const w = new Array(n).fill(1);
+  let fromEnd = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    if (i < n - 1) fromEnd += Math.hypot(s.pts[i * 2 + 2] - s.pts[i * 2], s.pts[i * 2 + 3] - s.pts[i * 2 + 1]);
+    if (fromEnd >= L) break;
+    w[i] = 0.12 + 0.88 * (fromEnd / L);
+  }
+  return w;
+}
+
+/* ---------- start ---------- */
+async function start() {
+  const canvas = document.getElementById('art');
+  try { app.r = new Renderer(canvas); }
+  catch (e) { document.getElementById('fail').textContent = String(e.message || e); document.getElementById('fail').hidden = false; return; }
+  app.ceiling = app.r.measureCeiling(DB.layerCap);
+  let saved = null;
+  try { saved = await loadPiece(); }
+  catch (e) { app.loadFailed = true; app.stats.saveError = 'your saved piece could not be opened, so nothing is saved over it'; }
+  app.piece = saved && saved.v === 1 ? Object.assign(newPiece(), saved) : newPiece();
+  if (!app.piece.tools) app.piece.tools = JSON.parse(JSON.stringify(FEEL.defaults));
+  for (const t of DB.tools) app.piece.tools[t] = Object.assign({}, FEEL.defaults[t], app.piece.tools[t]);
+  try { for (const L of app.piece.layers) { app.allocate(L); app.rebuild(L); } }
+  catch (e) { const f = document.getElementById('fail'); f.textContent = String(e.message || e); f.hidden = false; return; }
+  if (!app.layer(app.piece.active)) app.piece.active = app.piece.layers[app.piece.layers.length - 1].id;
+  app.stats.persisted = await askToKeep();
+  app.stats.coalesced = typeof PointerEvent !== 'undefined' && 'getCoalescedEvents' in PointerEvent.prototype;
+  app.ui = new UI(app, { tone: getSetting('tone', DB.defaultTone), setSetting, getSetting, version: VERSION });
+  app.changed(false);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) app.saveNow(); });
+  /* iOS can take the light away when the app sleeps; the piece is safe in its strokes, so it simply reopens */
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); app.saveNow(); });
+  canvas.addEventListener('webglcontextrestored', () => location.reload());
+  window.addEventListener('pagehide', () => app.saveNow());
+  window.__app = app;
+  document.title = 'Crudus Lux <> Ex Umbra';
+  document.body.dataset.ready = '1';
+}
+
+start();

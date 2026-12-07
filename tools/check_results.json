@@ -1,0 +1,439 @@
+{
+ "lines": [
+  [
+   "loads with no page errors",
+   "PASS",
+   ""
+  ],
+  [
+   "the build carries its own version",
+   "PASS",
+   "α0.1"
+  ],
+  [
+   "the layer ceiling is measured and shown",
+   "PASS",
+   "12 layers"
+  ],
+  [
+   "the clean line: every corner of a fast zigzag holds light at the turn",
+   "PASS",
+   "corner light 130, 130, 130"
+  ],
+  [
+   "no beads along a stroke (even light along its length)",
+   "PASS",
+   "variation 0.0% of mean 130"
+  ],
+  [
+   "stroke ends carry no blob",
+   "PASS",
+   "end 130 vs middle 130"
+  ],
+  [
+   "hair thin: the smallest pencil is about one pixel wide",
+   "PASS",
+   "2 px wide, peak 102"
+  ],
+  [
+   "hair thin: the line never breaks into dots",
+   "PASS",
+   "weakest point 124 of 102"
+  ],
+  [
+   "light adds up where strokes cross (in the glow, off the core)",
+   "PASS",
+   "single 28, crossing 56"
+  ],
+  [
+   "a crossing of one colour keeps its hue",
+   "PASS",
+   "338° → 338°"
+  ],
+  [
+   "no pixel goes flat white (white is only ever a placed Blind)",
+   "PASS",
+   "whitest pixel floor 233"
+  ],
+  [
+   "colours piled together lean toward near-white",
+   "PASS",
+   "[247, 228, 239]"
+  ],
+  [
+   "a readable core when focused",
+   "PASS",
+   "core/edge 130.07"
+  ],
+  [
+   "a readable core when shining",
+   "PASS",
+   "core/edge 2.58"
+  ],
+  [
+   "mesh: light in the gaps is as bright as bare light",
+   "PASS",
+   "brightest gap 100% of bare"
+  ],
+  [
+   "mesh: under a strand the light drops",
+   "PASS",
+   "darkest strand 54% of bare"
+  ],
+  [
+   "mesh: more passes let less light through",
+   "PASS",
+   "103 → 80"
+  ],
+  [
+   "a dark stroke covers light drawn before it",
+   "PASS",
+   "luminance 0"
+  ],
+  [
+   "light drawn after dark shines over it",
+   "PASS",
+   "luminance 163"
+  ],
+  [
+   "shadow: the defined end is a hard edge",
+   "PASS",
+   "edge 2 px wide"
+  ],
+  [
+   "shadow: the muted end is a slow fade",
+   "PASS",
+   "edge 44 px wide"
+  ],
+  [
+   "pure black reads against the dark-colour background",
+   "PASS",
+   "black 0 vs background 56"
+  ],
+  [
+   "undo: the picture equals, pixel for pixel, the picture at that stroke",
+   "PASS",
+   "213814397 / 213814397"
+  ],
+  [
+   "redo brings it back the same",
+   "PASS",
+   "199059696 / 199059696"
+  ],
+  [
+   "undo all the way back is an empty canvas",
+   "PASS",
+   ""
+  ],
+  [
+   "a new layer is added and becomes the one drawn on",
+   "PASS",
+   ""
+  ],
+  [
+   "the eye hides a layer (the picture returns to without it)",
+   "PASS",
+   ""
+  ],
+  [
+   "the eye shows it again",
+   "PASS",
+   ""
+  ],
+  [
+   "holding a row shows remove",
+   "PASS",
+   ""
+  ],
+  [
+   "remove takes the layer away",
+   "PASS",
+   ""
+  ],
+  [
+   "undo brings a removed layer back, strokes and all",
+   "PASS",
+   ""
+  ],
+  [
+   "tapping a row makes it the layer drawn on",
+   "PASS",
+   ""
+  ],
+  [
+   "across layers the upper layer wins",
+   "PASS",
+   "luminance where the upper light crosses lower dark 163"
+  ],
+  [
+   "the sketch layer shows while drawing",
+   "PASS",
+   ""
+  ],
+  [
+   "the sketch layer never saves into the piece",
+   "PASS",
+   "blue at the sketch line in the saved piece: 0"
+  ],
+  [
+   "the sketch layer saves on its own",
+   "PASS",
+   "blue 186"
+  ],
+  [
+   "at the ceiling, new layer says it is full",
+   "PASS",
+   ""
+  ],
+  [
+   "the background changes after the drawing is done",
+   "PASS",
+   "[0, 0, 0] → [38, 60, 64]"
+  ],
+  [
+   "save: whole piece, as drawn, 1206 x 2144",
+   "PASS",
+   "1206x2144, see-through pixels 0"
+  ],
+  [
+   "save: whole piece, see-through, 1206 x 2144",
+   "PASS",
+   "1206x2144, see-through pixels 2536632"
+  ],
+  [
+   "save: this layer, on black, 1206 x 2144",
+   "PASS",
+   "1206x2144, see-through pixels 0"
+  ],
+  [
+   "a see-through save has no dark fringe round a glow",
+   "PASS",
+   "darkest coloured pixel in the glow 242"
+  ],
+  [
+   "the saved file matches the canvas at full view brightness",
+   "PASS",
+   "screen [245, 94, 149] file [245, 94, 149]"
+  ],
+  [
+   "view brightness leaves the file alone",
+   "PASS",
+   ""
+  ],
+  [
+   "the save menu offers what, background and size",
+   "PASS",
+   ""
+  ],
+  [
+   "save to photos: the share sheet, or the picture shown to press and hold",
+   "PASS",
+   ""
+  ],
+  [
+   "save to photos lands in the camera roll",
+   "NEEDS HIS HANDS",
+   "the share sheet only exists on his iPhone"
+  ],
+  [
+   "close mid-piece and reopen: the piece is there",
+   "PASS",
+   ""
+  ],
+  [
+   "it survives on his phone, in the home-screen app",
+   "NEEDS HIS HANDS",
+   "storage rules differ on iOS"
+  ],
+  [
+   "taper: a lift while moving thins the tail",
+   "PASS",
+   "[1, 0.12]"
+  ],
+  [
+   "taper at zero: the line stays as wide as set",
+   "PASS",
+   ""
+  ],
+  [
+   "finger down: every lamp goes out; lift: they come back",
+   "PASS",
+   "0 / 1"
+  ],
+  [
+   "tap selects the pencil",
+   "PASS",
+   ""
+  ],
+  [
+   "tap selects the glow",
+   "PASS",
+   ""
+  ],
+  [
+   "tap selects the mesh",
+   "PASS",
+   ""
+  ],
+  [
+   "tap selects the shadow",
+   "PASS",
+   ""
+  ],
+  [
+   "tap selects the eraser",
+   "PASS",
+   ""
+  ],
+  [
+   "hold a pen: its strings rise (glow: size, softness, opacity, taper)",
+   "PASS",
+   "4 strings"
+  ],
+  [
+   "sliding a string sets its value",
+   "PASS",
+   "opacity 0.5"
+  ],
+  [
+   "the strings stay open after the hold lifts",
+   "PASS",
+   ""
+  ],
+  [
+   "the pencil carries 3 strings",
+   "PASS",
+   ""
+  ],
+  [
+   "the mesh carries 3 strings",
+   "PASS",
+   ""
+  ],
+  [
+   "the shadow carries 3 strings",
+   "PASS",
+   ""
+  ],
+  [
+   "the eraser carries 3 strings",
+   "PASS",
+   ""
+  ],
+  [
+   "tap the Core: the colours fan out (17)",
+   "PASS",
+   ""
+  ],
+  [
+   "tap a colour: the pen takes it and the fan closes",
+   "PASS",
+   ""
+  ],
+  [
+   "hold a colour: its ramp slides out (7 steps)",
+   "PASS",
+   ""
+  ],
+  [
+   "tap a ramp step: the pen takes it (the teal measured off his crop)",
+   "PASS",
+   ""
+  ],
+  [
+   "every colour has a ramp",
+   "PASS",
+   ""
+  ],
+  [
+   "the half moon switches the menus to dusk",
+   "PASS",
+   ""
+  ],
+  [
+   "and back to deep",
+   "PASS",
+   ""
+  ],
+  [
+   "the brightness seam dims the view",
+   "PASS",
+   "0.54"
+  ],
+  [
+   "the book opens the guide",
+   "PASS",
+   ""
+  ],
+  [
+   "the build page shows the readout",
+   "PASS",
+   ""
+  ],
+  [
+   "the readout can show on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "the feedback box keeps what he typed",
+   "PASS",
+   ""
+  ],
+  [
+   "copy it for Claude puts the notes on the clipboard",
+   "NEEDS HIS HANDS",
+   "clipboard needs his tap on the phone"
+  ],
+  [
+   "a stroke starting at the left edge draws (the seam does not steal it)",
+   "PASS",
+   ""
+  ],
+  [
+   "a second finger on undo mid-stroke does nothing",
+   "PASS",
+   ""
+  ],
+  [
+   "drawing on a hidden layer shows it again",
+   "PASS",
+   ""
+  ],
+  [
+   "every touch target is at least 44 x 44",
+   "PASS",
+   ""
+  ],
+  [
+   "no two touch targets overlap",
+   "PASS",
+   ""
+  ],
+  [
+   "no white in the chrome",
+   "PASS",
+   ""
+  ],
+  [
+   "the line keeps up with his finger (no lag he notices)",
+   "NEEDS HIS HANDS",
+   "only his hand on his phone can tell; the readout gives the number"
+  ],
+  [
+   "frames a second in the heaviest state",
+   "NEEDS HIS HANDS",
+   "the floor is 28 on the phone; the readout gives the number"
+  ],
+  [
+   "the feel of the glow, the mesh and the shadow edge",
+   "NEEDS HIS HANDS",
+   "set by his eyes, in the dark, on the feel strips"
+  ]
+ ],
+ "totals": {
+  "PASS": 80,
+  "FAIL": 0,
+  "NEEDS HIS HANDS": 6
+ }
+}

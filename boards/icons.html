@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#000}
+svg{display:block}
+</style></head>
+<body>
+<svg id="s" width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <filter id="t" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="w" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="34"/></filter>
+  <radialGradient id="field" cx="0.5" cy="0.52" r="0.7"><stop offset="0" stop-color="#0c1718"/><stop offset="1" stop-color="#000"/></radialGradient>
+  <linearGradient id="lux" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ac3827"/><stop offset="0.55" stop-color="#d12d69"/><stop offset="1" stop-color="#ffb0cf"/></linearGradient>
+  <clipPath id="right"><path d="M520 150 L862 512 L520 874 Z"/></clipPath>
+</defs>
+<g id="art"></g>
+</svg>
+<script>
+const v = new URLSearchParams(location.search).get('v') || 'a';
+const art = document.getElementById('art');
+const NS = 'http://www.w3.org/2000/svg';
+function el(t, a, p) { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); (p || art).appendChild(e); return e; }
+el('rect', { width: 1024, height: 1024, fill: 'url(#field)' });
+function mesh(clip, col) {
+  const g = el('g', { 'clip-path': clip });
+  for (let i = 0; i < 26; i++) {
+    const y = 170 + i * 27;
+    el('path', { d: `M500 ${y} Q690 ${y + 40 * Math.sin(i)} 880 ${y + 30}`, stroke: col, 'stroke-width': 5, fill: 'none', 'stroke-opacity': 0.9 }, g);
+    const x = 520 + i * 14;
+    el('path', { d: `M${x} 150 Q${x + 30 * Math.cos(i)} 512 ${x - 10} 874`, stroke: col, 'stroke-width': 4, fill: 'none', 'stroke-opacity': 0.75 }, g);
+  }
+  return g;
+}
+if (v === 'a') {
+  /* the diamond <> : the left half is light, the right half is Shadow caged in mesh, the core where they meet */
+  el('path', { d: 'M500 150 L158 512 L500 874', stroke: 'url(#lux)', 'stroke-width': 70, fill: 'none', 'stroke-linejoin': 'miter', 'stroke-opacity': 0.45, filter: 'url(#w)' });
+  el('path', { d: 'M500 150 L158 512 L500 874', stroke: 'url(#lux)', 'stroke-width': 30, fill: 'none', 'stroke-linejoin': 'miter', filter: 'url(#t)' });
+  el('path', { d: 'M500 150 L158 512 L500 874', stroke: '#ffd2e3', 'stroke-width': 7, fill: 'none', 'stroke-linejoin': 'miter' });
+  el('path', { d: 'M520 150 L862 512 L520 874 Z', fill: '#000' });
+  mesh('url(#right)', '#16282b');
+  el('path', { d: 'M524 150 L866 512 L524 874', stroke: '#63b8be', 'stroke-width': 6, fill: 'none', 'stroke-opacity': 0.8, filter: 'url(#t)' });
+  el('circle', { cx: 512, cy: 512, r: 70, fill: '#d12d69', 'fill-opacity': 0.5, filter: 'url(#w)' });
+  el('circle', { cx: 512, cy: 512, r: 26, fill: '#d12d69', filter: 'url(#t)' });
+  el('circle', { cx: 512, cy: 512, r: 11, fill: '#ffd2e3' });
+} else if (v === 'b') {
+  /* two marks apart: < in light, > carved out of the dark with a teal seam; the gap between them is the app */
+  el('path', { d: 'M430 250 L190 512 L430 774', stroke: '#d12d69', 'stroke-width': 90, fill: 'none', 'stroke-opacity': 0.4, filter: 'url(#w)' });
+  el('path', { d: 'M430 250 L190 512 L430 774', stroke: '#d12d69', 'stroke-width': 44, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#t)' });
+  el('path', { d: 'M430 250 L190 512 L430 774', stroke: '#ffc2da', 'stroke-width': 12, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  el('path', { d: 'M594 250 L834 512 L594 774', stroke: '#000', 'stroke-width': 56, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  el('path', { d: 'M566 262 L806 524 L566 786', stroke: '#63b8be', 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#t)' });
+  el('circle', { cx: 512, cy: 512, r: 9, fill: '#cae9ef', filter: 'url(#t)' });
+} else {
+  /* the eye: <> closed into an almond, Nate-RGB split, a teal pupil */
+  const eye = 'M150 512 Q512 190 874 512 Q512 834 150 512 Z';
+  el('path', { d: eye, fill: '#020506' });
+  el('path', { d: eye, stroke: '#ac3827', 'stroke-width': 16, fill: 'none', transform: 'translate(-14 0)', filter: 'url(#t)' });
+  el('path', { d: eye, stroke: '#65c8cf', 'stroke-width': 16, fill: 'none', transform: 'translate(14 0)', filter: 'url(#t)' });
+  el('circle', { cx: 512, cy: 512, r: 150, fill: '#63b8be', 'fill-opacity': 0.3, filter: 'url(#w)' });
+  el('circle', { cx: 512, cy: 512, r: 96, fill: '#263c40' });
+  el('circle', { cx: 512, cy: 512, r: 60, fill: '#63b8be', filter: 'url(#t)' });
+  el('circle', { cx: 512, cy: 512, r: 24, fill: '#cae9ef' });
+  el('path', { d: 'M470 470 A60 60 0 0 1 540 456', stroke: '#e6f6f6', 'stroke-width': 9, fill: 'none', 'stroke-linecap': 'round' });
+}
+document.title = 'ready';
+</script>
+</body></html>

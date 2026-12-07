@@ -1,0 +1,32 @@
+# Functions · α0.1
+
+One line per thing he presses, what it should do, and how it is proven. Every line runs in `tools/check.py` on every build; lines that only his phone can prove are marked **his hands**.
+
+| What he presses | What it does | Proof |
+| --- | --- | --- |
+| a finger on the canvas | draws with the pen in use; every touch point is used, nothing rounded | the zigzag keeps light at every corner; no beads; no blob at the ends |
+| lifting the finger while moving (taper above zero) | the tail thins out | the last width is under half of the first |
+| a second finger or a palm while drawing | nothing | undo pressed mid-stroke changes nothing |
+| tap a pen on the shelf | that pen is in use | one line per pen (pencil, glow, mesh, shadow, eraser) |
+| hold a pen | its strings rise (glow 4, the rest 3) | strings counted; they stay open after the lift |
+| slide a string | sets that value | opacity moves to the middle |
+| tap the Core | the colours fan out: 8 of his inside, Instagram's 9 outside | 17 dots |
+| tap a colour | the pen takes it, the fan closes | colour read back |
+| hold a colour | its ramp, black → colour → white | 7 steps; the teal ramp is the measured one |
+| tap a ramp step | the pen takes it | colour read back |
+| undo / redo | every stroke taken back and brought forward | pixel hash equal to the picture at that stroke |
+| layers lamp | the layers fan in | rows, new layer, background |
+| tap a row | that layer is drawn on | active layer read back |
+| the eye on a row | hides / shows the layer | picture equals the picture without it, then with it |
+| hold a row, then remove | the layer goes; undo brings it back with its strokes | pixel hash |
+| new layer / new sketch layer | adds one; the sketch layer never goes into the piece but saves alone | saved piece and saved sketch read back |
+| at the ceiling | "full at N" | text read |
+| background swatches | black, the teal's dark step, none; changes after drawing | picture read back |
+| save lamp | what / background / size | options visible |
+| save to photos | the share sheet, or the picture to press and hold | **his hands** for the camera roll |
+| the half moon | deep ↔ dusk | tone colour read back |
+| the brightness seam | dims the screen, never the file | view brightness and saved pixels read back |
+| the book | the guide, 8 pages | chips counted |
+| the build page | the readout (fps, touch to light, touch points, layer ceiling, storage, last save) | text read; on-screen readout toggles |
+| the feedback box | keeps what he types across a reload | text read back; copy is **his hands** |
+| closing the app mid-piece | it reopens where he left it | pixel hash after reload; the home-screen app is **his hands** |

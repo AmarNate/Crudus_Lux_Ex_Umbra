@@ -1,0 +1,93 @@
+/* Crudus Lux <> Ex Umbra: the chamber. Values come from DESIGN.md; the tone variables are set by the half moon. */
+
+:root {
+  --face: #03080a; --alpha: 0.88; --face-rgba: rgba(3, 8, 10, 0.88);
+  --edge: #2c4a4e; --text: #5b8a8f; --head: #3f6b70;
+  --catch: #8fc9ce;
+}
+
+html, body {
+  margin: 0; height: 100%; background: #000; overflow: hidden;
+  overscroll-behavior: none; touch-action: pan-y;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: system-ui, -apple-system, Inter, sans-serif; -webkit-font-smoothing: antialiased;
+}
+
+#safe { position: fixed; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); visibility: hidden; pointer-events: none; }
+
+#art { position: fixed; touch-action: none; display: block; }
+
+#chrome { position: fixed; left: 0; top: 0; pointer-events: none; touch-action: none; transition: opacity .25s ease; }
+#chrome text { font-family: inherit; user-select: none; }
+
+/* finger down: every lamp goes out */
+body.drawing #chrome, body.drawing #panel, body.drawing #readout { opacity: 0; pointer-events: none; }
+body.drawing #chrome *, body.drawing #panel * { pointer-events: none !important; }
+
+#readout { position: fixed; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--head); font-variant-numeric: tabular-nums; pointer-events: none; transition: opacity .25s ease; }
+
+#fail { position: fixed; inset: 40% 24px auto; color: #8fc9ce; font-size: 15px; text-align: center; }
+
+/* ---------- membranes ---------- */
+#panel { position: fixed; right: 12px; width: 204px; overflow-y: auto; transition: opacity .25s ease; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+#panel:empty { display: none; }
+#panel.mode-guide, #panel.mode-picture { left: 12px; right: 12px; width: auto; }
+
+.mem {
+  background: var(--face-rgba); border-radius: 10px; margin-bottom: 10px; position: relative;
+  box-shadow: inset 1px 1px 0 var(--edge);
+  color: var(--text);
+}
+.head { font-size: 11px; color: var(--head); padding: 10px 12px 2px; }
+.count { font-size: 11px; color: var(--head); padding: 0 4px 8px; font-variant-numeric: tabular-nums; }
+
+button { font: inherit; background: none; border: 0; color: inherit; padding: 0; cursor: pointer; }
+
+.row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; min-height: 64px; }
+.row.on { box-shadow: inset 2px 0 0 var(--pen, #d12d69), inset 1px 1px 0 var(--edge); }
+.row.on .name span { color: var(--pen-text, #e07aa0); }
+.row.sketch .thumb { outline: 1px dashed var(--head); }
+.thumb { width: 36px; height: 64px; border-radius: 5px; background: #000; flex: none; }
+.name { flex: 1; display: flex; flex-direction: column; font-size: 13px; min-width: 0; }
+.name small { font-size: 10px; color: var(--head); margin-top: 3px; }
+.eye { color: var(--text); width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
+.eye.off { opacity: .35; }
+.row.on .eye { color: var(--pen, #d12d69); }
+.remove { display: none; position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: #eb4856; padding: 4px 6px; }
+.row.arm .remove { display: block; }
+
+.add { display: block; width: 100%; text-align: left; font-size: 13px; color: var(--text); padding: 10px 12px; min-height: 44px; }
+.add:disabled { opacity: .5; }
+
+.bg { padding-bottom: 12px; }
+.swatches { display: flex; gap: 14px; padding: 8px 12px 0; }
+.sw { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 1px var(--head); position: relative; }
+.sw::after { content: ''; position: absolute; inset: -9px; }
+.sw.none { background: transparent; box-shadow: 0 0 0 1px var(--head); background-image: linear-gradient(135deg, transparent 46%, var(--head) 46%, var(--head) 54%, transparent 54%); }
+.sw.on { box-shadow: 0 0 0 1px var(--head), 0 0 0 5px #000, 0 0 0 6.5px var(--catch); }
+
+.group { padding-bottom: 6px; }
+.opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 12px; font-size: 14px; color: var(--text); text-decoration: none; box-sizing: border-box; }
+.opt i { width: 6px; height: 6px; border-radius: 50%; box-shadow: 0 0 0 1.2px var(--head); flex: none; }
+.opt.on { color: var(--pen-text, #e07aa0); }
+.opt.on i { background: var(--pen, #d12d69); box-shadow: 0 0 6px var(--pen, #d12d69); width: 8px; height: 8px; }
+
+.go { display: block; width: 100%; padding: 12px 12px 18px; font-size: 15px; color: var(--pen-text, #e07aa0); text-align: center; min-height: 44px; }
+.go span { display: inline-block; padding-bottom: 8px; border-bottom: 3px solid var(--pen, #d12d69); border-radius: 1px; filter: drop-shadow(0 0 3px var(--pen, #d12d69)); }
+
+.pages { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
+.chip { font-size: 13px; color: var(--text); padding: 8px 12px; min-height: 36px; border-radius: 18px; background: var(--face-rgba); box-shadow: inset 1px 1px 0 var(--edge); }
+.chip.on { color: var(--pen-text, #e07aa0); box-shadow: inset 1px 1px 0 var(--pen, #d12d69); }
+.page { padding: 2px 14px 12px; }
+.page p { font-size: 14px; line-height: 1.5; margin: 8px 0; color: var(--text); -webkit-user-select: text; user-select: text; }
+.page .head { padding-left: 0; }
+.stats { white-space: pre-wrap; font-size: 12px; line-height: 1.7; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 8px; }
+.toggle { display: flex; align-items: center; gap: 10px; font-size: 13px; min-height: 44px; color: var(--text); }
+.toggle input { accent-color: var(--catch); width: 18px; height: 18px; }
+textarea { width: 100%; box-sizing: border-box; min-height: 140px; background: rgba(0, 0, 0, .35); color: var(--text); border: 0; border-radius: 8px; box-shadow: inset 1px 1px 0 var(--edge); padding: 10px; font: inherit; font-size: 16px; -webkit-user-select: text; user-select: text; }
+textarea::placeholder { color: var(--head); }
+
+.picture { padding-bottom: 8px; }
+.picture img { display: block; width: 62%; margin: 8px auto; border-radius: 6px; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; pointer-events: auto; }
+.picture .opt { justify-content: center; }

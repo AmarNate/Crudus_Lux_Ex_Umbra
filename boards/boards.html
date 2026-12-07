@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crudus Lux &lt;&gt; Ex Umbra · boards</title>
+<style>
+  html,body{margin:0;background:#000;overflow:hidden}
+  body{font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  #phone{position:relative;width:402px;height:874px;overflow:hidden;background:#000}
+  #stage{position:absolute;left:0;top:0}
+  svg text{font-family:Inter,system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div id="phone"><svg id="stage" width="402" height="874" viewBox="0 0 402 874"></svg></div>
+<script>
+const db = {
+  phone: { w: 402, h: 874, safeTop: 62, safeBottom: 34 },
+  chrome: { status: 62, urlBar: 52, toolbar: 78 },
+  story: { w: 9, h: 16 },
+  igNine: ['#ffffff','#000000','#4397ef','#70c050','#f6ca5b','#ef8c34','#eb4856','#d12d69','#a320ba'],
+  own: [
+    { name: 'sapphire', c: '#4a8cff' }, { name: 'amethyst', c: '#9b5cff' }, { name: 'ametrine', c: '#d67ac8' },
+    { name: 'prism orange', c: '#ffaa46' }, { name: 'citrine', c: '#ffd64a' },
+    { name: 'Nate-RGB red', c: '#ac3827' }, { name: 'Nate-RGB cyan', c: '#65c8cf' }, { name: 'deep cosmic teal', c: '#63b8be' }
+  ],
+  tealRamp: ['#0c1718','#263c40','#476368','#63b8be','#86bbc0','#b0d9dd','#cae9ef'],
+  lamp: { off: '#2c4a4e', dim: '#3f6b70', catch: '#8fc9ce' },
+  /* menu tones: both stay dark; dusk is lifted and see-through so a menu separates from the field */
+  tones: {
+    deep: { face: '#03080a', alpha: 0.88, edge: '#2c4a4e', text: '#5b8a8f', head: '#3f6b70' },
+    dusk: { face: '#24393d', alpha: 0.62, edge: '#5f9095', text: '#a9cfd3', head: '#7fb0b5' }
+  }
+};
+
+const q = new URLSearchParams(location.search);
+const state = q.get('state') || 'rest';
+const rendering = q.get('r') || 'home';
+const pen = q.get('pen') || '#d12d69';
+const T = db.tones[q.get('tone') || 'deep'];
+const toneName = q.get('tone') || 'deep';
+
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('stage');
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(e);
+  return e;
+}
+function hexMix(a, b, t) {
+  const full = h => h.length === 4 ? '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h;
+  a = full(a); b = full(b);
+  const pa = [1,3,5].map(i => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1,3,5].map(i => parseInt(b.slice(i, i + 2), 16));
+  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
+/* ---------- geometry for this rendering ---------- */
+const P = db.phone;
+let vt = P.safeTop, vb = P.h - P.safeBottom;
+if (rendering === 'chrome') { vt = db.chrome.status + db.chrome.urlBar; vb = P.h - db.chrome.toolbar; }
+const viewH = vb - vt;
+let fh = viewH, fw = fh * db.story.w / db.story.h;
+if (fw > P.w) { fw = P.w; fh = fw * db.story.h / db.story.w; }
+const frame = { x: (P.w - fw) / 2, y: vt + (viewH - fh) / 2, w: fw, h: fh };
+const core = { x: P.w / 2, y: vb - 56 };
+
+/* ---------- defs: glows ---------- */
+const defs = el('defs', {});
+function glow(id, sd, op) {
+  const f = el('filter', { id, filterUnits: 'userSpaceOnUse', x: -100, y: -100, width: 602, height: 1074 }, defs);
+  el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: sd, result: 'b' }, f);
+  const m = el('feComponentTransfer', { in: 'b', result: 'b2' }, f);
+  el('feFuncA', { type: 'linear', slope: op }, m);
+  const mg = el('feMerge', {}, f);
+  el('feMergeNode', { in: 'b2' }, mg);
+  el('feMergeNode', { in: 'SourceGraphic' }, mg);
+}
+const pool = el('radialGradient', { id: 'pool' }, defs);
+el('stop', { offset: 0.72, 'stop-color': T.face, 'stop-opacity': Math.min(0.9, T.alpha + 0.12) }, pool);
+el('stop', { offset: 1, 'stop-color': T.face, 'stop-opacity': 0 }, pool);
+glow('gTight', 2.2, 0.9); glow('gWide', 7, 0.55); glow('gSoft', 1.2, 0.6);
+const vg = el('radialGradient', { id: 'veil', cx: '0.5', cy: '0.5', r: '0.75' }, defs);
+el('stop', { offset: '0.55', 'stop-color': '#000', 'stop-opacity': '0' }, vg);
+el('stop', { offset: '1', 'stop-color': '#000', 'stop-opacity': '0.55' }, vg);
+
+/* ---------- the canvas: his drawing in the story frame ---------- */
+const showDrawing = q.get('drawing') !== 'off';
+if (showDrawing) {
+  el('image', { href: 'drawing.jpg', x: frame.x, y: frame.y, width: frame.w, height: frame.h, preserveAspectRatio: 'xMidYMid slice' });
+}
+/* frame corners: four quiet ticks, never a box */
+const tick = 10;
+[[frame.x, frame.y, 1, 1], [frame.x + frame.w, frame.y, -1, 1], [frame.x, frame.y + frame.h, 1, -1], [frame.x + frame.w, frame.y + frame.h, -1, -1]]
+  .forEach(([x, y, sx, sy]) => el('path', { d: `M${x + sx * tick} ${y} H${x} V${y + sy * tick}`, stroke: db.lamp.off, 'stroke-width': 1, fill: 'none' }));
+
+const ui = el('g', { id: 'ui' });
+/* the chamber's own dark: Shadow pools under the shelf and under the top row, so the lamps read over any drawing */
+function shade() {
+  const fl = el('linearGradient', { id: 'floor', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+  el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0 }, fl);
+  el('stop', { offset: 0.55, 'stop-color': '#000', 'stop-opacity': 0.72 }, fl);
+  el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0.9 }, fl);
+  el('rect', { x: 0, y: vb - 210, width: P.w, height: P.h - (vb - 210), fill: 'url(#floor)' }, ui);
+  const tp = el('linearGradient', { id: 'ceil', x1: 0, y1: 1, x2: 0, y2: 0 }, defs);
+  el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0 }, tp);
+  el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0.8 }, tp);
+  el('rect', { x: 0, y: vt - 10, width: P.w, height: 86, fill: 'url(#ceil)' }, ui);
+}
+
+/* ---------- light from the Core: a gradient per element ---------- */
+let gid = 0;
+function coreLit(x, y, base, lit) {
+  const id = 'cl' + (gid++);
+  const dx = core.x - x, dy = core.y - y, L = Math.hypot(dx, dy) || 1;
+  const g = el('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: x - dx / L * 14, y1: y - dy / L * 14, x2: x + dx / L * 14, y2: y + dy / L * 14 }, defs);
+  el('stop', { offset: '0', 'stop-color': base }, g);
+  el('stop', { offset: '1', 'stop-color': lit }, g);
+  return `url(#${id})`;
+}
+
+/* ---------- the Core ---------- */
+function drawCore(c, big) {
+  const g = el('g', {}, ui);
+  const r = big ? 12 : 9;
+  el('circle', { cx: core.x, cy: core.y, r: r + 9, fill: 'none', stroke: c, 'stroke-opacity': 0.22, 'stroke-width': 1, filter: 'url(#gSoft)' }, g);
+  el('circle', { cx: core.x, cy: core.y, r: r + 2, fill: c, 'fill-opacity': 0.35, filter: 'url(#gWide)' }, g);
+  el('circle', { cx: core.x, cy: core.y, r, fill: c, filter: 'url(#gTight)' }, g);
+  el('circle', { cx: core.x, cy: core.y, r: r * 0.45, fill: hexMix(c, '#ffffff', 0.62) }, g);
+  return g;
+}
+
+/* ---------- the shelf: Lux on the left, Umbra on the right ---------- */
+const tools = [
+  { id: 'pencil', side: 'lux', a: 168 },
+  { id: 'glow', side: 'lux', a: 136 },
+  { id: 'mesh', side: 'umbra', a: 46 },
+  { id: 'shadow', side: 'umbra', a: 18 },
+  { id: 'eraser', side: 'umbra', a: -8 }
+];
+const shelfRx = 150, shelfRy = 62;
+tools.forEach(t => {
+  const a = t.a * Math.PI / 180;
+  t.x = core.x + shelfRx * Math.cos(a);
+  t.y = core.y - shelfRy * Math.sin(a);
+});
+
+function drawTool(t, active, c, parent) {
+  const g = el('g', { transform: `translate(${t.x} ${t.y}) scale(1.45) translate(${-t.x} ${-t.y})` }, parent || ui);
+  const base = active ? hexMix(c, '#000000', 0.25) : db.lamp.off;
+  const lit = active ? hexMix(c, '#ffffff', 0.35) : db.lamp.catch;
+  const paint = coreLit(t.x, t.y, base, lit);
+  const sw = 2;
+  const f = active ? 'url(#gTight)' : 'url(#gSoft)';
+  const x = t.x, y = t.y;
+  if (t.id === 'pencil') {
+    el('path', { d: `M${x - 9} ${y + 9} L${x + 7} ${y - 7} L${x + 10} ${y - 4} L${x - 6} ${y + 12} Z`, fill: paint, filter: f }, g);
+  } else if (t.id === 'glow') {
+    el('path', { d: `M${x - 10} ${y + 10} L${x + 10} ${y - 10}`, stroke: paint, 'stroke-width': 3, 'stroke-linecap': 'round', filter: active ? 'url(#gWide)' : 'url(#gSoft)' }, g);
+    el('path', { d: `M${x - 10} ${y + 10} L${x + 10} ${y - 10}`, stroke: active ? hexMix(c, '#ffffff', 0.6) : db.lamp.dim, 'stroke-width': 1, 'stroke-linecap': 'round' }, g);
+  } else if (t.id === 'mesh') {
+    const d = [];
+    for (let i = -2; i <= 2; i++) { d.push(`M${x - 11} ${y + i * 4 - 3} Q${x} ${y + i * 4 + 4} ${x + 11} ${y + i * 4 - 2}`); }
+    for (let i = -2; i <= 2; i++) { d.push(`M${x + i * 4 - 2} ${y - 11} Q${x + i * 4 + 3} ${y} ${x + i * 4 - 1} ${y + 11}`); }
+    el('path', { d: d.join(' '), stroke: paint, 'stroke-width': 1.1, fill: 'none', filter: f }, g);
+  } else if (t.id === 'shadow') {
+    el('circle', { cx: x, cy: y, r: 10, fill: 'none', stroke: paint, 'stroke-width': sw, filter: f }, g);
+    el('circle', { cx: x + 4, cy: y - 3, r: 9, fill: '#000' }, g);
+  } else if (t.id === 'eraser') {
+    el('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: paint, 'stroke-width': 1.4, 'stroke-dasharray': '2.5 3', filter: f }, g);
+  }
+  return g;
+}
+
+/* ---------- vt: undo / redo (left), save / layers (right); left edge: view brightness ---------- */
+function drawTop(c) {
+  shade();
+  const ty = vt + 30;
+  const g = el('g', {}, ui);
+  const u = { x: 30, y: ty }, r = { x: 74, y: ty };
+  const off = db.lamp.dim;
+  el('path', { d: `M${u.x + 7} ${u.y + 6} A8 8 0 1 0 ${u.x - 7} ${u.y + 2} M${u.x - 11} ${u.y - 3} L${u.x - 7} ${u.y + 2} L${u.x - 2} ${u.y - 2}`, stroke: off, 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#gSoft)' }, g);
+  el('path', { d: `M${r.x - 7} ${r.y + 6} A8 8 0 1 1 ${r.x + 7} ${r.y + 2} M${r.x + 11} ${r.y - 3} L${r.x + 7} ${r.y + 2} L${r.x + 2} ${r.y - 2}`, stroke: off, 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-opacity': 0.55, filter: 'url(#gSoft)' }, g);
+  const L = { x: P.w - 30, y: ty };
+  [-6, 0, 6].forEach((dy, i) => el('path', { d: `M${L.x - 10 + i * 2} ${L.y + dy} H${L.x + 10 - i * 2}`, stroke: i === 1 ? hexMix(c, '#000', 0.15) : off, 'stroke-width': 1.6, 'stroke-linecap': 'round', filter: 'url(#gSoft)' }, g));
+  el('text', { x: L.x + 1, y: L.y + 24, 'font-size': 11, fill: off, 'text-anchor': 'middle', 'font-variant-numeric': 'tabular-nums' }, g).textContent = '3';
+  const S = { x: P.w - 74, y: ty };
+  el('path', { d: `M${S.x} ${S.y - 9} V${S.y + 3} M${S.x - 5} ${S.y - 2} L${S.x} ${S.y + 3} L${S.x + 5} ${S.y - 2} M${S.x - 9} ${S.y + 9} H${S.x + 9}`, stroke: off, 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#gSoft)' }, g);
+  const M = { x: P.w / 2, y: ty };
+  el('circle', { cx: M.x, cy: M.y, r: 8, fill: 'none', stroke: db.lamp.dim, 'stroke-width': 1.4 }, g);
+  el('path', { d: `M${M.x} ${M.y - 8} A8 8 0 0 ${toneName === 'dusk' ? 0 : 1} ${M.x} ${M.y + 8} Z`, fill: T.edge, 'fill-opacity': 0.9 }, g);
+  const bx = 9, b1 = vt + viewH * 0.36, b2 = vt + viewH * 0.56, bv = b1 + (b2 - b1) * 0.35;
+  el('path', { d: `M${bx} ${b1} V${b2}`, stroke: db.lamp.off, 'stroke-width': 1.5, 'stroke-linecap': 'round' }, g);
+  el('path', { d: `M${bx} ${bv} V${b2}`, stroke: db.lamp.dim, 'stroke-width': 1.5, 'stroke-linecap': 'round' }, g);
+  el('circle', { cx: bx, cy: bv, r: 3, fill: db.lamp.catch, 'fill-opacity': 0.8, filter: 'url(#gSoft)' }, g);
+  return g;
+}
+
+function label(x, y, text, c, opts = {}) {
+  const t = el('text', Object.assign({ x, y, 'font-size': 11, fill: c, 'text-anchor': 'middle', 'letter-spacing': 0.2 }, opts.attrs || {}), opts.parent || ui);
+  t.textContent = text;
+  return t;
+}
+
+/* ---------- states ---------- */
+function rest(activeTool = 'glow', c = pen) {
+  drawTop(c);
+  tools.forEach(t => drawTool(t, t.id === activeTool, c));
+  drawCore(c);
+}
+
+function fingerDown() {
+  /* lamps off: nothing but the drawing, the dark and the stroke under the finger */
+  const s = el('g', {}, ui);
+  const d = `M${frame.x + frame.w * 0.62} ${frame.y + frame.h * 0.33} C${frame.x + frame.w * 0.70} ${frame.y + frame.h * 0.38} ${frame.x + frame.w * 0.72} ${frame.y + frame.h * 0.44} ${frame.x + frame.w * 0.78} ${frame.y + frame.h * 0.47}`;
+  el('path', { d, stroke: '#63b8be', 'stroke-width': 7, fill: 'none', 'stroke-linecap': 'round', 'stroke-opacity': 0.5, filter: 'url(#gWide)' }, s);
+  el('path', { d, stroke: '#86bbc0', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round' }, s);
+  el('path', { d, stroke: '#cae9ef', 'stroke-width': 1, fill: 'none', 'stroke-linecap': 'round' }, s);
+  const fx = frame.x + frame.w * 0.78, fy = frame.y + frame.h * 0.47;
+  el('ellipse', { cx: fx + 6, cy: fy + 16, rx: 17, ry: 22, fill: '#ffffff', 'fill-opacity': 0.06, stroke: '#ffffff', 'stroke-opacity': 0.18, 'stroke-dasharray': '3 3' }, s);
+}
+
+function penSettings() {
+  const c = pen;
+  drawTop(c);
+  const dim = el('g', { opacity: 0.35 }, ui);
+  tools.filter(t => t.id !== 'glow').forEach(t => drawTool(t, false, c, dim));
+  const glowT = tools.find(t => t.id === 'glow');
+  drawTool(glowT, true, c);
+  drawCore(c);
+  /* three strings rise from the pen they belong to */
+  const strings = [
+    { name: 'size', v: 0.42, x: 42 },
+    { name: 'softness', v: 0.70, x: 108 },
+    { name: 'opacity', v: 0.85, x: 176 }
+  ];
+  const y0 = glowT.y - 46, y1 = glowT.y - 300;
+  el('rect', { x: 10, y: y1 - 36, width: 204, height: (y0 - y1) + 46, rx: 14, fill: T.face, 'fill-opacity': T.alpha }, ui);
+  strings.forEach(s => {
+    const yv = y0 + (y1 - y0) * s.v;
+    el('path', { d: `M${glowT.x} ${glowT.y - 18} C${glowT.x} ${y0 + 4} ${s.x} ${y0 + 20} ${s.x} ${y0}`, stroke: '#3f6b70', 'stroke-width': 1, fill: 'none', 'stroke-opacity': 0.7 }, ui);
+    el('path', { d: `M${s.x} ${y0} V${y1}`, stroke: '#2c4a4e', 'stroke-width': 2, 'stroke-linecap': 'round' }, ui);
+    el('path', { d: `M${s.x} ${y0} V${yv}`, stroke: c, 'stroke-width': 2, 'stroke-linecap': 'round', filter: 'url(#gSoft)' }, ui);
+    el('circle', { cx: s.x, cy: yv, r: 8, fill: '#000', stroke: c, 'stroke-width': 1.6, filter: 'url(#gTight)' }, ui);
+    el('circle', { cx: s.x, cy: yv, r: 2.8, fill: hexMix(c, '#fff', 0.6) }, ui);
+    label(s.x, y1 - 14, s.name, hexMix(c, '#fff', 0.35), { attrs: { 'font-size': 12 } });
+  });
+  /* the preview: what one dab of this pen looks like right now */
+  const px = 232, py = glowT.y - 170;
+  el('circle', { cx: px, cy: py, r: 22, fill: c, 'fill-opacity': 0.35, filter: 'url(#gWide)' }, ui);
+  el('circle', { cx: px, cy: py, r: 11, fill: c, filter: 'url(#gTight)' }, ui);
+  el('circle', { cx: px, cy: py, r: 5, fill: hexMix(c, '#fff', 0.55) }, ui);
+}
+
+function arcPoints(n, r, a0, a1) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = (a0 + (a1 - a0) * (n === 1 ? 0.5 : i / (n - 1))) * Math.PI / 180;
+    out.push({ x: core.x + r * Math.cos(a), y: core.y - r * Math.sin(a) });
+  }
+  return out;
+}
+
+function dot(p, c, sel, r = 12) {
+  const g = el('g', {}, ui);
+  const isBlack = c === '#000000';
+  el('circle', { cx: p.x, cy: p.y, r: r + 1, fill: c, 'fill-opacity': isBlack ? 1 : 0.28, filter: isBlack ? null : 'url(#gWide)' }, g);
+  el('circle', { cx: p.x, cy: p.y, r, fill: c, stroke: isBlack ? db.lamp.dim : 'none', 'stroke-width': 1 }, g);
+  if (sel) el('circle', { cx: p.x, cy: p.y, r: r + 5, fill: 'none', stroke: hexMix(c === '#000000' ? '#3f6b70' : c, '#fff', 0.3), 'stroke-width': 1.4, filter: 'url(#gSoft)' }, g);
+  return g;
+}
+
+function colours() {
+  const c = pen;
+  drawTop(c);
+  const dim = el('g', { opacity: 0.18 }, ui);
+  tools.forEach(t => drawTool(t, false, c, dim));
+  el('circle', { cx: core.x, cy: core.y, r: 205, fill: 'url(#pool)' }, ui);
+  drawCore(c, true);
+  arcPoints(db.own.length, 100, 160, 20).forEach((p, i) => dot(p, db.own[i].c, false, 13));
+  arcPoints(db.igNine.length, 170, 164, 16).forEach((p, i) => dot(p, db.igNine[i], db.igNine[i] === c, 12));
+}
+
+function ramp() {
+  const c = '#63b8be';
+  drawTop(c);
+  const dim = el('g', { opacity: 0.12 }, ui);
+  tools.forEach(t => drawTool(t, false, c, dim));
+  arcPoints(db.igNine.length, 170, 164, 16).forEach((p, i) => { const g = dot(p, db.igNine[i], false, 12); g.setAttribute('opacity', 0.25); });
+  const own = arcPoints(db.own.length, 100, 160, 20);
+  own.forEach((p, i) => { const g = dot(p, db.own[i].c, i === 7, 12); if (i !== 7) g.setAttribute('opacity', 0.25); });
+  drawCore(c, true);
+  /* the held colour's ramp: black → the colour → white, as measured off his crop */
+  const held = own[7];
+  const sy = core.y - 250, sx0 = 46, sx1 = P.w - 46;
+  const steps = db.tealRamp.map((c2, i) => ({ x: sx0 + (sx1 - sx0) * i / (db.tealRamp.length - 1), y: sy }));
+  el('rect', { x: sx0 - 30, y: sy - 34, width: sx1 - sx0 + 60, height: 82, rx: 14, fill: T.face, 'fill-opacity': T.alpha }, ui);
+  el('path', { d: `M${held.x} ${held.y - 18} C${held.x} ${sy + 60} ${steps[3].x} ${sy + 50} ${steps[3].x} ${sy + 22}`, stroke: '#3f6b70', 'stroke-width': 1, fill: 'none', 'stroke-dasharray': '2 3' }, ui);
+  el('path', { d: `M${sx0} ${sy} H${sx1}`, stroke: '#263c40', 'stroke-width': 1 }, ui);
+  steps.forEach((p, i) => dot(p, db.tealRamp[i], i === 3, i === 3 ? 16 : 13));
+  label(steps[0].x, sy + 36, 'black', T.text);
+  label(steps[3].x, sy + 40, 'teal', '#86bbc0');
+  label(steps[6].x, sy + 36, 'white', '#86bbc0');
+}
+
+function membrane(x, y, w, h, opts = {}) {
+  const g = el('g', {}, ui);
+  el('rect', { x, y, width: w, height: h, rx: 10, fill: T.face, 'fill-opacity': T.alpha, stroke: 'none' }, g);
+  const edge = opts.edge || T.edge;
+  el('path', { d: `M${x + 10} ${y} H${x + w - 10} A10 10 0 0 1 ${x + w} ${y + 10}`, stroke: edge, 'stroke-opacity': 0.5, fill: 'none', 'stroke-width': 1 }, g);
+  el('path', { d: `M${x} ${y + h - 10} V${y + 10} A10 10 0 0 1 ${x + 10} ${y}`, stroke: edge, 'stroke-width': opts.active ? 1.6 : 1, fill: 'none', 'stroke-dasharray': opts.dashed ? '4 4' : null, filter: opts.active ? 'url(#gSoft)' : null }, g);
+  return g;
+}
+
+function layers() {
+  const c = pen;
+  drawTop(c);
+  const dim = el('g', { opacity: 0.25 }, ui);
+  tools.forEach(t => drawTool(t, t.id === 'glow', c, dim));
+  drawCore(c);
+  const x = P.w - 196, w = 184, h = 62;
+  let y = vt + 62;
+  label(x + 10, y - 12, '3 of 12 layers', T.head, { attrs: { 'text-anchor': 'start', 'font-size': 11, 'font-variant-numeric': 'tabular-nums' } });
+  const plus = { x: x + w - 54, y: y - 16 };
+  const rows = [
+    { name: 'eye', active: false, crop: [0.33, 0.2] },
+    { name: 'mouth', active: true, crop: [0.5, 0.86] },
+    { name: 'body', active: false, crop: [0.42, 0.6] },
+    { name: 'sketch', sketch: true }
+  ];
+  rows.forEach(r => {
+    const g = membrane(x, y, w, h, { active: r.active, edge: r.active ? c : (r.sketch ? '#3f6b70' : db.lamp.off), dashed: r.sketch });
+    const tx = x + 10, ty = y + 9, tw = 44, th = 44;
+    const cp = el('clipPath', { id: 'cp' + r.name }, defs);
+    el('rect', { x: tx, y: ty, width: tw, height: th, rx: 6 }, cp);
+    if (r.crop) {
+      const iw = 402 * 0.9, ih = iw * 16 / 9;
+      el('image', { href: 'drawing.jpg', x: tx - iw * r.crop[0] + tw / 2, y: ty - ih * r.crop[1] + th / 2, width: iw, height: ih, 'clip-path': `url(#cp${r.name})` }, g);
+    } else {
+      el('path', { d: `M${tx + 12} ${ty + 36} L${tx + 22} ${ty + 10} L${tx + 32} ${ty + 36} M${tx + 16} ${ty + 24} H${tx + 28}`, stroke: '#a320ba', 'stroke-width': 1.5, fill: 'none', 'stroke-opacity': 0.7 }, g);
+      el('rect', { x: tx, y: ty, width: tw, height: th, rx: 6, fill: 'none', stroke: '#3f6b70', 'stroke-dasharray': '3 3' }, g);
+    }
+    label(tx + tw + 12, y + h / 2 + 4, r.name, r.active ? hexMix(c, '#fff', 0.45) : T.text, { attrs: { 'text-anchor': 'start', 'font-size': 13 }, lit: r.active, parent: g });
+    const ex = x + w - 22, ey = y + h / 2;
+    el('ellipse', { cx: ex, cy: ey, rx: 7, ry: 4.5, fill: 'none', stroke: r.active ? c : '#3f6b70', 'stroke-width': 1.3 }, g);
+    el('circle', { cx: ex, cy: ey, r: 2, fill: r.active ? c : '#3f6b70' }, g);
+    if (r.sketch) label(x + w - 22, y + h - 8, 'never in the piece', T.head, { attrs: { 'font-size': 9, 'text-anchor': 'end' }, parent: g });
+    y += h + 10;
+  });
+  /* a new layer is added at the foot of the stack, above the background */
+  el('path', { d: `M${x + 14} ${y + 8} H${x + 26} M${x + 20} ${y + 2} V${y + 14}`, stroke: db.lamp.catch, 'stroke-width': 1.6, 'stroke-linecap': 'round', filter: 'url(#gSoft)' }, ui);
+  label(x + 36, y + 13, 'new layer', T.text, { attrs: { 'text-anchor': 'start', 'font-size': 13 } });
+  y += 26;
+  /* the background sits under every layer */
+  y += 6;
+  const g = membrane(x, y, w, 70, {});
+  label(x + 12, y + 22, 'background', T.text, { attrs: { 'text-anchor': 'start', 'font-size': 13 }, parent: g });
+  const bg = [{ c: '#000000', sel: true }, { c: '#263c40' }, { none: true }];
+  bg.forEach((b, i) => {
+    const bx = x + 26 + i * 40, by = y + 48;
+    if (b.none) {
+      el('circle', { cx: bx, cy: by, r: 11, fill: 'none', stroke: '#3f6b70', 'stroke-dasharray': '2 2.5' }, g);
+      el('path', { d: `M${bx - 7} ${by + 7} L${bx + 7} ${by - 7}`, stroke: '#3f6b70', 'stroke-width': 1 }, g);
+    } else {
+      el('circle', { cx: bx, cy: by, r: 11, fill: b.c, stroke: '#3f6b70', 'stroke-width': 1 }, g);
+    }
+    if (b.sel) el('circle', { cx: bx, cy: by, r: 15, fill: 'none', stroke: '#86bbc0', 'stroke-width': 1.2, filter: 'url(#gSoft)' }, g);
+  });
+}
+
+function save() {
+  const c = pen;
+  drawTop(c);
+  const dim = el('g', { opacity: 0.25 }, ui);
+  tools.forEach(t => drawTool(t, t.id === 'glow', c, dim));
+  drawCore(c);
+  const x = P.w - 216, w = 204;
+  let y = vt + 62;
+  const groups = [
+    { title: 'what', opts: ['whole piece', 'this layer', 'sketch layer'], sel: 0 },
+    { title: 'background', opts: ['as drawn', 'see-through', 'on black'], sel: 0 },
+    { title: 'size', opts: ['story 9:16'], sel: 0 }
+  ];
+  groups.forEach(gr => {
+    const h = 30 + gr.opts.length * 34;
+    const g = membrane(x, y, w, h, {});
+    label(x + 12, y + 19, gr.title, T.head, { attrs: { 'text-anchor': 'start', 'font-size': 11 }, parent: g });
+    gr.opts.forEach((o, i) => {
+      const oy = y + 30 + i * 34 + 17;
+      const sel = i === gr.sel;
+      el('circle', { cx: x + 20, cy: oy - 4, r: sel ? 4 : 3, fill: sel ? c : 'none', stroke: sel ? c : '#3f6b70', 'stroke-width': 1.2, filter: sel ? 'url(#gTight)' : null }, g);
+      label(x + 34, oy, o, sel ? hexMix(c, '#fff', 0.45) : T.text, { attrs: { 'text-anchor': 'start', 'font-size': 14 }, lit: sel, parent: g });
+    });
+    y += h + 10;
+  });
+  /* the act itself: one lit seam, not a button box */
+  const sy = y + 26;
+  el('rect', { x: x + 20, y: sy - 1.5, width: w - 40, height: 3, rx: 1.5, fill: c, filter: 'url(#gTight)' }, ui);
+  label(x + w / 2, sy - 10, 'save to photos', hexMix(c, '#fff', 0.35), { attrs: { 'font-size': 15 }, lit: true });
+}
+
+/* ---------- the browser around it (for the Chrome board) ---------- */
+function chromeBars() {
+  const g = el('g', {});
+  el('rect', { x: 0, y: 0, width: P.w, height: db.chrome.status + db.chrome.urlBar, fill: '#1c1c1e' }, g);
+  el('rect', { x: 14, y: db.chrome.status + 8, width: P.w - 28, height: 36, rx: 18, fill: '#2c2c2e' }, g);
+  label(P.w / 2, db.chrome.status + 31, 'amarnate.github.io/crudus_lux', '#8e8e93', { attrs: { 'font-size': 13 }, parent: g });
+  el('rect', { x: 0, y: P.h - db.chrome.toolbar, width: P.w, height: db.chrome.toolbar, fill: '#1c1c1e' }, g);
+  ['←', '→', '+', '⧉', '⋯'].forEach((s, i) => label(40 + i * 80, P.h - db.chrome.toolbar + 28, s, '#8e8e93', { attrs: { 'font-size': 18 }, parent: g }));
+}
+function statusBar() {
+  const g = el('g', {});
+  label(52, 36, '03:14', '#e5e5ea', { attrs: { 'font-size': 16, 'font-weight': 600 }, parent: g });
+  el('rect', { x: P.w / 2 - 62, y: 11, width: 124, height: 36, rx: 18, fill: '#000' }, g);
+  el('rect', { x: P.w / 2 - 64, y: 9, width: 128, height: 40, rx: 20, fill: 'none', stroke: '#111', 'stroke-width': 1 }, g);
+  el('rect', { x: P.w / 2 - 70, y: P.h - 13, width: 140, height: 5, rx: 2.5, fill: '#e5e5ea', 'fill-opacity': rendering === 'chrome' ? 0.9 : 0.55 }, g);
+}
+
+/* ---------- run ---------- */
+({ rest: () => rest(), finger: fingerDown, settings: penSettings, colours, ramp, layers, save }[state] || rest)();
+if (rendering === 'chrome') chromeBars();
+statusBar();
+document.title = 'ready';
+</script>
+</body>
+</html>

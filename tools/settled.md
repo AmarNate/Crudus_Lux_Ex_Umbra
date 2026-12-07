@@ -1,0 +1,17 @@
+# Settled
+
+Every correction Nate gave, in his words where they were his, and what proves it holds. Re-run on every build.
+
+| Date | Settled | Proof |
+| --- | --- | --- |
+| 7 Dec 2026 | Free strokes, clean rendering: "jagged design = mouth design is not the same as jagged shapes and swipes". Nothing rounds, smooths or corrects a shape he draws. | step 2: a fast zigzag keeps every corner; stills against the recorded touch points |
+| 7 Dec 2026 | No full-screen effects in the app. | no frame effect exists in the code |
+| 7 Dec 2026 | The menus must separate from the field: "a slightly lighter color than black … not classic light mode". Dusk tone exists; deep is the default. | sheet 6; menu words readable on both tones |
+| 7 Dec 2026 | No white in the chrome. | colour scan of every board |
+| 7 Dec 2026 | The pencil is its own pen; flat and full, opacity can reduce it. | the shelf holds five tools |
+| 7 Dec 2026 | Every colour gets its ramp; the teal ramp is the one measured off his selfie. | DESIGN.md colours table |
+| 7 Dec 2026 | The sketch layer never saves into the piece but can be saved on its own. | save offers "sketch layer" |
+| 7 Dec 2026 | Pressure: the line is as wide as he sets it; a lift while moving can thin the tail (taper), off at zero, never rounds a corner. | check: taper lines |
+| 7 Dec 2026 | The smallest pen size is hair thin ("that's really important"). | check: one pixel wide, never breaks into dots |
+| 7 Dec 2026 | The guide and the feedback box open from the book lamp, top left after redo. | check: the book opens 8 pages; feedback kept |
+| 7 Dec 2026 | Deep is the default menu tone. | DB.defaultTone |
