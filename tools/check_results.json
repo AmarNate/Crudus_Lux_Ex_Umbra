@@ -1,6 +1,51 @@
 {
  "lines": [
   [
+   "the home comes up on open",
+   "PASS",
+   ""
+  ],
+  [
+   "the home moves while it waits (its own loop is running)",
+   "PASS",
+   ""
+  ],
+  [
+   "the home loop keeps its frames (this machine, no graphics card)",
+   "PASS",
+   "53 fps, worst frame 34 ms"
+  ],
+  [
+   "the home draws the diamond (lit pixels)",
+   "PASS",
+   "60072 lit"
+  ],
+  [
+   "the home has no white",
+   "PASS",
+   "0 near-white pixels"
+  ],
+  [
+   "the home at 0.3 s: the Core lights first",
+   "PASS",
+   "4021 lit of 60072 at rest"
+  ],
+  [
+   "the home at 1.0 s: the light half is drawn",
+   "PASS",
+   "20987 lit of 60072 at rest"
+  ],
+  [
+   "the home at 1.9 s: the mesh weaves in",
+   "PASS",
+   "51692 lit of 60072 at rest"
+  ],
+  [
+   "\"draw\" takes the home away and the chamber is under the finger",
+   "PASS",
+   ""
+  ],
+  [
    "loads with no page errors",
    "PASS",
    ""
@@ -8,7 +53,7 @@
   [
    "the build carries its own version",
    "PASS",
-   "α0.1"
+   "α0.1.2"
   ],
   [
    "the layer ceiling is measured and shown",
@@ -18,17 +63,17 @@
   [
    "the clean line: every corner of a fast zigzag holds light at the turn",
    "PASS",
-   "corner light 130, 130, 130"
+   "corner light 241, 241, 241"
   ],
   [
    "no beads along a stroke (even light along its length)",
    "PASS",
-   "variation 0.0% of mean 130"
+   "variation 0.0% of mean 241"
   ],
   [
    "stroke ends carry no blob",
    "PASS",
-   "end 130 vs middle 130"
+   "end 241 vs middle 241"
   ],
   [
    "hair thin: the smallest pencil is about one pixel wide",
@@ -43,7 +88,7 @@
   [
    "light adds up where strokes cross (in the glow, off the core)",
    "PASS",
-   "single 28, crossing 56"
+   "single 61, crossing 97"
   ],
   [
    "a crossing of one colour keeps its hue",
@@ -53,22 +98,42 @@
   [
    "no pixel goes flat white (white is only ever a placed Blind)",
    "PASS",
-   "whitest pixel floor 233"
+   "whitest pixel floor 247"
   ],
   [
    "colours piled together lean toward near-white",
    "PASS",
-   "[247, 228, 239]"
+   "[247, 247, 247]"
   ],
   [
    "a readable core when focused",
    "PASS",
-   "core/edge 130.07"
+   "core/edge 12.78"
   ],
   [
    "a readable core when shining",
    "PASS",
-   "core/edge 2.58"
+   "core/edge 3.32"
+  ],
+  [
+   "neon at max size: the tube is white inside",
+   "PASS",
+   "centre [245, 240, 242]"
+  ],
+  [
+   "neon at max size: the colour lives at the edge, not inside",
+   "PASS",
+   "edge saturation 0.79, centre 0.02"
+  ],
+  [
+   "neon at max size: the glow stays close (reach under one tube width)",
+   "PASS",
+   "glow reaches 63 px past a 240 px tube"
+  ],
+  [
+   "neon at default size: white core, colour edge",
+   "PASS",
+   "core [245, 240, 242]"
   ],
   [
    "mesh: light in the gaps is as bright as bare light",
@@ -78,12 +143,67 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 54% of bare"
+   "darkest strand 0% of bare"
+  ],
+  [
+   "mesh: the web spreads across the band (not one line)",
+   "PASS",
+   "48% of the band under strands"
+  ],
+  [
+   "mesh: strands stack darker where they cross (more than one depth of dark)",
+   "PASS",
+   "darkest 0.00; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+  ],
+  [
+   "mesh: the strands are kept on the stroke",
+   "PASS",
+   "240 strands"
+  ],
+  [
+   "mesh: undo then redo draws the very same web",
+   "PASS",
+   ""
   ],
   [
    "mesh: more passes let less light through",
    "PASS",
-   "103 → 80"
+   "167 → 121"
+  ],
+  [
+   "mesh: strands snap onto lines on another visible layer",
+   "PASS",
+   "60 strands end on the pencil line"
+  ],
+  [
+   "mesh: a hidden layer is not snapped to",
+   "PASS",
+   "0"
+  ],
+  [
+   "mesh: a stroke saved before the web gets its web when it is drawn again",
+   "PASS",
+   "211 strands"
+  ],
+  [
+   "mesh catch: strand edges catch the light they lie across",
+   "PASS",
+   "184 → 206"
+  ],
+  [
+   "tap the scoop: it waits for a touch on the picture",
+   "PASS",
+   ""
+  ],
+  [
+   "scoop: lifting takes the colour under the finger",
+   "PASS",
+   "#f0f3f5 vs [240, 243, 245]"
+  ],
+  [
+   "scoop: the drop closes and the pen is ready to draw",
+   "PASS",
+   ""
   ],
   [
    "a dark stroke covers light drawn before it",
@@ -93,7 +213,7 @@
   [
    "light drawn after dark shines over it",
    "PASS",
-   "luminance 163"
+   "luminance 242"
   ],
   [
    "shadow: the defined end is a hard edge",
@@ -113,12 +233,12 @@
   [
    "undo: the picture equals, pixel for pixel, the picture at that stroke",
    "PASS",
-   "213814397 / 213814397"
+   "658543139 / 658543139"
   ],
   [
    "redo brings it back the same",
    "PASS",
-   "199059696 / 199059696"
+   "275802494 / 275802494"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -163,7 +283,7 @@
   [
    "across layers the upper layer wins",
    "PASS",
-   "luminance where the upper light crosses lower dark 163"
+   "luminance where the upper light crosses lower dark 242"
   ],
   [
    "the sketch layer shows while drawing",
@@ -198,7 +318,7 @@
   [
    "save: whole piece, see-through, 1206 x 2144",
    "PASS",
-   "1206x2144, see-through pixels 2536632"
+   "1206x2144, see-through pixels 2514796"
   ],
   [
    "save: this layer, on black, 1206 x 2144",
@@ -208,12 +328,12 @@
   [
    "a see-through save has no dark fringe round a glow",
    "PASS",
-   "darkest coloured pixel in the glow 242"
+   "darkest coloured pixel in the glow 240"
   ],
   [
    "the saved file matches the canvas at full view brightness",
    "PASS",
-   "screen [245, 94, 149] file [245, 94, 149]"
+   "screen [245, 240, 242] file [245, 240, 242]"
   ],
   [
    "view brightness leaves the file alone",
@@ -306,7 +426,7 @@
    ""
   ],
   [
-   "the mesh carries 3 strings",
+   "the mesh carries 4 strings",
    "PASS",
    ""
   ],
@@ -432,7 +552,7 @@
   ]
  ],
  "totals": {
-  "PASS": 80,
+  "PASS": 104,
   "FAIL": 0,
   "NEEDS HIS HANDS": 6
  }

@@ -1,10 +1,15 @@
-import sys, json
+import sys, json, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from localserve import serve
 from playwright.sync_api import sync_playwright
-URL='http://localhost:8765/'
+# the build is served to the test browser straight from this repo's folder (no server or port needed, 7 Dec 2026)
+ROOT=os.environ.get('CUL_ROOT', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+URL='http://app.test/'
 ARGS=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
 def phone(p, clear=True):
     b=p.chromium.launch(args=ARGS)
     ctx=b.new_context(viewport={'width':402,'height':874}, device_scale_factor=3, has_touch=True, is_mobile=True)
+    serve(ctx, ROOT)
     pg=ctx.new_page()
     errs=[]; pg.on('pageerror', lambda e: errs.append('pageerror '+str(e))); pg.on('console', lambda m: errs.append(m.type+' '+m.text) if m.type in ('error','warning') else None)
     pg.goto(URL); pg.wait_for_selector('body[data-ready]', timeout=20000)

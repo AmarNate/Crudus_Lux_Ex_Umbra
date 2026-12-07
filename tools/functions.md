@@ -1,9 +1,11 @@
-# Functions · α0.1
+# Functions · α0.1.2
 
 One line per thing he presses, what it should do, and how it is proven. Every line runs in `tools/check.py` on every build; lines that only his phone can prove are marked **his hands**.
 
 | What he presses | What it does | Proof |
 | --- | --- | --- |
+| opening the app | the home: the Core, the light half, the mesh, then the name and draw; a quiet loop while it waits | up on open; lit grows Core < light < mesh < rest; no white; the loop keeps its frames |
+| draw | the home pulls back and the chamber is under the finger | the home is gone after the tap |
 | a finger on the canvas | draws with the pen in use; every touch point is used, nothing rounded | the zigzag keeps light at every corner; no beads; no blob at the ends |
 | lifting the finger while moving (taper above zero) | the tail thins out | the last width is under half of the first |
 | a second finger or a palm while drawing | nothing | undo pressed mid-stroke changes nothing |

@@ -1,7 +1,7 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.1.1';
+export const VERSION = 'α0.1.2';
 
 export const DB = {
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */

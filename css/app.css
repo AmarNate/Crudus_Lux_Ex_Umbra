@@ -91,3 +91,22 @@ textarea::placeholder { color: var(--head); }
 .picture { padding-bottom: 8px; }
 .picture img { display: block; width: 62%; margin: 8px auto; border-radius: 6px; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; pointer-events: auto; }
 .picture .opt { justify-content: center; }
+
+/* ---------- the home (α0.1.2): the diamond drawing itself out of the Core; shown on every open, gone on "draw" ---------- */
+#home { position: fixed; inset: 0; z-index: 50; background: #000; --words: 0; transition: opacity .4s ease; touch-action: none; }
+#home canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#home.gone { opacity: 0; pointer-events: none; }
+.home-name {
+  position: absolute; left: 0; right: 0; top: var(--name-y); margin: 0; text-align: center;
+  font-size: 15px; letter-spacing: .02em; color: var(--text); opacity: var(--words);
+}
+/* "draw" is one lit seam with its word, not a box (like "save to photos"); its touch target is 132 x 56 */
+.home-go {
+  position: absolute; left: 50%; top: var(--go-y); width: 132px; height: 56px; margin-left: -66px;
+  font-size: 18px; letter-spacing: .04em; color: #ff8fb5; opacity: var(--words);
+  text-shadow: 0 0 10px rgba(255, 79, 138, .55);
+}
+.home-go::after {
+  content: ''; position: absolute; left: 38px; right: 38px; bottom: 12px; height: 1.5px; border-radius: 1px;
+  background: #ff4f8a; box-shadow: 0 0 8px rgba(255, 79, 138, .8), 0 0 2px rgba(255, 79, 138, 1);
+}

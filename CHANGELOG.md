@@ -1,5 +1,18 @@
 # Changelog
 
+## α0.1.2 · the home · 7 Dec 2026
+
+What was asked: the icon round and an idle home for every app, animated, small, with a little button to start. Storyboard approved (board 3); idle: a quiet loop on the homes only. Default taken and named: the app has no "new piece", so the home shows every time the app opens, and "draw" carries on with the piece you left.
+
+What was done:
+- **The home.** The one light, the Core, lights in the Shadow (0 to 0.5 s); the light half of the diamond is drawn out of it like a stroke of the glow pen, top to left to bottom, red into pink, the needle of light at its tip (0.5 to 1.4 s); the mesh weaves in strand by strand from the seam outward and the teal seam lights (1.4 to 2.2 s); the name and "draw" come up.
+- **While it waits:** the Core breathes, a spark runs the light edge and cools, the mesh strands catch the light unevenly.
+- **"draw"** is one lit seam with its word, not a box (like "save to photos"); the home pulls back in 0.4 s and the chamber is under the finger. The chamber loads underneath while the home plays.
+- The diamond uses the icon's colours (there is no pen in hand yet). No white anywhere.
+
+Beyond the ask: the checks serve the build to their browser straight from the repo folder (`tools/localserve.py`), so no local server has to be started.
+
+Not touched: the chamber, the pens, layers, colours, save, the icon.
 ## α0.1.1 · neon, the web, the scoop · 7 Dec 2026
 
 What was asked: from his IG side-by-side, the glow pen "doesn't really shine" and isn't defined (above all at high size: "it's not it"); the mesh "is literally a net" and should be uneven, stringy, a web whose lines snap onto each other and sprout. Plus: look closely at his finished piece and the IG tools and find something better or new. It didn't have to match IG.

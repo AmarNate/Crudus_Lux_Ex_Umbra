@@ -5,6 +5,7 @@ import { Renderer } from './gl.js';
 import { loadPiece, savePiece, askToKeep, getSetting, setSetting } from './store.js';
 import { UI } from './ui.js';
 import * as web from './web.js';
+import { Home } from './home.js';
 
 const W = DB.story.w, H = DB.story.h;
 
@@ -268,9 +269,10 @@ function taperWidths(s, lifted) {
 
 /* ---------- start ---------- */
 async function start() {
+  window.__home = new Home(); /* the home comes up first, on every open; the chamber loads under it */
   const canvas = document.getElementById('art');
   try { app.r = new Renderer(canvas); }
-  catch (e) { document.getElementById('fail').textContent = String(e.message || e); document.getElementById('fail').hidden = false; return; }
+  catch (e) { window.__home.dismiss(true); document.getElementById('fail').textContent = String(e.message || e); document.getElementById('fail').hidden = false; return; }
   app.ceiling = app.r.measureCeiling(DB.layerCap);
   let saved = null;
   try { saved = await loadPiece(); }
@@ -279,7 +281,7 @@ async function start() {
   if (!app.piece.tools) app.piece.tools = JSON.parse(JSON.stringify(FEEL.defaults));
   for (const t of DB.tools) app.piece.tools[t] = Object.assign({}, FEEL.defaults[t], app.piece.tools[t]);
   try { for (const L of app.piece.layers) { app.allocate(L); app.rebuild(L); } }
-  catch (e) { const f = document.getElementById('fail'); f.textContent = String(e.message || e); f.hidden = false; return; }
+  catch (e) { window.__home.dismiss(true); const f = document.getElementById('fail'); f.textContent = String(e.message || e); f.hidden = false; return; }
   if (!app.layer(app.piece.active)) app.piece.active = app.piece.layers[app.piece.layers.length - 1].id;
   app.stats.persisted = await askToKeep();
   app.stats.coalesced = typeof PointerEvent !== 'undefined' && 'getCoalescedEvents' in PointerEvent.prototype;

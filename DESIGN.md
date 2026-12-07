@@ -62,6 +62,10 @@ Instagram's nine, measured off his own screenshot: `#ffffff` `#000000` `#4397ef`
 
 **A, the diamond:** the <> closed into a diamond. The left half is light (Nate-RGB red into pink), the right half is Shadow caged in mesh with a teal seam, and the Core sits where they meet. Files in `icons/`. The words under it on the home screen: **CuL<>ExU**.
 
+## The home (α0.1.2)
+
+Every time the app opens: the Core lights in the Shadow; the light half of the diamond is drawn out of it like a glow-pen stroke (top to left to bottom, red into pink, the needle of light at its tip); the mesh weaves in strand by strand from the seam outward and the teal seam lights; then **Crudus Lux <> Ex Umbra** in the tone's word colour and **draw**, one lit seam with its word (touch target 132 x 56). While it waits, a quiet loop: the Core breathes, a spark runs the light edge and cools, mesh strands catch the light unevenly (the only motion at rest in the app, his ruling 7 Dec 2026). The diamond sits on the golden centre (42% down the view), the name at 66%, draw at 73%. Its colours are the icon's; no white. "draw" pulls the home back in 0.4 s and carries on with the piece. Reduced motion: the still, nothing moving. Checked in `tools/check.py` (the home lines).
+
 ## The two renderings
 
 - **Home-screen app:** safe area 62 top, 34 bottom.

@@ -1,6 +1,6 @@
 """Picture sheets for α0.1: the real app at iPhone 16 Pro size, a small piece drawn in it with every tool."""
 import sys, math
-sys.path.insert(0, '/home/claude/cl/tools')
+import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from run import phone
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw, ImageFont

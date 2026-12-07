@@ -1,8 +1,9 @@
 """Every function, every build (statute Art. 19). Each line is used and its real result proven.
-Run with the app served on localhost:8765:  python3 tools/check.py
+Run:  python3 tools/check.py   (the build is served from this folder; CUL_ROOT=<folder> checks another copy)
 Results: PASS / FAIL / NEEDS HIS HANDS, with totals."""
 import sys, json, math, re, base64, io
-sys.path.insert(0, '/home/claude/cl/tools')
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from run import phone, ARGS
 from playwright.sync_api import sync_playwright
 from PIL import Image
@@ -46,12 +47,44 @@ class P:
         s.ev("__app.saveNow = async () => {}; __app.scheduleSave = () => {}; clearTimeout(__app.saveT); new Promise(r => { const q = indexedDB.deleteDatabase('crudus-lux'); q.onsuccess = q.onerror = q.onblocked = () => r(1); })")
         s.ev("localStorage.clear()")
 
+# after a reload the home is up again: the lines past the home's own take it away at once
+def ready(pg):
+    pg.wait_for_selector('body[data-ready]')
+    pg.evaluate("window.__home && __home.dismiss(true)")
+    pg.wait_for_timeout(30)
+
 def lum(p): return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]
 
 with sync_playwright() as pw:
     b, ctx, pg, errs = phone(pw)
     a = P(pg)
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    # ---- the home (α0.1.2): up on every open, the diamond drawn out of the Core, gone on "draw"
+    # (a build from before the home has none: the lines say so and the rest of the check runs on)
+    if not pg.evaluate('!!window.__home'):
+        line('the home comes up on open', False, 'this build has no home')
+    else:
+        line('the home comes up on open', pg.evaluate("!!document.getElementById('home') && getComputedStyle(document.getElementById('home')).opacity === '1'"))
+        fps = pg.evaluate("""new Promise(r => { let n = 0, w = 0, l = performance.now(); const t0 = l;
+          const f = t => { n++; w = Math.max(w, t - l); l = t; if (t - t0 < 2500) requestAnimationFrame(f); else r([n / ((t - t0) / 1000), w]); };
+          requestAnimationFrame(f); })""")
+        line('the home moves while it waits (its own loop is running)', pg.evaluate("__home.running()"))
+        line('the home loop keeps its frames (this machine, no graphics card)', fps[0] >= 28, f'{fps[0]:.0f} fps, worst frame {fps[1]:.0f} ms')
+        pg.evaluate("__home.hold('rest')")
+        shot = Image.open(io.BytesIO(pg.locator('#home canvas').screenshot())).convert('RGB')
+        px = list(shot.getdata())
+        lit = sum(1 for q in px if max(q) > 60)
+        white = sum(1 for q in px if min(q) > 242)
+        line('the home draws the diamond (lit pixels)', lit > 2000, f'{lit} lit')
+        line('the home has no white', white == 0, f'{white} near-white pixels')
+        for t, name in [(0.3, 'the Core lights first'), (1.0, 'the light half is drawn'), (1.9, 'the mesh weaves in')]:
+            pg.evaluate(f"__home.hold({t})")
+            sh = Image.open(io.BytesIO(pg.locator('#home canvas').screenshot())).convert('RGB')
+            n = sum(1 for q in sh.getdata() if max(q) > 60)
+            line(f'the home at {t} s: {name}', 0 < n < lit, f'{n} lit of {lit} at rest')
+        x, y = a.hit('home-draw')
+        pg.mouse.click(x, y); pg.wait_for_timeout(520)
+        line('"draw" takes the home away and the chamber is under the finger', pg.evaluate("!document.getElementById('home')"))
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     line('loads with no page errors', not [e for e in errs if 'pageerror' in e], '; '.join(e for e in errs if 'pageerror' in e)[:200])
     ver = a.ev("document.querySelector('script[type=module]') && (async () => (await import('./js/db.js')).VERSION)()")
     line('the build carries its own version', bool(ver) and str(ver).startswith('α'), str(ver))
@@ -119,7 +152,7 @@ with sync_playwright() as pw:
     a.ev("__app.piece.tools.glow.softness = 0.45")
 
     # ---- neon: a white tube, colour at the edge, a glow that stays close however big the pen gets
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.colour('ig-7')
     a.ev("__app.piece.tools.glow.size = 1; __app.piece.tools.glow.softness = 0.45; __app.piece.tools.glow.taper = 0")
     a.stroke([(100, 600), (1100, 600)], steps=20)
@@ -140,7 +173,7 @@ with sync_playwright() as pw:
     line('neon at default size: white core, colour edge', min(mid[30][:3]) > 190 and max(sat(p) for p in mid) > 0.5, f'core {mid[30][:3]}')
 
     # ---- the mesh: a web over the light, strands stacking where they cross
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.ev("__app.piece.tools.glow.size = 0.882; __app.piece.tools.glow.softness = 0.2")
     a.stroke([(100, 700), (1100, 700)], steps=20)
     a.snap(); band = [(x, y) for x in range(300, 900, 3) for y in range(672, 729, 3) if abs(y - 700) > 6]
@@ -163,7 +196,7 @@ with sync_playwright() as pw:
     a.snap(); two = [lum(a.px(x, y)) for x, y in band]
     line('mesh: more passes let less light through', sum(two) < sum(one) * 0.97, f'{sum(one) / len(one):.0f} → {sum(two) / len(two):.0f}')
     # snapping: a pencil line on another layer, then a mesh near it; strands end on the pencil
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.tool('pencil'); a.stroke([(100, 900), (1100, 900)], steps=30)
     a.ev("__app.addLayer(false)")
     a.tool('mesh'); a.ev("__app.piece.tools.mesh.size = 0.75")
@@ -183,7 +216,7 @@ with sync_playwright() as pw:
       __app.rebuild(__app.layer(o.layer)); return o.strands ? o.strands.length / 8 : 0; })()""")
     line('mesh: a stroke saved before the web gets its web when it is drawn again', old > 20, f'{old:.0f} strands')
     # catch: the same web with catch on lights its edges over light
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.colour('ig-0'); a.ev("__app.piece.tools.glow.size = 0.9")
     a.stroke([(100, 700), (1100, 700)], steps=20)
     a.tool('mesh'); a.colour('ig-1'); a.ev("__app.piece.tools.mesh.catch = 0")
@@ -194,7 +227,7 @@ with sync_playwright() as pw:
     line('mesh catch: strand edges catch the light they lie across', litv > plain * 1.03, f'{plain / len(band):.0f} → {litv / len(band):.0f}')
 
     # ---- the colour scoop
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.colour('ig-2'); a.ev("__app.piece.tools.glow.size = 0.75"); a.stroke([(100, 1000), (1100, 1000)], steps=20)
     a.colour('ig-5')
     a.tap('core'); a.tap('scoop')
@@ -217,7 +250,7 @@ with sync_playwright() as pw:
     line('light drawn after dark shines over it', over > 60, f'luminance {over:.0f}')
 
     # ---- the shadow edge
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.tap('layers'); a.tap('bg-teal'); a.tap('layers')
     a.tool('shadow')
     a.ev("__app.piece.tools.shadow.softness = 0; __app.piece.tools.shadow.size = 0.765"); a.stroke([(200, 600), (1000, 600)])
@@ -234,7 +267,7 @@ with sync_playwright() as pw:
     line('pure black reads against the dark-colour background', bgv - blackv > 25, f'black {blackv:.0f} vs background {bgv:.0f}')
 
     # ---- undo, pixel for pixel
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.stroke([(200, 500), (900, 900)]); a.colour('ig-3'); a.stroke([(900, 500), (200, 900)])
     h2 = a.hash()
     a.tool('mesh'); a.stroke([(150, 700), (1000, 700)]); a.tool('eraser'); a.stroke([(550, 400), (550, 1000)])
@@ -244,7 +277,7 @@ with sync_playwright() as pw:
     a.tap('redo'); a.tap('redo'); h4b = a.hash()
     line('redo brings it back the same', h4 == h4b, f'{h4} / {h4b}')
     a.ev("for (let i = 0; i < 9; i++) __app.undo()"); hz = a.hash()
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg); he = a.hash()
+    a.clean(); pg.reload(); ready(pg); a = P(pg); he = a.hash()
     line('undo all the way back is an empty canvas', hz == he)
 
     # ---- layers
@@ -287,7 +320,7 @@ with sync_playwright() as pw:
     a.tap('layers')
 
     # ---- background
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.stroke([(200, 600), (1000, 600)])
     a.snap(); s0 = a.px(600, 600); b0 = a.px(600, 1200)
     a.tap('layers'); a.tap('bg-teal'); a.snap(); s1 = a.px(600, 600); b1 = a.px(600, 1200)
@@ -321,15 +354,15 @@ with sync_playwright() as pw:
     a.ev("__app.ui.setMode('rest')")
 
     # ---- it survives
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.stroke([(200, 600), (1000, 900)]); a.tap('layers'); a.tap('new-layer'); a.tap('layers'); a.colour('ig-3'); a.stroke([(600, 300), (600, 1200)])
     pg.wait_for_timeout(900); h = a.hash()
-    pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    pg.reload(); ready(pg); a = P(pg)
     line('close mid-piece and reopen: the piece is there', a.hash() == h and a.ev('__app.piece.layers.length') == 2)
     hands('it survives on his phone, in the home-screen app', 'storage rules differ on iOS')
 
     # ---- taper
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.ev("__app.piece.tools.glow.taper = 1; __app.piece.tools.glow.size = 0.686; __app.piece.tools.glow.softness = 0")
     # a flick at a finger's speed (this test machine draws too slowly for real-time moves): 40 story px every 10 ms
     a.ev("__app.startStroke(150, 800, 0); for (let i = 1; i <= 20; i++) __app.addPoint(150 + 45 * i, 800, i * 10); __app.endStroke(true)")
@@ -340,7 +373,7 @@ with sync_playwright() as pw:
     line('taper at zero: the line stays as wide as set', a.ev("__app.piece.ops[__app.piece.ops.length - 1].w === null"))
 
     # ---- the chamber
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     pg.mouse.move(*a.scr(300, 800)); pg.mouse.down(); pg.mouse.move(*a.scr(500, 900)); pg.wait_for_timeout(350)
     op = a.ev("getComputedStyle(document.getElementById('chrome')).opacity")
     pg.mouse.up(); pg.wait_for_timeout(600)
@@ -386,14 +419,14 @@ with sync_playwright() as pw:
     line('the readout can show on the screen', pg.locator('#readout').inner_text() != '')
     pg.locator('.toggle input').uncheck()
     pg.locator('.chip', has_text='feedback').click(); pg.wait_for_timeout(80)
-    pg.locator('textarea').fill('the glow is lovely'); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    pg.locator('textarea').fill('the glow is lovely'); pg.reload(); ready(pg); a = P(pg)
     a.tap('guide'); pg.locator('.chip', has_text='feedback').click(); pg.wait_for_timeout(80)
     line('the feedback box keeps what he typed', pg.locator('textarea').input_value() == 'the glow is lovely')
     hands('copy it for Claude puts the notes on the clipboard', 'clipboard needs his tap on the phone')
     a.tap('guide')
 
     # a stroke that starts at the very left edge, beside the brightness seam, still draws
-    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.stroke([(80, 1000), (500, 1000)])
     line('a stroke starting at the left edge draws (the seam does not steal it)', a.ev('__app.piece.ops.length') == 1)
     # a second finger mid-stroke touches nothing
@@ -432,4 +465,4 @@ with sync_playwright() as pw:
 print()
 tot = {k: sum(1 for r in R if r[1] == k) for k in ('PASS', 'FAIL', 'NEEDS HIS HANDS')}
 print(tot)
-json.dump({'lines': R, 'totals': tot}, open('/home/claude/cl/tools/check_results.json', 'w'), ensure_ascii=False, indent=1)
+json.dump({'lines': R, 'totals': tot}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'check_results.json'), 'w'), ensure_ascii=False, indent=1)

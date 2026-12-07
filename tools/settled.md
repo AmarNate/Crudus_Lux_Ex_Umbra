@@ -20,3 +20,4 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 7 Dec 2026 | The pencil at low opacity is his highlighter; no separate pen. | the shelf holds five tools |
 | 7 Dec 2026 | A colour scoop like IG's: tap the drop, touch the picture, the drop shows the colour, lift takes it. | check: scoop lines |
 | 7 Dec 2026 | Catch is his to choose, never automatic ("because it depends"): it starts at 0 on every mesh; plain and lit can live in one piece, stroke by stroke. | db: mesh catch default 0; check: catch line |
+| 7 Dec 2026 | The home (board 3, yes): the Core lights, the light half is drawn out of it, the mesh weaves in, then the name and "draw"; idle is a quiet loop, the homes only. | check: the home lines (up on open, lamp before light before mesh, no white, draw takes it away) |
