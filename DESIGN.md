@@ -22,7 +22,7 @@ The shelf spells the name: **Lux** on the left (the light pens), **the Core** in
    - shadow tool: a crescent, hard edge on one side fading on the other
    - eraser: an empty, broken ring
 7. **The top row:** undo and redo top left; the menu-tone moon top centre; save and layers (with the layer count under it) top right. View brightness is one seam on the left edge, from 36% to 56% of the view height.
-8. **The Core** is a focused lamp: a pale tinted centre, a tight glow, a wider faint halo and its seam. Its colour is the pen's.
+8. **The Core** is a focused lamp: a pale tinted centre, a tight glow, a wider faint halo and its seam. Its colour is the pen's. When the colours fan out, **the scoop** sits 64 px above the Core inside the inner arc: a drop holding the last colour it scooped. In scoop mode the shelf fades to 10% and the drop hangs 74 px over the finger, its point aimed at the spot it reads, so the finger never covers the colour.
 9. **Menus are membranes**, rounded 10, their edge lit on the left and top only. Two tones, both dark, switched by the half moon (half lit, half dark):
    - **deep** (the default): face `#03080a` at 88%, edge `#2c4a4e`, words `#5b8a8f`, headings `#3f6b70`
    - **dusk**: face `#24393d` at 62%, edge `#5f9095`, words `#a9cfd3`, headings `#7fb0b5`. Lifted to the teal's dark step and see-through, so a menu separates from the field.

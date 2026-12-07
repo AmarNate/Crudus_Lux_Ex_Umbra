@@ -8,12 +8,16 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | lifting the finger while moving (taper above zero) | the tail thins out | the last width is under half of the first |
 | a second finger or a palm while drawing | nothing | undo pressed mid-stroke changes nothing |
 | tap a pen on the shelf | that pen is in use | one line per pen (pencil, glow, mesh, shadow, eraser) |
-| hold a pen | its strings rise (glow 4, the rest 3) | strings counted; they stay open after the lift |
+| hold a pen | its strings rise (glow 4, mesh 4 with catch, the rest 3) | strings counted; they stay open after the lift |
 | slide a string | sets that value | opacity moves to the middle |
 | tap the Core | the colours fan out: 8 of his inside, Instagram's 9 outside | 17 dots |
 | tap a colour | the pen takes it, the fan closes | colour read back |
 | hold a colour | its ramp, black → colour → white | 7 steps; the teal ramp is the measured one |
 | tap a ramp step | the pen takes it | colour read back |
+| tap the scoop (the drop above the Core), then touch the picture | the drop hangs over the finger showing the colour under it; lifting takes it, and the pen is ready | the colour read back equals the pixel under the finger |
+| the glow pen, any size | neon: white tube, the colour in a thin edge, a tight glow, a faint halo | tube centre white, edge saturated, glow reach under one tube width at max size |
+| the mesh marker | the spine where the finger went, strands sprouting, snapping onto lines on visible layers, stacking darker where they cross | gaps as bright as bare light; more than one depth of dark; strands end on a pencil line on another layer; a hidden layer is not snapped to; undo then redo draws the same web |
+| the mesh's catch string | strand edges catch the light they lie across | band brighter with catch on |
 | undo / redo | every stroke taken back and brought forward | pixel hash equal to the picture at that stroke |
 | layers lamp | the layers fan in | rows, new layer, background |
 | tap a row | that layer is drawn on | active layer read back |

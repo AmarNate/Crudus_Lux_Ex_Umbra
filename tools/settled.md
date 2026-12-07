@@ -15,3 +15,7 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 7 Dec 2026 | The smallest pen size is hair thin ("that's really important"). | check: one pixel wide, never breaks into dots |
 | 7 Dec 2026 | The guide and the feedback box open from the book lamp, top left after redo. | check: the book opens 8 pages; feedback kept |
 | 7 Dec 2026 | Deep is the default menu tone. | DB.defaultTone |
+| 7 Dec 2026 | The glow pen is neon: "light within should be gradually shifting to white and all throughout there should be white", "edges around it should always remain close to it", "the light diffuses from color into black fading and feathering". At high size the tube stays white and the colour edge stays a few pixels wide ("address the high size neon pen"). | check: neon lines at max and default size |
+| 7 Dec 2026 | The mesh is a web, not a net: "uneven, stringy, more like a web", lines "snap onto each other … stretched … wildly sprouting". The path stays where the finger went; strands snap onto lines on any visible layer. | check: mesh lines (gaps, depths of dark, snap, hidden layer, same web after undo/redo) |
+| 7 Dec 2026 | The pencil at low opacity is his highlighter; no separate pen. | the shelf holds five tools |
+| 7 Dec 2026 | A colour scoop like IG's: tap the drop, touch the picture, the drop shows the colour, lift takes it. | check: scoop lines |

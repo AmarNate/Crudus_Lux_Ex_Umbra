@@ -1,5 +1,24 @@
 # Changelog
 
+## α0.1.1 · neon, the web, the scoop · 7 Dec 2026
+
+What was asked: from his IG side-by-side, the glow pen "doesn't really shine" and isn't defined (above all at high size: "it's not it"); the mesh "is literally a net" and should be uneven, stringy, a web whose lines snap onto each other and sprout. Plus: look closely at his finished piece and the IG tools and find something better or new. It didn't have to match IG.
+
+What the look at his piece showed: the light breaks through the black strands in shards, like cracked glass; one see-through strand over light goes silver and two crossing go black; the neon is white with its colour only at the edge; his colour pool round a neon is the eyedropper plus the highlighter, then black highlighter over it. The app had no eyedropper.
+
+What was done:
+- **Neon (the glow pen).** The mass is a glass tube: white along its centre line, tinted toward the edge as the glass turns away, a crisp colour edge a few pixels wide however big the pen gets, a tight glow hugging it and a barely-there wide halo feathering into black. The glow grows only a little with size, so the max size is a fat white tube, not a pink room. A hair-thin neon is a white thread. Crossing neons add up toward white. Still never flat white.
+- **The mesh's web.** The finger lays a thin spine exactly where it went; strands sprout off it as it draws: silk spanning the band, strands reaching out and snapping onto lines already there (pencil, neon, mesh, on any visible layer, and the stroke's own older path), and the odd wild one shooting free and thinning to nothing. Strands of uneven weight, see-through by the opacity; where they cross they stack darker, so the light comes through in shards. Every strand is kept on the stroke, so undo, redo and reopening draw the very same web.
+- **Catch (new mesh string).** How much the strands catch the light they lie across, on their edges, like cracked glass. Zero is plain dark.
+- **The scoop (new).** A drop above the Core in the colour pool: tap it, touch the picture, the drop hangs over the finger showing the colour under it, lift to take it.
+- The neon's dab shows the tube; the mesh's dab is a little web. The guide's Core, light-pens and dark-tools pages say all of this.
+
+Beyond the ask: catch (his yes on the card); the mesh opacity default moved from 0.45 to 0.6 (one see-through strand reads silver over light, like his black highlighter).
+
+Not touched: pencil, shadow, eraser, layers, saving, the chrome.
+
+Defaults taken: neon edge 14% of the radius (0.6 to 5 px); glow width (8 + 0.4 × radius) × softness; catch 0.6; strands every 0.28 band-widths of path, reach 2.4 band-widths + 20 px. All in `js/db.js`, `js/gl.js` and `js/web.js`, for the feel strips.
+
 ## α0.1 · the first version · 7 Dec 2026
 
 What was asked: build α0.1 from the passed step 1 boards, all of it, while Nate sleeps; push it if the repo is there, otherwise leave it in the fallback folder. Proofs folded into the build as readouts. Rulings tonight: pressure = the line is as wide as he sets it, plus a taper (a lift while moving thins the tail); the book lamp holds the guide and a feedback box; the smallest pen size is hair thin.
