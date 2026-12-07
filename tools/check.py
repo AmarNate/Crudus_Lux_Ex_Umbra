@@ -118,20 +118,95 @@ with sync_playwright() as pw:
     line('a readable core when shining', core_ratio(1750) > 1.1, f'core/edge {core_ratio(1750):.2f}')
     a.ev("__app.piece.tools.glow.softness = 0.45")
 
-    # ---- the mesh cages
+    # ---- neon: a white tube, colour at the edge, a glow that stays close however big the pen gets
+    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.colour('ig-7')
+    a.ev("__app.piece.tools.glow.size = 1; __app.piece.tools.glow.softness = 0.45; __app.piece.tools.glow.taper = 0")
+    a.stroke([(100, 600), (1100, 600)], steps=20)
+    a.ev("__app.piece.tools.glow.size = 0.529")
+    a.stroke([(100, 1400), (1100, 1400)], steps=20)
+    a.snap()
+    col = [a.px(600, y) for y in range(380, 821)]
+    big_r = a.ev("__app.r.radius({size: 1})")
+    ctr = col[220]
+    line('neon at max size: the tube is white inside', min(ctr[:3]) > 200, f'centre {ctr[:3]}')
+    def sat(p): return (max(p[:3]) - min(p[:3])) / max(max(p[:3]), 1)
+    edge_y = max(range(0, 441), key=lambda i: sat(col[i]) * (max(col[i][:3]) > 150))
+    line('neon at max size: the colour lives at the edge, not inside', sat(col[edge_y]) > 0.5 and sat(ctr) < 0.2, f'edge saturation {sat(col[edge_y]):.2f}, centre {sat(ctr):.2f}')
+    lit = [i for i in range(441) if lum(col[i]) > 0.1 * lum(ctr)]
+    reach = (max(lit) - min(lit)) / 2 - big_r
+    line('neon at max size: the glow stays close (reach under one tube width)', reach < 2 * big_r, f'glow reaches {reach:.0f} px past a {2 * big_r:.0f} px tube')
+    mid = [a.px(600, y) for y in range(1370, 1431)]
+    line('neon at default size: white core, colour edge', min(mid[30][:3]) > 190 and max(sat(p) for p in mid) > 0.5, f'core {mid[30][:3]}')
+
+    # ---- the mesh: a web over the light, strands stacking where they cross
     a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
     a.ev("__app.piece.tools.glow.size = 0.882; __app.piece.tools.glow.softness = 0.2")
     a.stroke([(100, 700), (1100, 700)], steps=20)
-    a.snap(); bare = [lum(a.px(x, 700)) for x in range(300, 900)]
-    a.tool('mesh'); a.colour('own-7'); a.ev("__app.piece.tools.mesh.size = 0.804; __app.piece.tools.mesh.opacity = 0.3")
+    a.snap(); band = [(x, y) for x in range(300, 900, 3) for y in range(672, 729, 3) if abs(y - 700) > 6]
+    bare = [lum(a.px(x, y)) for x, y in band]
+    a.tool('mesh'); a.colour('ig-1'); a.ev("__app.piece.tools.mesh.size = 0.75; __app.piece.tools.mesh.opacity = 0.6; __app.piece.tools.mesh.catch = 0")
     a.stroke([(100, 700), (1100, 700)], steps=20)
-    a.snap(); one = [lum(a.px(x, 700)) for x in range(300, 900)]
-    a.stroke([(100, 700), (1100, 700)], steps=20)
-    a.snap(); two = [lum(a.px(x, 700)) for x in range(300, 900)]
+    a.snap(); one = [lum(a.px(x, y)) for x, y in band]
     gaps = [o / max(bv, 1) for o, bv in zip(one, bare)]
     line('mesh: light in the gaps is as bright as bare light', max(gaps) > 0.92, f'brightest gap {100 * max(gaps):.0f}% of bare')
     line('mesh: under a strand the light drops', min(gaps) < 0.6, f'darkest strand {100 * min(gaps):.0f}% of bare')
+    covered = sum(1 for g in gaps if g < 0.8) / len(gaps)
+    line('mesh: the web spreads across the band (not one line)', 0.15 < covered < 0.9, f'{100 * covered:.0f}% of the band under strands')
+    shades = sorted(set(round(g, 1) for g in gaps if g < 0.8))
+    line('mesh: strands stack darker where they cross (more than one depth of dark)', min(gaps) < 0.25 and any(0.3 < g < 0.6 for g in gaps), f'darkest {min(gaps):.2f}; depths {shades[:6]}')
+    st = a.ev("__app.piece.ops[__app.piece.ops.length - 1].strands.length / 8")
+    line('mesh: the strands are kept on the stroke', st > 20, f'{st:.0f} strands')
+    h1 = a.hash(); a.ev("__app.undo()"); a.ev("__app.redo()"); h2 = a.hash()
+    line('mesh: undo then redo draws the very same web', h1 == h2)
+    a.stroke([(100, 700), (1100, 700)], steps=20)
+    a.snap(); two = [lum(a.px(x, y)) for x, y in band]
     line('mesh: more passes let less light through', sum(two) < sum(one) * 0.97, f'{sum(one) / len(one):.0f} → {sum(two) / len(two):.0f}')
+    # snapping: a pencil line on another layer, then a mesh near it; strands end on the pencil
+    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.tool('pencil'); a.stroke([(100, 900), (1100, 900)], steps=30)
+    a.ev("__app.addLayer(false)")
+    a.tool('mesh'); a.ev("__app.piece.tools.mesh.size = 0.75")
+    a.stroke([(100, 960), (1100, 960)], steps=20)
+    ends = a.ev("""(() => { const o = __app.piece.ops.filter(o => o.tool === 'mesh').pop(); const p = __app.piece.ops.find(o => o.tool === 'pencil').pts;
+      let n = 0; for (let i = 0; i < o.strands.length; i += 8) { const bx = o.strands[i + 4], by = o.strands[i + 5];
+        for (let j = 0; j < p.length; j += 2) if (Math.abs(p[j] - bx) < 0.2 && Math.abs(p[j + 1] - by) < 0.2) { n++; break; } } return n; })()""")
+    line('mesh: strands snap onto lines on another visible layer', ends >= 3, f'{ends} strands end on the pencil line')
+    a.ev("__app.undo()")   # take the first web away: its strands sit on the pencil and would rightly be snapped to
+    a.ev("__app.toggleVisible(__app.piece.layers[0].id)")
+    a.stroke([(100, 960), (1100, 960)], steps=20)
+    ends2 = a.ev("""(() => { const o = __app.piece.ops.filter(o => o.tool === 'mesh').pop(); const p = __app.piece.ops.find(o => o.tool === 'pencil').pts;
+      let n = 0; for (let i = 0; i < o.strands.length; i += 8) { const bx = o.strands[i + 4], by = o.strands[i + 5];
+        for (let j = 0; j < p.length; j += 2) if (Math.abs(p[j] - bx) < 0.2 && Math.abs(p[j + 1] - by) < 0.2) { n++; break; } } return n; })()""")
+    line('mesh: a hidden layer is not snapped to', ends2 == 0, f'{ends2}')
+    old = a.ev("""(() => { const o = __app.piece.ops.filter(o => o.tool === 'mesh').pop(); delete o.strands; delete o.catch;
+      __app.rebuild(__app.layer(o.layer)); return o.strands ? o.strands.length / 8 : 0; })()""")
+    line('mesh: a stroke saved before the web gets its web when it is drawn again', old > 20, f'{old:.0f} strands')
+    # catch: the same web with catch on lights its edges over light
+    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.colour('ig-0'); a.ev("__app.piece.tools.glow.size = 0.9")
+    a.stroke([(100, 700), (1100, 700)], steps=20)
+    a.tool('mesh'); a.colour('ig-1'); a.ev("__app.piece.tools.mesh.catch = 0")
+    a.stroke([(100, 700), (1100, 700)], steps=20); a.snap()
+    plain = sum(lum(a.px(x, y)) for x, y in band)
+    a.ev("""(() => { const o = __app.piece.ops[__app.piece.ops.length - 1]; o.catch = 0.8; __app.rebuild(__app.activeLayer()); __app.changed(false); })()""")
+    a.snap(); litv = sum(lum(a.px(x, y)) for x, y in band)
+    line('mesh catch: strand edges catch the light they lie across', litv > plain * 1.03, f'{plain / len(band):.0f} → {litv / len(band):.0f}')
+
+    # ---- the colour scoop
+    a.clean(); pg.reload(); pg.wait_for_selector('body[data-ready]'); a = P(pg)
+    a.colour('ig-2'); a.ev("__app.piece.tools.glow.size = 0.75"); a.stroke([(100, 1000), (1100, 1000)], steps=20)
+    a.colour('ig-5')
+    a.tap('core'); a.tap('scoop')
+    line('tap the scoop: it waits for a touch on the picture', a.ev("__app.ui.mode") == 'scoop')
+    x, y = a.scr(600, 1000); pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(120)
+    drop = pg.locator('svg path[fill^="#"]').count()
+    a.snap(); want = a.px(600, 1000)
+    pg.mouse.up(); pg.wait_for_timeout(120)
+    got = a.ev("__app.piece.color")
+    gv = [int(got[i:i + 2], 16) for i in (1, 3, 5)]
+    line('scoop: lifting takes the colour under the finger', max(abs(g - w) for g, w in zip(gv, want[:3])) <= 3, f'{got} vs {want[:3]}')
+    line('scoop: the drop closes and the pen is ready to draw', a.ev("__app.ui.mode") == 'rest')
 
     # ---- in front and behind
     a.tool('shadow'); a.stroke([(600, 600), (600, 800)])
@@ -281,7 +356,7 @@ with sync_playwright() as pw:
     v = a.ev('__app.piece.tools.glow.opacity')
     line('sliding a string sets its value', 0.3 < v < 0.7, f'opacity {v}')
     line('the strings stay open after the hold lifts', pg.locator('[data-hit^="string-"]').count() == 4)
-    for t, k in (('pencil', 3), ('mesh', 3), ('shadow', 3), ('eraser', 3)):
+    for t, k in (('pencil', 3), ('mesh', 4), ('shadow', 3), ('eraser', 3)):
         pg.mouse.click(5, 5); a.ev("__app.ui.setMode('rest')"); a.hold('tool-' + t)
         line(f'the {t} carries {k} strings', pg.locator('[data-hit^="string-"]').count() == k)
     a.ev("__app.ui.setMode('rest')")

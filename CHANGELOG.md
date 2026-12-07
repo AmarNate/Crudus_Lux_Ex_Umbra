@@ -13,11 +13,15 @@ What was done:
 - **The scoop (new).** A drop above the Core in the colour pool: tap it, touch the picture, the drop hangs over the finger showing the colour under it, lift to take it.
 - The neon's dab shows the tube; the mesh's dab is a little web. The guide's Core, light-pens and dark-tools pages say all of this.
 
-Beyond the ask: catch (his yes on the card); the mesh opacity default moved from 0.45 to 0.6 (one see-through strand reads silver over light, like his black highlighter).
+Beyond the ask: catch (his yes on the card; he chooses when it happens, so it starts at 0 on every new mesh and he raises it when the piece wants it; each stroke keeps its own). The mesh opacity default moved from 0.45 to 0.6 (one see-through strand reads silver over light, like his black highlighter).
+
+Found by the cold reviewer and fixed: the mesh's spine was drawn with the strands' reach around every tiny piece (a hitch on lift, undo and load with long webs); old saved mesh strokes would have lost their look (they now get a web from their own path once); thin strands' radii were rounded away on lift; the scoop put the whole picture together again on every move; a pen-down walked every strand of every older web; a lost touch could leave the scoop stuck. Named, not fixed: strands can snap to a line that was later erased; heavy webs make the saved piece bigger.
+
+Checks: 95 pass, 0 fail, 6 need his hands (camera roll, home-screen app, clipboard, lag, frames a second, the feel). Catch reads the light on its own layer only.
 
 Not touched: pencil, shadow, eraser, layers, saving, the chrome.
 
-Defaults taken: neon edge 14% of the radius (0.6 to 5 px); glow width (8 + 0.4 × radius) × softness; catch 0.6; strands every 0.28 band-widths of path, reach 2.4 band-widths + 20 px. All in `js/db.js`, `js/gl.js` and `js/web.js`, for the feel strips.
+Defaults taken: neon edge 14% of the radius (0.6 to 5 px); glow width (8 + 0.4 × radius) × softness; catch 0; strands every 0.28 band-widths of path, reach 2.4 band-widths + 20 px. All in `js/db.js`, `js/gl.js` and `js/web.js`, for the feel strips.
 
 ## α0.1 · the first version · 7 Dec 2026
 

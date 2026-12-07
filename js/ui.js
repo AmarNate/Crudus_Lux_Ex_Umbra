@@ -110,6 +110,7 @@ export class UI {
     document.addEventListener('gesturestart', stop, { passive: false });
     c.addEventListener('pointerdown', e => {
       e.preventDefault();
+      if (this.mode === 'scoop') { this.scoopDown(e, map); return; }
       if (this.mode !== 'rest') { this.setMode('rest'); return; }
       if (this.pid !== undefined) return;
       this.pid = e.pointerId;
@@ -121,6 +122,7 @@ export class UI {
       app.request();
     });
     c.addEventListener('pointermove', e => {
+      if (this.scooping === e.pointerId) { e.preventDefault(); this.scoopMove(e, map); return; }
       if (e.pointerId !== this.pid) return;
       e.preventDefault();
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
@@ -129,6 +131,7 @@ export class UI {
       app.request();
     });
     const end = lifted => e => {
+      if (this.scooping === e.pointerId) { this.scoopUp(e, lifted); return; }
       if (e.pointerId !== this.pid) return;
       if (lifted) { const [x, y] = map(e); app.addPoint(x, y, e.timeStamp); }
       this.pid = undefined;
@@ -137,7 +140,44 @@ export class UI {
     };
     c.addEventListener('pointerup', end(true));
     c.addEventListener('pointercancel', end(false));
-    c.addEventListener('lostpointercapture', e => { if (e.pointerId === this.pid) end(false)(e); });
+    c.addEventListener('lostpointercapture', e => { if (this.scooping === e.pointerId) this.scoopUp(e, false); else if (e.pointerId === this.pid) end(false)(e); });
+  }
+
+  /* ---------- the colour scoop: touch the picture, the drop above your finger shows the colour, lift to take it ---------- */
+  scoopDown(e, map) {
+    if (this.scooping !== undefined) return;
+    this.scooping = e.pointerId;
+    try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
+    this.app.scoopBegin();     /* nothing changes the picture while scooping: put it together once */
+    this.scoopMove(e, map);
+  }
+  scoopMove(e, map) {
+    const [x, y] = map(e), r = this.svg.getBoundingClientRect();
+    this.scoopPt = { x: e.clientX - r.left, y: e.clientY - r.top, c: this.app.scoop(x, y) };
+    this.soon();
+  }
+  scoopUp(e, lifted) {
+    this.scooping = undefined;
+    const pt = this.scoopPt; this.scoopPt = null;
+    if (lifted && pt) { this.app.piece.color = pt.c; this.scooped = pt.c; this.app.scheduleSave(); }
+    this.setMode('rest');
+    this.app.request();
+  }
+  scoopLayer() {
+    const pt = this.scoopPt, T = this.T();
+    if (!pt) {
+      const t = el('text', { x: this.vw / 2, y: this.vt + 92, 'font-size': 13, fill: T.text, 'text-anchor': 'middle' }, this.svg);
+      t.textContent = 'touch the colour you want';
+      return;
+    }
+    const g = el('g', { 'pointer-events': 'none' }, this.svg);
+    const lift = 74, R = 30, x = pt.x, y = Math.max(this.vt + lift + R + 8, pt.y) - lift;
+    const ring = lampOf(mix(pt.c === '#000000' ? DB.lamp.catch : pt.c, '#ffffff', 0.35));
+    /* the drop hangs over the finger, its point aimed at the spot it reads */
+    const d = `M${x} ${y + R + 26} C${x - 10} ${y + R + 12} ${x - R} ${y + R * 0.7} ${x - R} ${y} A${R} ${R} 0 1 1 ${x + R} ${y} C${x + R} ${y + R * 0.7} ${x + 10} ${y + R + 12} ${x} ${y + R + 26}Z`;
+    el('path', { d, fill: '#000', 'fill-opacity': 0.6, transform: 'translate(0 3)', filter: 'url(#gWide)' }, g);
+    el('path', { d, fill: pt.c, stroke: ring, 'stroke-width': 1.6, filter: 'url(#gTight)' }, g);
+    el('circle', { cx: pt.x, cy: pt.y, r: 7, fill: 'none', stroke: DB.lamp.catch, 'stroke-width': 1.4, filter: 'url(#gSoft)' }, g);
   }
 
   /* a drag that survives the chamber being redrawn under it */
@@ -197,12 +237,13 @@ export class UI {
     this.shade();
     this.top();
     const m = this.mode;
-    const shelfOp = m === 'rest' ? 1 : m === 'strings' ? 0.35 : m === 'colours' ? 0.18 : m === 'ramp' ? 0.12 : 0.25;
+    const shelfOp = m === 'rest' ? 1 : m === 'strings' ? 0.35 : m === 'colours' ? 0.18 : m === 'ramp' ? 0.12 : m === 'scoop' ? 0.1 : 0.25;
     const shelf = el('g', { opacity: shelfOp }, svg);
     for (const t of this.tools) this.tool(t, t.id === p.tool, c, shelf, m === 'rest' || m === 'layers' || m === 'save' || m === 'guide');
     if (m === 'colours' || m === 'ramp') this.colours();
     this.drawCore(c, m === 'colours' || m === 'ramp');
     if (m === 'strings') this.strings();
+    if (m === 'scoop') this.scoopLayer();
     this.panels();
   }
 
@@ -374,11 +415,17 @@ export class UI {
     const rad = Math.min(30, Math.max(0.5, DB.sizeRange[0] * Math.pow(DB.sizeRange[1] / DB.sizeRange[0], s.size) * scale));
     const dx = left ? x0 + panelW + 40 : x0 - 40, dy = y1 + 30;
     if (tool === 'glow') {
-      el('circle', { cx: dx, cy: dy, r: rad * (1.2 + 1.2 * s.softness), fill: dabC, 'fill-opacity': 0.25 * s.opacity, filter: 'url(#gWide)' }, this.svg);
+      /* neon: faint halo, the colour edge with its tight glow, the white tube */
+      el('circle', { cx: dx, cy: dy, r: rad + 3 + 6 * s.softness, fill: dabC, 'fill-opacity': 0.22 * s.opacity, filter: 'url(#gWide)' }, this.svg);
       el('circle', { cx: dx, cy: dy, r: rad, fill: dabC, 'fill-opacity': s.opacity, filter: 'url(#gTight)' }, this.svg);
-      el('circle', { cx: dx, cy: dy, r: rad * 0.4, fill: mix(dabC, '#000000', 0.1), 'fill-opacity': s.opacity }, this.svg);
+      el('circle', { cx: dx, cy: dy, r: Math.max(0.4, rad - Math.max(0.6, Math.min(2.5, rad * 0.14))), fill: lampOf(mix(dabC, '#ffffff', 0.85)), 'fill-opacity': s.opacity }, this.svg);
     } else if (tool === 'shadow' || tool === 'eraser') {
       el('circle', { cx: dx, cy: dy, r: rad, fill: 'none', stroke: DB.lamp.catch, 'stroke-width': 1, 'stroke-dasharray': tool === 'eraser' ? '3 3' : null }, this.svg);
+    } else if (tool === 'mesh') {
+      /* a little web: strands of uneven weight across the band, see-through by the opacity */
+      const R = Math.max(6, rad), sc = c === '#000000' ? DB.lamp.dim : dabC;
+      const lines = [[-0.9, -0.3, 0.8, 0.5, 1.6], [-0.7, 0.6, 0.9, -0.4, 0.8], [-0.2, -0.95, 0.3, 0.9, 2.4], [-0.95, 0.1, 0.6, -0.8, 0.6], [0.1, 0.95, 0.85, -0.2, 1.2], [-0.6, -0.8, 0.95, 0.15, 0.7]];
+      for (const [x0, y0, x1, y1, w] of lines) el('path', { d: `M${dx + x0 * R} ${dy + y0 * R} Q${dx + (x0 + x1) * R * 0.6} ${dy + (y0 + y1) * R * 0.2} ${dx + x1 * R} ${dy + y1 * R}`, stroke: sc, 'stroke-width': w, 'stroke-opacity': Math.max(0.25, s.opacity), fill: 'none', 'stroke-linecap': 'round' }, this.svg);
     } else {
       el('circle', { cx: dx, cy: dy, r: rad, fill: dabC, 'fill-opacity': s.opacity, stroke: c === '#000000' ? DB.lamp.dim : 'none' }, this.svg);
     }
@@ -425,6 +472,7 @@ export class UI {
       const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 12, pick(c), ramp(c), 'ig-' + i);
       if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
     });
+    this.scoopDrop(dim);
     if (this.mode === 'ramp') {
       const steps = rampOf(this.rampBase);
       const sy = this.core.y - 272, sx0 = 46, sx1 = this.vw - 46;
@@ -437,6 +485,17 @@ export class UI {
       const lab = (x, t, col) => { const e = el('text', { x, y: sy + 36, 'font-size': 11, fill: col, 'text-anchor': 'middle' }, this.svg); e.textContent = t; };
       lab(sx0, 'black', T.text); lab(sx1, 'white', T.text);
     }
+  }
+
+  /* the scoop: a drop sitting in the pool, holding the last colour it scooped */
+  scoopDrop(dim) {
+    const x = this.core.x, y = this.core.y - 64, held = this.scooped || null;
+    const g = el('g', { opacity: dim ? 0.25 : 1 }, this.svg);
+    const d = `M${x} ${y + 15} C${x - 4} ${y + 9} ${x - 10} ${y + 5} ${x - 10} ${y - 1} A10 10 0 1 1 ${x + 10} ${y - 1} C${x + 10} ${y + 5} ${x + 4} ${y + 9} ${x} ${y + 15}Z`;
+    el('path', { d, fill: held ? lampOf(held) : '#000', 'fill-opacity': held ? 0.9 : 0.6, stroke: DB.lamp.catch, 'stroke-width': 1.3, filter: 'url(#gSoft)' }, g);
+    el('circle', { cx: x - 3, cy: y - 4, r: 2.2, fill: lampOf(mix(DB.lamp.catch, '#ffffff', 0.5)), 'fill-opacity': 0.8 }, g);
+    const hit = el('circle', { cx: x, cy: y, r: 22, fill: 'transparent', 'data-hit': 'scoop' }, g);
+    this.press(hit, () => { if (!dim) this.setMode('scoop'); });
   }
 
   /* ---------- the membranes: layers, save, guide ---------- */
@@ -631,15 +690,17 @@ function guidePages(app, version) {
     { id: 'core', title: 'the Core', body: [
       'The one light in the app. It sits at the bottom, in the colour your pen holds, and every lamp around it is lit by it.',
       'Tap it and your colours fan out of it. Tap a colour to take it. Hold a colour and its ramp slides out, from black through the colour to white: pick any step.',
-      'Your own colours sit nearest the light: your prism, Nate-RGB and your deep cosmic teal. Instagram\'s nine sit around them.'
+      'Your own colours sit nearest the light: your prism, Nate-RGB and your deep cosmic teal. Instagram\'s nine sit around them.',
+      'The drop just above the Core is the scoop. Tap it, then touch the picture: the drop hangs over your finger and shows the colour under it. Lift to take it. Scoop a neon\'s edge and lay its colour around it with a see-through pencil.'
     ] },
     { id: 'lux', title: 'light pens', body: [
-      'On the left, the light. The pencil lays flat, full colour. The glow pen lays light: a core with its glow and its seam, and where strokes cross the light adds up. It leans toward near-white and never goes flat white.',
+      'On the left, the light. The pencil lays flat, full colour; at low opacity it is your highlighter. The glow pen is neon: a white tube, its colour held in a thin edge, a tight glow hugging it and a faint halo feathering into black. Where neons cross the light adds up toward white. It never goes flat white.',
       'Hold a pen and its strings rise: size, softness (focused to shining), opacity and taper. Slide along a string to set it. The dab beside them is what the pen lays right now.',
       'Taper thins the tail when your finger lifts while still moving, like a flick. At zero the line stays as wide as you set it. It never rounds a corner.'
     ] },
     { id: 'umbra', title: 'dark tools', body: [
-      'On the right, the Shadow. The mesh marker lays strands that cage the light under them: light comes through the gaps, the strands block it. Go over it again and less gets through. Low opacity is a dark cage; high opacity is a shinier strand in your colour.',
+      'On the right, the Shadow. The mesh marker lays a web: your finger lays the spine exactly where it went, and strands sprout off it, uneven, some silk-thin, some heavy. They reach out and snap onto lines already there, on any visible layer. Opacity is how see-through each strand is; where strands cross they stack darker, so light breaks through the gaps in shards.',
+      'Catch is how much the strands catch the light they lie across, on their edges, like cracked glass. At zero they stay plain dark.',
       'The shadow tool lays solid dark. Softness runs its edge from defined (a lip, a socket) to muted (a tooth half lost in haze).',
       'The eraser takes light and dark away, back to nothing.',
       'In front and behind: dark drawn after light covers it, light drawn after dark shines over it. Across layers the upper layer wins the same way.'

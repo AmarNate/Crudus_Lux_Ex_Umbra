@@ -4,6 +4,7 @@ import { DB, FEEL, VERSION } from './db.js';
 import { Renderer } from './gl.js';
 import { loadPiece, savePiece, askToKeep, getSetting, setSetting } from './store.js';
 import { UI } from './ui.js';
+import * as web from './web.js';
 
 const W = DB.story.w, H = DB.story.h;
 
@@ -44,7 +45,7 @@ export const app = {
   },
   rebuild(L) {
     this.r.clear(L.t, [0, 0, 0, 0]);
-    for (const op of this.piece.ops) if (op.k === 'stroke' && op.layer === L.id) this.r.paintStroke(op, L.t);
+    for (const op of this.piece.ops) if (op.k === 'stroke' && op.layer === L.id) { ensureWeb(this.r, op); this.r.paintStroke(op, L.t); }
   },
   addLayer(sketch) {
     const p = this.piece;
@@ -103,7 +104,7 @@ export const app = {
     const p = this.piece, op = p.redo.pop();
     if (!op) return;
     p.ops.push(op);
-    if (op.k === 'stroke') { const L = this.layer(op.layer); if (L) this.r.paintStroke(op, L.t); }
+    if (op.k === 'stroke') { const L = this.layer(op.layer); if (L) { ensureWeb(this.r, op); this.r.paintStroke(op, L.t); } }
     else if (op.k === 'addLayer') {
       const L = Object.assign({}, op.layer);
       this.allocate(L);
@@ -128,9 +129,10 @@ export const app = {
       k: 'stroke', layer: this.activeLayer().id, tool,
       color: tool === 'shadow' || tool === 'eraser' ? '#000000' : this.piece.color,
       size: s.size, softness: tool === 'pencil' || tool === 'mesh' ? 0 : s.softness, opacity: s.opacity,
-      taper: s.taper, seed: Math.random(),
-      pts: [x, y], times: [t], w: null, drawn: 0
+      taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0,
+      pts: [x, y], times: [t], w: null, drawn: 0, strandsDrawn: 0
     };
+    if (tool === 'mesh') web.begin(this.live, this.r.radius(this.live), web.anchorsFrom(this.piece.ops, this.piece.layers, -1));
     this.r.beginStroke();
   },
   addPoint(x, y, t) {
@@ -139,6 +141,7 @@ export const app = {
     const dx = x - s.pts[n - 2], dy = y - s.pts[n - 1];
     if (dx * dx + dy * dy < 0.0001) return;     /* the very same spot: nothing new to draw */
     s.pts.push(x, y); s.times.push(t);
+    if (s.web) web.advance(s);
   },
   endStroke(lifted) {
     const s = this.live; if (!s) return;
@@ -149,8 +152,9 @@ export const app = {
       opacity: s.opacity, taper: s.taper, seed: s.seed,
       pts: s.pts.map(v => Math.round(v * 10) / 10), w: s.w ? s.w.map(v => Math.round(v * 1000) / 1000) : null
     };
+    if (s.tool === 'mesh') { op.catch = s.catch; op.strands = s.strands.map((v, i) => i % 8 < 6 ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000); }
     const L = this.layer(op.layer);
-    if (L) { this.r.beginStroke(); this.r.drawSegments(op, 0); this.r.bake(op, L.t); }
+    if (L) { this.r.beginStroke(); this.r.drawSegments(op, 0); this.r.drawStrands(op, 0); this.r.bake(op, L.t); }
     this.push(op);
   },
 
@@ -164,6 +168,7 @@ export const app = {
       const nPts = s.pts.length / 2;
       if (!s.dot) { if (nPts === 1) this.r.drawSegments(s, 0, 0); s.dot = true; }
       if (nPts - 1 > s.drawn) { this.r.drawSegments(s, s.drawn, nPts - 1); s.drawn = nPts - 1; }
+      if (s.strands && s.strands.length / 8 > s.strandsDrawn) { this.r.drawStrands(s, s.strandsDrawn); s.strandsDrawn = s.strands.length / 8; }
     }
     if (s) this.r.composeLive(s);
     else this.r.compose(this.piece.layers, this.bgColor());
@@ -189,6 +194,13 @@ export const app = {
     const plain = Object.assign({}, p, { layers: p.layers.map(meta) });
     try { await savePiece(plain); this.stats.saved = new Date(); } catch (e) { this.stats.saveError = String(e); }
     if (this.ui) this.ui.readout();
+  },
+
+  /* the colour scoop: what the picture shows at a story point, as a pen colour */
+  scoopBegin() { this.r.compose(this.piece.layers, this.bgColor()); },
+  scoop(x, y) {
+    const [r, g, b] = this.r.pick(x, y);
+    return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
   },
 
   /* ---------- export: the story picture, 1206 x 2144 PNG ---------- */
@@ -220,6 +232,16 @@ app.snapshot = function () {
 app.px = function (x, y) { const i = (Math.round(y) * W + Math.round(x)) * 4, s = this._snap; return [s[i], s[i + 1], s[i + 2], s[i + 3]]; };
 app.hash = function () { let h = 2166136261 >>> 0; const s = this._snap; for (let i = 0; i < s.length; i += 1) { h ^= s[i]; h = Math.imul(h, 16777619) >>> 0; } return h; };
 app.maxChannel = function () { let m = 0; const s = this._snap; for (let i = 0; i < s.length; i += 4) { const v = Math.min(s[i], s[i + 1], s[i + 2]); if (v > m) m = v; } return m; };
+
+/* a mesh stroke saved before the web existed gets its web once, from its own path and seed */
+function ensureWeb(r, op) {
+  if (op.tool !== 'mesh' || op.strands) return;
+  const s = { pts: [op.pts[0], op.pts[1]], seed: op.seed, size: op.size };
+  web.begin(s, r.radius(op), new Map());
+  for (let i = 2; i < op.pts.length; i += 2) { s.pts.push(op.pts[i], op.pts[i + 1]); web.advance(s); }
+  op.strands = s.strands.map((v, i) => i % 8 < 6 ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000);
+  if (op.catch === undefined) op.catch = 0;
+}
 
 function meta(L) { return { id: L.id, name: L.name, sketch: L.sketch, visible: L.visible }; }
 

@@ -1,7 +1,7 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.1';
+export const VERSION = 'α0.1.1';
 
 export const DB = {
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
@@ -17,7 +17,7 @@ export const DB = {
   strings: {
     pencil: ['size', 'opacity', 'taper'],
     glow: ['size', 'softness', 'opacity', 'taper'],
-    mesh: ['size', 'opacity', 'taper'],
+    mesh: ['size', 'opacity', 'catch', 'taper'],
     shadow: ['size', 'softness', 'opacity'],
     eraser: ['size', 'softness', 'opacity']
   },
@@ -49,12 +49,13 @@ export const FEEL = {
   defaults: {
     pencil: { size: 0.467, softness: 0.0, opacity: 1.0, taper: 0.0 },
     glow:   { size: 0.529, softness: 0.45, opacity: 0.85, taper: 0.0 },
-    mesh:   { size: 0.749, softness: 0.0, opacity: 0.45, taper: 0.0 },
+    mesh:   { size: 0.749, softness: 0.0, opacity: 0.6, taper: 0.0, catch: 0.0 },   /* catch starts at zero: he raises it when the piece wants it */
     shadow: { size: 0.718, softness: 0.35, opacity: 1.0, taper: 0.0 },
     eraser: { size: 0.686, softness: 0.2, opacity: 1.0, taper: 0.0 }
   },
-  glowCore: 0.55,     /* how much the pale core adds over the colour */
-  glowHalo: 0.95,     /* how strong the glow around the core is */
+  glowCore: 1.6,      /* how bright the white tube inside the neon is (past the knee, so it reads white) */
+  glowHalo: 1.0,      /* how strong the colour glow just outside the tube is */
+  glowRim: 1.2,       /* how strong the colour edge of the tube is */
   shoulderKnee: 0.78, /* where bright light starts bending softly toward near-white */
   taperLen: 140,      /* story pixels the tail can thin over at full taper */
   taperSpeed: 0.35,   /* story pixels per millisecond: a lift faster than this counts as a flick */

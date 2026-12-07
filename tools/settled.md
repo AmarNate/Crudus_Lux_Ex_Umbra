@@ -19,3 +19,4 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 7 Dec 2026 | The mesh is a web, not a net: "uneven, stringy, more like a web", lines "snap onto each other … stretched … wildly sprouting". The path stays where the finger went; strands snap onto lines on any visible layer. | check: mesh lines (gaps, depths of dark, snap, hidden layer, same web after undo/redo) |
 | 7 Dec 2026 | The pencil at low opacity is his highlighter; no separate pen. | the shelf holds five tools |
 | 7 Dec 2026 | A colour scoop like IG's: tap the drop, touch the picture, the drop shows the colour, lift takes it. | check: scoop lines |
+| 7 Dec 2026 | Catch is his to choose, never automatic ("because it depends"): it starts at 0 on every mesh; plain and lit can live in one piece, stroke by stroke. | db: mesh catch default 0; check: catch line |

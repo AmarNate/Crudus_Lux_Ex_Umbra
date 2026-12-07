@@ -4,6 +4,7 @@
    matter (pencil, mesh, shadow) covers what is under it, the eraser takes both away. */
 
 import { DB, FEEL } from './db.js';
+import { spineRadius, padFor } from './web.js';
 
 const W = DB.story.w, H = DB.story.h;
 
@@ -54,58 +55,109 @@ void main() {
   float r = mix(vRad.x, vRad.y, t);
   float d = length(vP - (a + ab * t));
   float hard = 1.0 - smoothstep(r - 0.8, r + 0.8, d);
-  float soft;
   if (uGlow == 1) {
-    float sig = r * (0.35 + 1.5 * uSoft) + 1.0;
-    float e = max(d - r * 0.6, 0.0) / sig;
-    soft = exp(-e * e);
-  } else {
-    soft = 1.0 - smoothstep(r * (1.0 - 0.9 * uSoft), r * (1.0 + 1.2 * uSoft) + 0.8, d);
+    /* neon, measured off the IG pen: a white tube, colour held in a thin edge that stays a few
+       pixels wide however big the pen gets, and a glow that grows only a little with size */
+    float rim = clamp(r * 0.14, 0.6, 5.0);
+    float inner = 1.0 - smoothstep(r - rim - 0.7, r - rim * 0.3, d);
+    inner = max(inner, hard * (1.0 - smoothstep(0.4, 1.8, r)));   /* a hair-thin neon is a white thread */
+    float x = clamp(d / max(r - rim, 0.5), 0.0, 1.0);
+    float cen = sqrt(1.0 - x * x);   /* the tube is round: brightest along its centre line */
+    float sig = (8.0 + 0.4 * r) * (0.4 + 1.3 * uSoft);
+    float e = max(d - r, 0.0) / sig;
+    float glow = exp(-e * e);
+    o = vec4(hard, glow, inner, cen);
+    return;
   }
+  if (uGlow == 2) {   /* the mesh's spine: its body and the hairline band inside its edge */
+    o = vec4(hard, clamp((r - d - 0.3) / 1.7, 0.0, 1.0), 0.0, 0.0);   /* depth inside the edge: MAX of it is the union's, so joints never ring */
+    return;
+  }
+  float soft = 1.0 - smoothstep(r * (1.0 - 0.9 * uSoft), r * (1.0 + 1.2 * uSoft) + 0.8, d);
   float rc = r * 0.38;
   float core = 1.0 - smoothstep(rc - 0.6, rc + 0.6, d);
-  o = vec4(hard, soft, core, 1.0);
+  o = vec4(hard, soft, core, 0.0);
+}`;
+
+/* the mesh's strands: one curved strand per instance (a, a pull point c, b; a radius at each end) */
+const VS_STR = `#version 300 es
+layout(location = 0) in vec4 aAC;    // a.x a.y c.x c.y
+layout(location = 1) in vec4 aBR;    // b.x b.y ra rb
+uniform vec2 uRes;
+out vec2 vP;
+flat out vec4 vAC;
+flat out vec4 vBR;
+void main() {
+  vec2 a = aAC.xy, c = aAC.zw, b = aBR.xy;
+  float e = max(aBR.z, aBR.w) + 2.0;
+  vec2 lo = min(min(a, b), c) - e, hi = max(max(a, b), c) + e;
+  vec2 C[6] = vec2[6](vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, 1.0), vec2(1.0, 0.0), vec2(1.0, 1.0));
+  vec2 p = mix(lo, hi, C[gl_VertexID]);
+  vP = p; vAC = aAC; vBR = aBR;
+  gl_Position = vec4(p.x / uRes.x * 2.0 - 1.0, 1.0 - p.y / uRes.y * 2.0, 0.0, 1.0);
+}`;
+
+/* coverage of one strand (silk thins toward where it attaches), and a hairline band just inside its edge */
+const FS_STR = `#version 300 es
+precision highp float;
+in vec2 vP;
+flat in vec4 vAC;
+flat in vec4 vBR;
+out vec4 o;
+vec2 bez(float t) { vec2 a = vAC.xy, c = vAC.zw, b = vBR.xy; float u = 1.0 - t; return u * u * a + 2.0 * u * t * c + t * t * b; }
+void main() {
+  float best = 1e9, bt = 0.0;
+  vec2 q0 = bez(0.0);
+  for (int i = 1; i <= 12; i++) {
+    float t1 = float(i) / 12.0;
+    vec2 q1 = bez(t1), d = q1 - q0;
+    float h = clamp(dot(vP - q0, d) / max(dot(d, d), 1e-6), 0.0, 1.0);
+    float dist = length(vP - q0 - d * h);
+    if (dist < best) { best = dist; bt = t1 - (1.0 - h) / 12.0; }
+    q0 = q1;
+  }
+  float r = mix(vBR.z, vBR.w, bt) * mix(0.65, 1.0, sin(3.14159 * bt));
+  float rr = max(r, 0.35);
+  float cov = (1.0 - smoothstep(rr - 0.75, rr + 0.75, best)) * min(1.0, r / 0.35);
+  float band = cov * (1.0 - smoothstep(0.3, 2.0, rr - best)) * smoothstep(1.2, 3.2, rr);   /* only strands wide enough to have an edge catch light */
+  o = vec4(0.0, 0.0, band, cov);
 }`;
 
 /* lays one finished stroke (from the stroke buffer) into a layer, per tool */
 const FS_BAKE = `#version 300 es
 precision highp float;
 uniform sampler2D uStroke;
+uniform sampler2D uUnder;   // the layer as it was before this stroke (what the mesh's strands can catch)
+uniform float uCatch, uSpineK;
 uniform int uTool;        // 0 pencil, 1 glow, 2 mesh, 3 shadow, 4 eraser
 uniform vec3 uColor;
-uniform vec3 uCore;
-uniform float uOp, uSoft, uSeed, uSize, uCoreK, uHaloK;
+uniform float uOp, uSoft, uSeed, uSize, uCoreK, uHaloK, uRimK, uGlowAmp;
 uniform vec2 uRes;
 out vec4 o;
-float strands(vec2 p) {
-  float sp = clamp(uSize * 0.3, 6.0, 18.0);
-  float th = 1.6 + uSize * 0.03;
-  float m = 0.0;
-  for (int i = 0; i < 3; i++) {
-    float ang = uSeed * 6.2831 + float(i) * 1.047 + 0.31 * sin(uSeed * 17.0 + float(i));
-    vec2 dir = vec2(cos(ang), sin(ang));
-    vec2 perp = vec2(-dir.y, dir.x);
-    float u = dot(p, dir) / sp + 0.35 * sin(dot(p, perp) / (sp * 2.3) + uSeed * 40.0 + float(i) * 2.0);
-    float dd = abs(fract(u + 0.5) - 0.5) * sp;
-    m = max(m, 1.0 - smoothstep(th * 0.5 - 0.5, th * 0.5 + 0.5, dd));
-  }
-  return m;
-}
 void main() {
   ivec2 ip = ivec2(gl_FragCoord.xy);
   vec4 s = texelFetch(uStroke, ip, 0);
   vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   if (uTool == 1) {
-    vec3 light = uOp * (uColor * (uHaloK * s.g + 0.35 * s.r) + uCore * uCoreK * s.b);
+    /* the mass is a glass tube: white along its centre line, tinted toward the edge as the glass turns away,
+       a crisp colour edge, a tight glow hugging it, and a barely-there wide halo feathering into black */
+    float edge = s.r * (1.0 - s.b);
+    float outside = 1.0 - s.r;
+    float wide = max(pow(max(s.g, 1e-12), 0.16) - 0.25, 0.0) / 0.75;   /* ends while the glow is still a normal half-float: no ring on phones that flush tiny values */
+    float tintEdge = mix(0.6, 0.22, smoothstep(10.0, 90.0, uSize));
+    vec3 white = mix(uColor, vec3(1.0), mix(tintEdge, 0.97, s.a));
+    vec3 light = uOp * (uColor * (uRimK * edge + uGlowAmp * outside * (uHaloK * s.g + 0.1 * wide)) + white * uCoreK * s.b * mix(0.8, 1.0, s.a));
     o = vec4(light, 0.0);
   } else if (uTool == 0) {
     float a = uOp * s.r;
     o = vec4(uColor * a, a);
   } else if (uTool == 2) {
-    float cover = mix(s.r, s.g, 0.5);
-    float a = strands(p) * cover * mix(0.6, 1.0, uOp);
-    vec3 c = uColor * mix(0.08, 1.0, uOp * uOp);   // a low opacity is a dark cage; a high one a shinier strand
-    o = vec4(c * a, a);
+    /* every strand is see-through by the opacity; where strands cross they stack darker */
+    float n = s.a + s.r;
+    float a = 1.0 - pow(1.0 - clamp(uOp, 0.02, 0.98), n);
+    float edge = clamp(max(s.b, s.r * (1.0 - s.g) * uSpineK), 0.0, 1.0);
+    vec3 under = min(texelFetch(uUnder, ip, 0).rgb, vec3(1.6));
+    o = vec4(uColor * a + under * edge * uCatch * 1.2 * a, a);
   } else if (uTool == 3) {
     float a = uOp * mix(s.r, s.g, uSoft);
     o = vec4(0.0, 0.0, 0.0, a);
@@ -158,6 +210,15 @@ void main() {
   o = a > 0.0 ? vec4(min(rgb / a, vec3(uTop)), a) : vec4(0.0);
 }`;
 
+/* one pixel of the picture as drawn, for the colour scoop */
+const FS_PICK = `#version 300 es
+precision highp float;
+uniform sampler2D uTex;
+uniform ivec2 uAt;
+${SHOULDER}
+out vec4 o;
+void main() { o = vec4(shoulder(max(texelFetch(uTex, uAt, 0).rgb, 0.0)), 1.0); }`;
+
 const FS_THUMB = `#version 300 es
 precision highp float;
 uniform sampler2D uTex;
@@ -193,7 +254,9 @@ export class Renderer {
       copy: this.program(VS_FULL, FS_COPY),
       present: this.program(VS_FULL, FS_PRESENT),
       exp: this.program(VS_FULL, FS_EXPORT),
-      thumb: this.program(VS_FULL, FS_THUMB)
+      thumb: this.program(VS_FULL, FS_THUMB),
+      str: this.program(VS_STR, FS_STR),
+      pick: this.program(VS_FULL, FS_PICK)
     };
     this.vao = gl.createVertexArray();
     this.segVao = gl.createVertexArray();
@@ -202,6 +265,13 @@ export class Renderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.segBuf);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0); gl.vertexAttribDivisor(0, 1);
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16); gl.vertexAttribDivisor(1, 1);
+    gl.bindVertexArray(null);
+    this.strVao = gl.createVertexArray();
+    this.strBuf = gl.createBuffer();
+    gl.bindVertexArray(this.strVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.strBuf);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribDivisor(0, 1);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); gl.vertexAttribDivisor(1, 1);
     gl.bindVertexArray(null);
     this.stroke = this.target();
     this.scratch = this.target();
@@ -276,7 +346,8 @@ export class Renderer {
 
   /* the reach of a stroke's soft profile past its radius */
   pad(stroke, r) {
-    if (stroke.tool === 'glow') return (r * (0.35 + 1.5 * stroke.softness) + 1) * 3.2 + r * 0.6;
+    if (stroke.tool === 'glow') return (8 + 0.4 * r) * (0.4 + 1.3 * stroke.softness) * 3.2 + 2;
+    if (stroke.tool === 'mesh') return padFor(this.radius(stroke));
     return r * 1.2 * stroke.softness + 2;
   }
 
@@ -296,7 +367,7 @@ export class Renderer {
     if (nPts === 1 && from === 0) { from = 0; to = 1; }
     const n = Math.max(0, to - from);
     if (!n) return;
-    const r = this.radius(stroke);
+    const r = stroke.tool === 'mesh' ? spineRadius(this.radius(stroke)) : this.radius(stroke);
     const data = new Float32Array(n * 6);
     for (let k = 0; k < n; k++) {
       const i = from + k, j = Math.min(i + 1, nPts - 1);
@@ -307,9 +378,10 @@ export class Renderer {
     const { p, u } = this.p.seg;
     gl.useProgram(p);
     gl.uniform2f(u.uRes, W, H);
-    gl.uniform1f(u.uPad, this.pad(stroke, r));
+    /* the spine of a mesh needs no reach past itself (its strands have their own quads) */
+    gl.uniform1f(u.uPad, stroke.tool === 'mesh' ? 2 : this.pad(stroke, r));
     gl.uniform1f(u.uSoft, stroke.softness);
-    gl.uniform1i(u.uGlow, stroke.tool === 'glow' ? 1 : 0);
+    gl.uniform1i(u.uGlow, stroke.tool === 'glow' ? 1 : stroke.tool === 'mesh' ? 2 : 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.stroke.fb);
     gl.viewport(0, 0, W, H);
     gl.enable(gl.BLEND);
@@ -320,6 +392,34 @@ export class Renderer {
     this.lastBox = this.lastBox ? unionBox(this.lastBox, bx) : bx;
     gl.bindVertexArray(this.segVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.segBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
+    gl.bindVertexArray(null);
+    gl.blendEquation(gl.FUNC_ADD);
+    gl.disable(gl.BLEND);
+  }
+
+  /* draws strands [from, to) of a mesh stroke: the body by MAX, the stacking count added up */
+  drawStrands(stroke, from, to) {
+    const st = stroke.strands; if (!st) return;
+    const total = st.length / 8;
+    to = Math.min(to ?? total, total);
+    const n = Math.max(0, to - (from || 0));
+    if (!n) return;
+    const gl = this.gl;
+    const data = new Float32Array(st.slice((from || 0) * 8, to * 8));
+    const { p, u } = this.p.str;
+    gl.useProgram(p);
+    gl.uniform2f(u.uRes, W, H);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.stroke.fb);
+    gl.viewport(0, 0, W, H);
+    gl.enable(gl.BLEND);
+    gl.blendEquationSeparate(gl.MAX, gl.FUNC_ADD);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    const bx = this.box(stroke);
+    this.lastBox = this.lastBox ? unionBox(this.lastBox, bx) : bx;
+    gl.bindVertexArray(this.strVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.strBuf);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
     gl.bindVertexArray(null);
@@ -341,26 +441,41 @@ export class Renderer {
   }
 
   /* lays the stroke buffer into a target with the stroke's own blend */
-  bake(stroke, t) {
+  bake(stroke, t, under) {
     const gl = this.gl;
     const b = this.box(stroke);
+    if (stroke.tool === 'mesh' && !under) {
+      /* the strands can catch the light already on the layer: set it aside first (never read what is being written) */
+      if (!this.below) { this.below = this.target(); this.above = this.target(); }
+      gl.enable(gl.SCISSOR_TEST); gl.scissor(b[0], b[1], b[2], b[3]);
+      this.copyInto(t, this.below, false);
+      under = this.below;
+    }
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(b[0], b[1], b[2], b[3]);
     const { p, u } = this.p.bake;
     gl.useProgram(p);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.stroke.tex);
     gl.uniform1i(u.uStroke, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, (under || this.stroke).tex);
+    gl.uniform1i(u.uUnder, 1);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1f(u.uCatch, stroke.catch || 0);
+    { const sr = spineRadius(this.radius(stroke)), q = Math.max(0, Math.min(1, (sr - 1.2) / 2)); gl.uniform1f(u.uSpineK, q * q * (3 - 2 * q)); }
     const tools = { pencil: 0, glow: 1, mesh: 2, shadow: 3, eraser: 4 };
     gl.uniform1i(u.uTool, tools[stroke.tool]);
     const c = hex3(stroke.color);
     gl.uniform3fv(u.uColor, c);
-    gl.uniform3fv(u.uCore, c.map(v => v + (1 - v) * 0.62));
     gl.uniform1f(u.uOp, stroke.opacity);
     gl.uniform1f(u.uSoft, stroke.softness);
     gl.uniform1f(u.uSeed, stroke.seed);
     gl.uniform1f(u.uSize, this.radius(stroke) * 2);
     gl.uniform1f(u.uCoreK, FEEL.glowCore);
     gl.uniform1f(u.uHaloK, FEEL.glowHalo);
+    gl.uniform1f(u.uRimK, FEEL.glowRim);
+    /* a hair-thin neon keeps a faint glow, not a fuzzy band wider than itself */
+    const rr = this.radius(stroke);
+    gl.uniform1f(u.uGlowAmp, 0.45 + 0.55 * Math.min(1, rr / 4));
     gl.uniform2f(u.uRes, W, H);
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
     gl.viewport(0, 0, W, H);
@@ -379,6 +494,7 @@ export class Renderer {
   paintStroke(stroke, t) {
     this.beginStroke();
     this.drawSegments(stroke, 0);
+    this.drawStrands(stroke, 0);
     this.bake(stroke, t);
   }
 
@@ -438,7 +554,7 @@ export class Renderer {
     if (L && L.visible !== false) {
       this.copyInto(L.t, this.scratch, false);
       gl.enable(gl.SCISSOR_TEST);
-      this.bake(stroke, this.scratch);
+      this.bake(stroke, this.scratch, L.t);
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(k[0], k[1], k[2], k[3]);
       this.copyInto(this.scratch, this.comp, true);
@@ -462,6 +578,35 @@ export class Renderer {
     gl.disable(gl.BLEND);
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /* the colour of one story pixel of the composite, as 0-255 rgb */
+  pick(x, y) {
+    const gl = this.gl;
+    if (!this.pickT) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      const fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      this.pickT = { tex, fb };
+    }
+    const { p, u } = this.p.pick;
+    gl.useProgram(p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.comp.tex);
+    gl.uniform1i(u.uTex, 0);
+    gl.uniform2i(u.uAt, Math.max(0, Math.min(W - 1, Math.floor(x))), Math.max(0, Math.min(H - 1, H - 1 - Math.floor(y))));
+    gl.uniform1f(u.uKnee, FEEL.shoulderKnee);
+    gl.uniform1f(u.uTop, DB.nearWhite);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pickT.fb);
+    gl.viewport(0, 0, 1, 1);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(this.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const px = new Uint8Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return [px[0], px[1], px[2]];
   }
 
   /* a small picture of the composite, for the layer rows */

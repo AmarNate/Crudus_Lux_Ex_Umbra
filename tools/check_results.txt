@@ -1,0 +1,103 @@
+PASS loads with no page errors
+PASS the build carries its own version  · α0.1.1
+PASS the layer ceiling is measured and shown  · 12 layers
+PASS the clean line: every corner of a fast zigzag holds light at the turn  · corner light 241, 241, 241
+PASS no beads along a stroke (even light along its length)  · variation 0.0% of mean 241
+PASS stroke ends carry no blob  · end 241 vs middle 241
+PASS hair thin: the smallest pencil is about one pixel wide  · 2 px wide, peak 102
+PASS hair thin: the line never breaks into dots  · weakest point 124 of 102
+PASS light adds up where strokes cross (in the glow, off the core)  · single 61, crossing 97
+PASS a crossing of one colour keeps its hue  · 338° → 338°
+PASS no pixel goes flat white (white is only ever a placed Blind)  · whitest pixel floor 247
+PASS colours piled together lean toward near-white  · [247, 247, 247]
+PASS a readable core when focused  · core/edge 12.78
+PASS a readable core when shining  · core/edge 3.32
+PASS neon at max size: the tube is white inside  · centre [245, 240, 242]
+PASS neon at max size: the colour lives at the edge, not inside  · edge saturation 0.79, centre 0.02
+PASS neon at max size: the glow stays close (reach under one tube width)  · glow reaches 63 px past a 240 px tube
+PASS neon at default size: white core, colour edge  · core [245, 240, 242]
+PASS mesh: light in the gaps is as bright as bare light  · brightest gap 100% of bare
+PASS mesh: under a strand the light drops  · darkest strand 2% of bare
+PASS mesh: the web spreads across the band (not one line)  · 45% of the band under strands
+PASS mesh: strands stack darker where they cross (more than one depth of dark)  · darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
+PASS mesh: the strands are kept on the stroke  · 212 strands
+PASS mesh: undo then redo draws the very same web
+PASS mesh: more passes let less light through  · 178 → 133
+PASS mesh: strands snap onto lines on another visible layer  · 52 strands end on the pencil line
+PASS mesh: a hidden layer is not snapped to  · 0
+PASS mesh: a stroke saved before the web gets its web when it is drawn again  · 221 strands
+PASS mesh catch: strand edges catch the light they lie across  · 176 → 200
+PASS tap the scoop: it waits for a touch on the picture
+PASS scoop: lifting takes the colour under the finger  · #f0f3f5 vs [240, 243, 245]
+PASS scoop: the drop closes and the pen is ready to draw
+PASS a dark stroke covers light drawn before it  · luminance 0
+PASS light drawn after dark shines over it  · luminance 242
+PASS shadow: the defined end is a hard edge  · edge 2 px wide
+PASS shadow: the muted end is a slow fade  · edge 44 px wide
+PASS pure black reads against the dark-colour background  · black 0 vs background 56
+PASS undo: the picture equals, pixel for pixel, the picture at that stroke  · 658543139 / 658543139
+PASS redo brings it back the same  · 1366175731 / 1366175731
+PASS undo all the way back is an empty canvas
+PASS a new layer is added and becomes the one drawn on
+PASS the eye hides a layer (the picture returns to without it)
+PASS the eye shows it again
+PASS holding a row shows remove
+PASS remove takes the layer away
+PASS undo brings a removed layer back, strokes and all
+PASS tapping a row makes it the layer drawn on
+PASS across layers the upper layer wins  · luminance where the upper light crosses lower dark 242
+PASS the sketch layer shows while drawing
+PASS the sketch layer never saves into the piece  · blue at the sketch line in the saved piece: 0
+PASS the sketch layer saves on its own  · blue 186
+PASS at the ceiling, new layer says it is full
+PASS the background changes after the drawing is done  · [0, 0, 0] → [38, 60, 64]
+PASS save: whole piece, as drawn, 1206 x 2144  · 1206x2144, see-through pixels 0
+PASS save: whole piece, see-through, 1206 x 2144  · 1206x2144, see-through pixels 2514796
+PASS save: this layer, on black, 1206 x 2144  · 1206x2144, see-through pixels 0
+PASS a see-through save has no dark fringe round a glow  · darkest coloured pixel in the glow 240
+PASS the saved file matches the canvas at full view brightness  · screen [245, 240, 242] file [245, 240, 242]
+PASS view brightness leaves the file alone
+PASS the save menu offers what, background and size
+PASS save to photos: the share sheet, or the picture shown to press and hold
+HANDS save to photos lands in the camera roll  · the share sheet only exists on his iPhone
+PASS close mid-piece and reopen: the piece is there
+HANDS it survives on his phone, in the home-screen app  · storage rules differ on iOS
+PASS taper: a lift while moving thins the tail  · [1, 0.12]
+PASS taper at zero: the line stays as wide as set
+PASS finger down: every lamp goes out; lift: they come back  · 0 / 1
+PASS tap selects the pencil
+PASS tap selects the glow
+PASS tap selects the mesh
+PASS tap selects the shadow
+PASS tap selects the eraser
+PASS hold a pen: its strings rise (glow: size, softness, opacity, taper)  · 4 strings
+PASS sliding a string sets its value  · opacity 0.5
+PASS the strings stay open after the hold lifts
+PASS the pencil carries 3 strings
+PASS the mesh carries 4 strings
+PASS the shadow carries 3 strings
+PASS the eraser carries 3 strings
+PASS tap the Core: the colours fan out (17)
+PASS tap a colour: the pen takes it and the fan closes
+PASS hold a colour: its ramp slides out (7 steps)
+PASS tap a ramp step: the pen takes it (the teal measured off his crop)
+PASS every colour has a ramp
+PASS the half moon switches the menus to dusk
+PASS and back to deep
+PASS the brightness seam dims the view  · 0.54
+PASS the book opens the guide
+PASS the build page shows the readout
+PASS the readout can show on the screen
+PASS the feedback box keeps what he typed
+HANDS copy it for Claude puts the notes on the clipboard  · clipboard needs his tap on the phone
+PASS a stroke starting at the left edge draws (the seam does not steal it)
+PASS a second finger on undo mid-stroke does nothing
+PASS drawing on a hidden layer shows it again
+PASS every touch target is at least 44 x 44
+PASS no two touch targets overlap
+PASS no white in the chrome
+HANDS the line keeps up with his finger (no lag he notices)  · only his hand on his phone can tell; the readout gives the number
+HANDS frames a second in the heaviest state  · the floor is 28 on the phone; the readout gives the number
+HANDS the feel of the glow, the mesh and the shadow edge  · set by his eyes, in the dark, on the feel strips
+
+{'PASS': 95, 'FAIL': 0, 'NEEDS HIS HANDS': 6}
