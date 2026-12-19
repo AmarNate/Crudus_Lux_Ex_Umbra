@@ -1,0 +1,361 @@
+/* Crudus Lux <> Ex Umbra: the piece, the history, the finger and the light. */
+
+import { DB, FEEL, VERSION } from './db.js';
+import { Renderer } from './gl.js';
+import { loadPiece, savePiece, askToKeep, getSetting, setSetting } from './store.js';
+import { UI } from './ui.js';
+import * as web from './web.js';
+import { Home } from './home.js';
+
+const W = DB.story.w, H = DB.story.h;
+
+/* ---------- the piece ---------- */
+function newPiece() {
+  return {
+    v: 1,
+    layers: [{ id: 1, name: 'layer 1', sketch: false, visible: true }],
+    active: 1,
+    bg: 'black',
+    ops: [],
+    redo: [],
+    nextId: 2,
+    tools: JSON.parse(JSON.stringify(FEEL.defaults)),
+    tool: 'glow',
+    color: '#d12d69'
+  };
+}
+
+export const app = {
+  piece: null,
+  r: null,
+  ui: null,
+  ceiling: DB.layerCap,
+  live: null,          /* the stroke under the finger */
+  stats: { fps: 0, delay: 0, coalesced: false, persisted: false, frames: [], delays: [] },
+  dirty: true,
+
+  layer(id) { return this.piece.layers.find(l => l.id === id); },
+  activeLayer() { return this.layer(this.piece.active) || this.piece.layers[this.piece.layers.length - 1]; },
+  bgColor() { const b = DB.backgrounds.find(x => x.id === this.piece.bg); return b ? b.c : '#000000'; },
+  settings(tool) { return this.piece.tools[tool || this.piece.tool]; },
+
+  /* ---------- layers ---------- */
+  allocate(L) {
+    L.t = this.r.target();
+    if (!L.t) throw new Error('No room for another layer on this phone.');
+  },
+  rebuild(L) {
+    this.r.clear(L.t, [0, 0, 0, 0]);
+    for (const op of this.piece.ops) if (op.k === 'stroke' && op.layer === L.id) { ensureWeb(this.r, op); this.r.paintStroke(op, L.t); }
+  },
+  addLayer(sketch) {
+    const p = this.piece;
+    if (p.layers.length >= this.ceiling) return false;
+    if (sketch && p.layers.some(l => l.sketch)) return false;
+    const id = p.nextId++;
+    const n = p.layers.filter(l => !l.sketch).length + 1;
+    const L = { id, name: sketch ? 'sketch' : 'layer ' + n, sketch: !!sketch, visible: true };
+    this.allocate(L);
+    p.layers.push(L);
+    p.active = id;
+    this.push({ k: 'addLayer', layer: meta(L), at: p.layers.length - 1 });
+    return true;
+  },
+  removeLayer(id) {
+    const p = this.piece;
+    if (p.layers.length <= 1) return false;
+    const at = p.layers.findIndex(l => l.id === id);
+    if (at < 0) return false;
+    const [L] = p.layers.splice(at, 1);
+    this.r.free(L.t); L.t = null;
+    if (p.active === id) p.active = p.layers[Math.min(at, p.layers.length - 1)].id;
+    this.push({ k: 'removeLayer', layer: meta(L), at });
+    return true;
+  },
+  setActive(id) { this.piece.active = id; this.changed(true); },
+  toggleVisible(id) { const L = this.layer(id); if (L) { L.visible = !L.visible; this.changed(true); } },
+  setBackground(id) { this.piece.bg = id; this.changed(true); },
+
+  /* ---------- history: every stroke can be taken back and brought forward again ---------- */
+  push(op) {
+    this.piece.ops.push(op);
+    this.piece.redo = [];
+    this.changed(false);
+    this.scheduleSave(120);
+  },
+  undo() {
+    const p = this.piece, op = p.ops.pop();
+    if (!op) return;
+    p.redo.push(op);
+    if (op.k === 'stroke') { const L = this.layer(op.layer); if (L) this.rebuild(L); }
+    else if (op.k === 'addLayer') {
+      const at = p.layers.findIndex(l => l.id === op.layer.id);
+      if (at >= 0) { this.r.free(p.layers[at].t); p.layers.splice(at, 1); }
+      if (!this.layer(p.active)) p.active = p.layers[p.layers.length - 1].id;
+    } else if (op.k === 'removeLayer') {
+      const L = Object.assign({}, op.layer);
+      this.allocate(L);
+      p.layers.splice(op.at, 0, L);
+      this.rebuild(L);
+      p.active = L.id;
+    }
+    this.changed(true);
+  },
+  redo() {
+    const p = this.piece, op = p.redo.pop();
+    if (!op) return;
+    p.ops.push(op);
+    if (op.k === 'stroke') { const L = this.layer(op.layer); if (L) { ensureWeb(this.r, op); this.r.paintStroke(op, L.t); } }
+    else if (op.k === 'addLayer') {
+      const L = Object.assign({}, op.layer);
+      this.allocate(L);
+      p.layers.splice(op.at, 0, L);
+      p.active = L.id;
+    } else if (op.k === 'removeLayer') {
+      const at = p.layers.findIndex(l => l.id === op.layer.id);
+      if (at >= 0) { this.r.free(p.layers[at].t); p.layers.splice(at, 1); }
+      if (!this.layer(p.active)) p.active = p.layers[p.layers.length - 1].id;
+    }
+    this.changed(true);
+  },
+
+  /* ---------- drawing ---------- */
+  startStroke(x, y, t) {
+    const s = this.settings();
+    const tool = this.piece.tool;
+    const A = this.activeLayer();
+    if (!A.visible) A.visible = true;      /* drawing on a hidden layer shows it */
+    this.r.beginLive(this.piece.layers, this.bgColor(), A.id);
+    this.live = {
+      k: 'stroke', layer: this.activeLayer().id, tool,
+      color: tool === 'shadow' || tool === 'eraser' ? '#000000' : this.piece.color,
+      size: s.size, softness: tool === 'pencil' || tool === 'mesh' ? 0 : s.softness, opacity: s.opacity,
+      taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0,
+      pts: [x, y], times: [t], w: null, drawn: 0, strandsDrawn: 0
+    };
+    if (tool === 'mesh') web.begin(this.live, this.r.radius(this.live), web.anchorsFrom(this.piece.ops, this.piece.layers, -1));
+    this.r.beginStroke();
+  },
+  addPoint(x, y, t) {
+    const s = this.live; if (!s) return;
+    const n = s.pts.length;
+    const dx = x - s.pts[n - 2], dy = y - s.pts[n - 1];
+    if (dx * dx + dy * dy < 0.0001) return;     /* the very same spot: nothing new to draw */
+    s.pts.push(x, y); s.times.push(t);
+    if (s.web) web.advance(s);
+  },
+  endStroke(lifted) {
+    const s = this.live; if (!s) return;
+    this.live = null;
+    s.w = taperWidths(s, lifted);
+    const op = {
+      k: 'stroke', layer: s.layer, tool: s.tool, color: s.color, size: s.size, softness: s.softness,
+      opacity: s.opacity, taper: s.taper, seed: s.seed,
+      pts: s.pts.map(v => Math.round(v * 10) / 10), w: s.w ? s.w.map(v => Math.round(v * 1000) / 1000) : null
+    };
+    if (s.tool === 'mesh') { op.catch = s.catch; op.strands = s.strands.map((v, i) => i % 8 < 6 ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000); }
+    const L = this.layer(op.layer);
+    if (L) { this.r.beginStroke(); this.r.drawSegments(op, 0); this.r.drawStrands(op, 0); this.r.bake(op, L.t); }
+    this.push(op);
+  },
+
+  /* a line taken back before it was ever laid (pen mode: it was begun by a resting hand); nothing is kept */
+  cancelStroke() {
+    if (!this.live) return;
+    this.live = null;
+    this.changed(false);
+  },
+
+  /* ---------- the picture ---------- */
+  changed(save) { this.dirty = true; if (save) this.scheduleSave(); this.request(); },
+  request() { if (!this.raf) this.raf = requestAnimationFrame(t => this.frame(t)); },
+  frame(now) {
+    this.raf = 0;
+    const s = this.live;
+    if (s) {
+      const nPts = s.pts.length / 2;
+      if (!s.dot) { if (nPts === 1) this.r.drawSegments(s, 0, 0); s.dot = true; }
+      if (nPts - 1 > s.drawn) { this.r.drawSegments(s, s.drawn, nPts - 1); s.drawn = nPts - 1; }
+      if (s.strands && s.strands.length / 8 > s.strandsDrawn) { this.r.drawStrands(s, s.strandsDrawn); s.strandsDrawn = s.strands.length / 8; }
+    }
+    if (s) this.r.composeLive(s);
+    else this.r.compose(this.piece.layers, this.bgColor());
+    this.r.present();
+    this.dirty = false;
+    /* the readout: frames per second while drawing, and how long a touch waits for its light */
+    const st = this.stats;
+    st.frames.push(now); while (st.frames.length > 30) st.frames.shift();
+    if (st.frames.length > 5) st.fps = Math.round(1000 * (st.frames.length - 1) / (st.frames[st.frames.length - 1] - st.frames[0]));
+    if (this.lastEventTime) { st.delays.push(performance.now() - this.lastEventTime); this.lastEventTime = 0; while (st.delays.length > 30) st.delays.shift(); st.delay = Math.round(st.delays.reduce((a, b) => a + b, 0) / st.delays.length); }
+    if (this.ui) this.ui.readout();
+    if (s) this.request();
+  },
+
+  scheduleSave(ms) {
+    clearTimeout(this.saveT);
+    this.saveT = setTimeout(() => this.saveNow(), ms || 400);
+  },
+  async saveNow() {
+    clearTimeout(this.saveT);
+    if (this.loadFailed) return;            /* the stored piece could not be read: never save over it */
+    const p = this.piece;
+    const plain = Object.assign({}, p, { layers: p.layers.map(meta) });
+    try { await savePiece(plain); this.stats.saved = new Date(); } catch (e) { this.stats.saveError = String(e); }
+    if (this.ui) this.ui.readout();
+  },
+
+  /* the colour scoop: what the picture shows at a story point, as a pen colour */
+  scoopBegin() { this.r.compose(this.piece.layers, this.bgColor()); },
+  scoop(x, y) {
+    const [r, g, b] = this.r.pick(x, y);
+    return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+  },
+
+  /* ---------- export: the story picture, 1206 x 2144 PNG ---------- */
+  /* backgrounds: as drawn, see-through, on black, or key colour (α0.2): the piece on black, with the bare ground
+     around it one flat colour a video editor cuts out (overKey says why the light is never mixed with the key) */
+  picture(what, bgMode, key) {
+    const p = this.piece;
+    let bg = this.bgColor(), seeThrough = false;
+    if (bgMode === 'see-through' || bgMode === 'key colour' || (bgMode === 'as drawn' && !bg)) {
+      bg = null;
+      seeThrough = true;
+    }
+    if (bgMode === 'on black') bg = '#000000';
+    const opts = { ignoreVisibility: what !== 'whole piece' };
+    if (what === 'whole piece') opts.skipSketch = true;
+    if (what === 'this layer') opts.only = this.activeLayer().id;
+    if (what === 'sketch layer') { const sk = p.layers.find(l => l.sketch); if (!sk) return null; opts.only = sk.id; }
+    this.r.compose(p.layers, bg, opts);
+    const px = this.r.readPicture(seeThrough);
+    if (bgMode === 'key colour') {
+      this.r.compose(p.layers, '#000000', opts);
+      overKey(this.r.readPicture(false), px, key || this.proposeKey());
+    }
+    this.changed(false);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    c.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0);
+    return c;
+  },
+
+  /* the key colour furthest in hue from every colour the piece lights with (white, black and greys have no hue and do not count) */
+  proposeKey() {
+    const hues = [];
+    for (const op of this.piece.ops) {
+      if (op.k !== 'stroke' || op.tool === 'shadow' || op.tool === 'eraser') continue;
+      const h = hueOf(op.color);
+      if (h !== null && !hues.includes(h)) hues.push(h);
+    }
+    let best = DB.keys[0], far = -1;
+    for (const k of DB.keys) {
+      const kh = hueOf(k.c);
+      const near = hues.length ? Math.min(...hues.map(h => Math.min(Math.abs(h - kh), 360 - Math.abs(h - kh)))) : 180;
+      if (near > far) {
+        far = near;
+        best = k;
+      }
+    }
+    return best.id;
+  }
+};
+
+/* the key colour picture (α0.2): the piece lit on black, and only the bare ground around it turned into the key.
+   A glow's falloff is never mixed with the key: a keyer without un-mixing (most phone editors, and any that works on
+   video's halved colour detail) would leave the key's colour in it as a haze. So the light fades into black, as the
+   neon always does, and the key starts where the light ends. Over a bright video the glow keeps that thin black ground. */
+/* onBlack: the piece as drawn on black; px: the see-through picture, whose coverage says where the ground is bare (written over) */
+function overKey(onBlack, px, keyId) {
+  const k = DB.keys.find(x => x.id === keyId) || DB.keys[0];
+  const key = [1, 3, 5].map(i => parseInt(k.c.slice(i, i + 2), 16));
+  for (let i = 0; i < px.length; i += 4) {
+    const bare = px[i + 3] / 255 < DB.keyEdge;
+    for (let c = 0; c < 3; c++) px[i + c] = bare ? key[c] : onBlack[i + c];
+    px[i + 3] = 255;
+  }
+}
+
+/* a colour's hue in degrees, or null when it is too grey to have one */
+function hueOf(hex) {
+  const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (mx === 0 || d / mx < 0.2) return null;
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60;
+  return h < 0 ? h + 360 : h;
+}
+
+/* readbacks for the checks (tools/check.py): what the screen holds at full view brightness */
+app.snapshot = function () {
+  this.r.compose(this.piece.layers, this.bgColor(), {});
+  this._snap = this.r.readPicture(false);
+  this.changed(false);
+  return true;
+};
+app.px = function (x, y) { const i = (Math.round(y) * W + Math.round(x)) * 4, s = this._snap; return [s[i], s[i + 1], s[i + 2], s[i + 3]]; };
+app.hash = function () { let h = 2166136261 >>> 0; const s = this._snap; for (let i = 0; i < s.length; i += 1) { h ^= s[i]; h = Math.imul(h, 16777619) >>> 0; } return h; };
+app.maxChannel = function () { let m = 0; const s = this._snap; for (let i = 0; i < s.length; i += 4) { const v = Math.min(s[i], s[i + 1], s[i + 2]); if (v > m) m = v; } return m; };
+
+/* a mesh stroke saved before the web existed gets its web once, from its own path and seed */
+function ensureWeb(r, op) {
+  if (op.tool !== 'mesh' || op.strands) return;
+  const s = { pts: [op.pts[0], op.pts[1]], seed: op.seed, size: op.size };
+  web.begin(s, r.radius(op), new Map());
+  for (let i = 2; i < op.pts.length; i += 2) { s.pts.push(op.pts[i], op.pts[i + 1]); web.advance(s); }
+  op.strands = s.strands.map((v, i) => i % 8 < 6 ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000);
+  if (op.catch === undefined) op.catch = 0;
+}
+
+function meta(L) { return { id: L.id, name: L.name, sketch: L.sketch, visible: L.visible }; }
+
+/* a lift while still moving thins the tail, over a length set by the taper string; never rounds a corner */
+function taperWidths(s, lifted) {
+  const n = s.pts.length / 2;
+  if (!lifted || !s.taper || n < 3) return null;
+  const k = Math.max(0, n - 4);
+  const dt = s.times[n - 1] - s.times[k];
+  let dist = 0;
+  for (let i = k; i < n - 1; i++) dist += Math.hypot(s.pts[i * 2 + 2] - s.pts[i * 2], s.pts[i * 2 + 3] - s.pts[i * 2 + 1]);
+  const speed = dist / Math.max(dt, 1);
+  if (speed < FEEL.taperSpeed) return null;
+  const L = s.taper * FEEL.taperLen * Math.min(2, speed / FEEL.taperSpeed);
+  const w = new Array(n).fill(1);
+  let fromEnd = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    if (i < n - 1) fromEnd += Math.hypot(s.pts[i * 2 + 2] - s.pts[i * 2], s.pts[i * 2 + 3] - s.pts[i * 2 + 1]);
+    if (fromEnd >= L) break;
+    w[i] = 0.12 + 0.88 * (fromEnd / L);
+  }
+  return w;
+}
+
+/* ---------- start ---------- */
+async function start() {
+  window.__home = new Home(); /* the home comes up first, on every open; the chamber loads under it */
+  const canvas = document.getElementById('art');
+  try { app.r = new Renderer(canvas); }
+  catch (e) { window.__home.dismiss(true); document.getElementById('fail').textContent = String(e.message || e); document.getElementById('fail').hidden = false; return; }
+  app.ceiling = app.r.measureCeiling(DB.layerCap);
+  let saved = null;
+  try { saved = await loadPiece(); }
+  catch (e) { app.loadFailed = true; app.stats.saveError = 'your saved piece could not be opened, so nothing is saved over it'; }
+  app.piece = saved && saved.v === 1 ? Object.assign(newPiece(), saved) : newPiece();
+  if (!app.piece.tools) app.piece.tools = JSON.parse(JSON.stringify(FEEL.defaults));
+  for (const t of DB.tools) app.piece.tools[t] = Object.assign({}, FEEL.defaults[t], app.piece.tools[t]);
+  try { for (const L of app.piece.layers) { app.allocate(L); app.rebuild(L); } }
+  catch (e) { window.__home.dismiss(true); const f = document.getElementById('fail'); f.textContent = String(e.message || e); f.hidden = false; return; }
+  if (!app.layer(app.piece.active)) app.piece.active = app.piece.layers[app.piece.layers.length - 1].id;
+  app.stats.persisted = await askToKeep();
+  app.stats.coalesced = typeof PointerEvent !== 'undefined' && 'getCoalescedEvents' in PointerEvent.prototype;
+  app.ui = new UI(app, { tone: getSetting('tone', DB.defaultTone), setSetting, getSetting, version: VERSION });
+  app.changed(false);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) app.saveNow(); });
+  /* iOS can take the light away when the app sleeps; the piece is safe in its strokes, so it simply reopens */
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); app.saveNow(); });
+  canvas.addEventListener('webglcontextrestored', () => location.reload());
+  window.addEventListener('pagehide', () => app.saveNow());
+  window.__app = app;
+  document.title = 'Crudus Lux <> Ex Umbra';
+  document.body.dataset.ready = '1';
+}
+
+start();
