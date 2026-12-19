@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Crudus Lux · the pen proof</title>
+<link rel="icon" href="../icons/icon-192.png">
+<style>
+  /* The pen proof: a measuring page in Crudus Lux's own chamber. One light (the teal Core colour), dark everything else, no white. */
+  :root { --vh: 100vh; --core: #63b8be; --catch: #8fc9ce; --lamp: #2c4a4e; --edge: #3f6b70; --word: #a9cfd3; --head: #7fb0b5; --dim: #5b8a8f; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
+  body { font: 15px/1.45 -apple-system, system-ui, sans-serif; color: var(--word); font-variant-numeric: tabular-nums;
+         -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  #stage { position: fixed; left: 0; top: 0; width: 100%; height: var(--vh); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* the floor and ceiling of shadow, as in the app (DESIGN rule 5), tinted by the one light at its lowest */
+  #floor { position: absolute; left: 0; right: 0; bottom: 0; height: 210px; pointer-events: none;
+           background: linear-gradient(to top, rgba(8,22,24,.9), rgba(4,12,13,.72) 45%, rgba(0,0,0,0)); }
+  #ceil { position: absolute; left: 0; right: 0; top: 0; height: 120px; pointer-events: none;
+          background: linear-gradient(to bottom, rgba(6,16,18,.85), rgba(0,0,0,0)); }
+  #words { position: absolute; left: 22px; right: 22px; top: calc(env(safe-area-inset-top) + 18px); pointer-events: none; }
+  #step { font-size: 12px; letter-spacing: .06em; color: var(--dim); }
+  #say { font-size: 19px; line-height: 1.35; color: var(--head); margin-top: 6px; }
+  #say b { color: var(--core); font-weight: 600; }
+  #sub { font-size: 14px; color: var(--word); margin-top: 6px; opacity: .85; }
+  #count { position: absolute; right: 22px; top: calc(env(safe-area-inset-top) + 18px); font-size: 12px; color: var(--dim); }
+  /* lamps: words lit along a seam, never boxes; every target at least 44 x 44 */
+  #lamps { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 22px); display: flex; justify-content: center; gap: 18px; }
+  .lamp { min-width: 44px; min-height: 44px; padding: 10px 16px 12px; background: none; border: 0; font: inherit; font-size: 16px;
+          color: var(--catch); position: relative; }
+  .lamp::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 6px; height: 1.5px; border-radius: 1px;
+                 background: linear-gradient(to right, rgba(99,184,190,.15), var(--core), rgba(99,184,190,.15));
+                 box-shadow: 0 0 6px rgba(99,184,190,.55); }
+  .lamp.quiet { color: var(--dim); }
+  .lamp.quiet::after { background: linear-gradient(to right, rgba(63,107,112,.1), var(--edge), rgba(63,107,112,.1)); box-shadow: none; }
+  .lamp:active { color: var(--core); }
+  #out { position: absolute; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 118px); bottom: calc(env(safe-area-inset-bottom) + 86px);
+         overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; display: none;
+         border-radius: 10px; background: rgba(3,8,10,.88); padding: 14px 14px 18px;
+         box-shadow: inset 1px 1px 0 rgba(63,107,112,.7), 0 10px 30px rgba(0,0,0,.6); }
+  #out p { margin: 0 0 9px; font-size: 14px; }
+  #out p b { color: var(--core); font-weight: 600; }
+  #out pre { white-space: pre-wrap; word-break: break-all; font: 10.5px/1.35 ui-monospace, Menlo, monospace; color: var(--dim);
+             -webkit-user-select: text; user-select: text; margin: 12px 0 0; }
+  #toast { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 84px); text-align: center; font-size: 13px; color: var(--core); opacity: 0; transition: opacity .25s; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="ceil"></div><div id="floor"></div>
+  <div id="words"><div id="step"></div><div id="say"></div><div id="sub"></div></div>
+  <div id="count"></div>
+  <div id="out"></div>
+  <div id="toast"></div>
+  <div id="lamps"></div>
+</div>
+<script>
+/* ---------- what this page measures, and the numbers it is built on ---------- */
+const PROOF = {
+  version: 'pen proof 1',
+  phone: { name: 'iPhone 16 Pro', ppi: 460 },     /* 1 screen point = dpr / ppi inches */
+  taps: 6,                                        /* contacts per kind (pen, finger) */
+  palms: 3,
+  crosses: [[0.5, 0.5], [0.22, 0.32], [0.78, 0.32], [0.22, 0.74], [0.78, 0.74]],   /* where the five crosses sit, as parts of the view */
+  lines: [                                        /* the slow lines: from, to, as parts of the view */
+    { name: 'top left to bottom right', a: [0.18, 0.30], b: [0.82, 0.72] },
+    { name: 'top right to bottom left', a: [0.82, 0.30], b: [0.18, 0.72] },
+    { name: 'top left to bottom right, again', a: [0.18, 0.30], b: [0.82, 0.72] },
+    { name: 'top right to bottom left, again', a: [0.82, 0.30], b: [0.18, 0.72] },
+    { name: 'straight down', a: [0.5, 0.28], b: [0.5, 0.76] }
+  ]
+};
+
+const $ = id => document.getElementById(id);
+const cv = $('c'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+const mm = px => px * DPR / PROOF.phone.ppi * 25.4;          /* screen points to millimetres on his phone */
+const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+
+/* the layout hangs off the height that is really visible (Chrome's toolbar can come and go) */
+function fit() {
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty('--vh', h + 'px');
+  DPR = window.devicePixelRatio || 1;
+  W = window.innerWidth; H = h;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  draw();
+}
+window.addEventListener('resize', fit);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+
+/* nothing on this page scrolls or zooms, except the results box */
+['touchstart', 'touchmove', 'gesturestart', 'gesturechange'].forEach(t =>
+  document.addEventListener(t, e => { if (!e.target.closest('#out, .lamp')) e.preventDefault(); }, { passive: false }));
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- what gets recorded ---------- */
+const R = {
+  page: PROOF.version, when: '', ua: navigator.userAgent, dpr: 0, view: [0, 0], standalone: !!navigator.standalone,
+  touchRadius: 'radiusX' in (window.Touch ? Touch.prototype : {}), coalesced: typeof PointerEvent !== 'undefined' && 'getCoalescedEvents' in PointerEvent.prototype,
+  contacts: { pen: [], finger: [], palm: [] },
+  offsets: [], lines: [], extraTouches: [], lagMs: []
+};
+
+/* ---------- the steps ---------- */
+let S = null;               /* the step running now */
+let I = 0;                  /* index inside the step */
+const steps = [];
+const live = new Map();     /* touches on the screen: identifier -> what we know */
+
+function words(step, say, sub, count) {
+  $('step').textContent = step || ''; $('say').innerHTML = say || ''; $('sub').textContent = sub || ''; $('count').textContent = count || '';
+}
+function lamps(list) {
+  const box = $('lamps'); box.innerHTML = '';
+  list.forEach(([label, fn, quiet]) => {
+    const b = document.createElement('button'); b.className = 'lamp' + (quiet ? ' quiet' : ''); b.textContent = label;
+    b.addEventListener('click', e => { e.stopPropagation(); fn(); });
+    box.appendChild(b);
+  });
+}
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, 1400); }
+function go(n) { S = steps[n]; S.n = n; I = 0; live.clear(); ink = []; S.enter(); draw(); }
+function next() { go(S.n + 1); }
+
+/* one light on the canvas: a ring, a cross, a guide, the ink */
+let ink = [];               /* the line being drawn now, and the ones before it in this step */
+function glowLine(pts, w, a) {
+  if (pts.length < 2) return;
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = `rgba(99,184,190,${a * 0.22})`; g.lineWidth = w * 5; g.shadowColor = 'transparent';
+  g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for (const p of pts) g.lineTo(p.x, p.y); g.stroke();
+  g.strokeStyle = `rgba(143,201,206,${a})`; g.lineWidth = w;
+  g.beginPath(); g.moveTo(pts[0].x, pts[0].y); for (const p of pts) g.lineTo(p.x, p.y); g.stroke();
+  g.restore();
+}
+function ring(x, y, r, a) {
+  g.save(); g.strokeStyle = `rgba(99,184,190,${a})`; g.lineWidth = 1.5; g.shadowColor = 'rgba(99,184,190,.7)'; g.shadowBlur = 8;
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); g.restore();
+}
+function cross(x, y, s, a) {
+  g.save(); g.strokeStyle = `rgba(143,201,206,${a})`; g.lineWidth = 1; g.shadowColor = 'rgba(99,184,190,.8)'; g.shadowBlur = 6;
+  g.beginPath(); g.moveTo(x - s, y); g.lineTo(x + s, y); g.moveTo(x, y - s); g.lineTo(x, y + s); g.stroke(); g.restore();
+}
+function dot(x, y, r, c) { g.save(); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.restore(); }
+function draw() {
+  g.clearRect(0, 0, W, H);
+  /* the chamber's depth: the one light pools faintly where the work is */
+  const rg = g.createRadialGradient(W / 2, H * 0.52, 10, W / 2, H * 0.52, Math.max(W, H) * 0.7);
+  rg.addColorStop(0, 'rgba(18,40,43,.55)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  if (S && S.paint) S.paint();
+  for (const line of ink) glowLine(line, 2, 0.95);
+}
+let lagWait = 0;
+function frame(now) {
+  draw();
+  if (lagWait) { R.lagMs.push(performance.now() - lagWait); lagWait = 0; }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- touches: the size the phone reports, kept for each contact ---------- */
+function onTouch(e) {
+  const t0 = performance.now();
+  for (const t of e.changedTouches) {
+    let k = live.get(t.identifier);
+    const rx = t.radiusX || 0, ry = t.radiusY || 0;
+    if (e.type === 'touchstart') {
+      k = { id: t.identifier, x: t.clientX, y: t.clientY, r0: Math.max(rx, ry), rmax: Math.max(rx, ry), rx, ry, force: t.force || 0, type: t.touchType || '', t: t0, moved: 0, others: e.touches.length - 1 };
+      live.set(t.identifier, k);
+      if (S.down) S.down(k, e);
+    } else if (k) {
+      k.rmax = Math.max(k.rmax, rx, ry); k.force = Math.max(k.force, t.force || 0);
+      k.moved = Math.max(k.moved, Math.hypot(t.clientX - k.x, t.clientY - k.y)); k.lx = t.clientX; k.ly = t.clientY;
+      if (e.type === 'touchend' || e.type === 'touchcancel') { k.ms = t0 - k.t; live.delete(t.identifier); if (S.up) S.up(k, e); }
+    }
+  }
+}
+['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(t => cv.addEventListener(t, onTouch, { passive: false }));
+
+function contactRow(k) { return { r0: r2(k.r0), rmax: r2(k.rmax), rx: r2(k.rx), ry: r2(k.ry), force: r2(k.force), type: k.type, ms: Math.round(k.ms || 0), moved: r1(k.moved) }; }
+
+/* step 0: the start */
+steps.push({
+  enter() {
+    words('the pen proof', 'Hold the phone and the pen <b>the way you draw</b>.', 'Four short steps, about ten minutes. Nothing here touches your drawings.');
+    lamps([['start', next]]);
+  }
+});
+
+/* step 1: contact size (pen tip, fingertip, the side of the palm) */
+function contactStep(kind, say, sub, n, skip) {
+  steps.push({
+    enter() { words('1 · contact size', say, sub, `0 of ${n}`); lamps(skip ? [[skip, next, true]] : []); },
+    paint() { ring(W / 2, H * 0.52, 34, 0.9); for (const c of this.marks || []) dot(c.x, c.y, 3, 'rgba(143,201,206,.8)'); },
+    up(k) {
+      if (kind !== 'palm' && k.moved > 25) return;            /* a slide is not a tap */
+      R.contacts[kind].push(contactRow(k));
+      (this.marks = this.marks || []).push({ x: k.x, y: k.y });
+      I++; $('count').textContent = `${I} of ${n}`;
+      if (I >= n) { this.marks = []; setTimeout(next, 350); }
+    }
+  });
+}
+contactStep('pen', 'Tap the ring with the <b>pen tip</b>.', 'Short taps, the way you would start a line.', PROOF.taps);
+contactStep('finger', 'Now tap it with a <b>fingertip</b>.', 'Any finger you would use on the screen.', PROOF.taps);
+contactStep('palm', 'Rest the <b>side of your palm</b> on the screen, then lift.', 'Like your hand would lie while drawing. If your palm never touches when you draw, skip it.', PROOF.palms, 'my palm never touches');
+
+/* step 2: offset (where the line lands against where the tip is) */
+steps.push({
+  enter() { words('2 · where the tip lands', 'Tap the middle of the <b>cross</b> with the pen.', 'Look at the tip, not the screen around it. Hold it the way you draw.', `1 of ${PROOF.crosses.length}`); lamps([]); },
+  paint() { const c = PROOF.crosses[I]; if (c) { cross(c[0] * W, c[1] * H, 13, 0.95); ring(c[0] * W, c[1] * H, 3, 0.5); } },
+  up(k) {
+    if (k.moved > 25) return;
+    const c = PROOF.crosses[I]; if (!c) return;
+    R.offsets.push({ dx: r1(k.x - c[0] * W), dy: r1(k.y - c[1] * H), at: [r2(c[0]), r2(c[1])], r0: r2(k.r0) });
+    I++;
+    if (I >= PROOF.crosses.length) setTimeout(next, 250); else $('count').textContent = `${I + 1} of ${PROOF.crosses.length}`;
+  }
+});
+
+/* step 3: the wobble, from slow lines along a guide; the lag is read from the same lines */
+let stroke = null;
+steps.push({
+  drawing: true,
+  enter() { this.lineIn(); lamps([['redo the last line', () => { if (!I) return; R.lines.pop(); I--; ink = []; this.lineIn(); toast('the last line is gone, draw it again'); }, true]]); },
+  lineIn() {
+    const L = PROOF.lines[I];
+    words('3 · slow lines', `Draw <b>slowly</b> along the guide, ${L.name.replace(/, again$/, '')}.`, 'About three seconds for the whole line, the way you would draw a careful one. From the bright end.', `${I + 1} of ${PROOF.lines.length}`);
+  },
+  paint() {
+    const L = PROOF.lines[I]; if (!L) return;
+    const ax = L.a[0] * W, ay = L.a[1] * H, bx = L.b[0] * W, by = L.b[1] * H;
+    g.save(); g.setLineDash([2, 7]); g.strokeStyle = 'rgba(63,107,112,.8)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.restore();
+    dot(ax, ay, 4, 'rgba(99,184,190,.9)'); ring(ax, ay, 9, 0.5); dot(bx, by, 2.5, 'rgba(63,107,112,.9)');
+  },
+  /* any touch that lands while another is already down is counted: a palm, a finger */
+  down(k, e) { if (e.touches.length > 1) R.extraTouches.push({ during: PROOF.lines[I] ? PROOF.lines[I].name : '', r0: r2(k.r0), type: k.type, others: e.touches.length - 1 }); }
+});
+/* positions come from pointer events, with every in-between point the phone gives (coalesced) */
+let firstPtr = null;
+cv.addEventListener('pointerdown', e => {
+  if (!S || !S.drawing || !PROOF.lines[I]) return;     /* only the slow-lines step draws */
+  if (firstPtr !== null) return;
+  firstPtr = e.pointerId;
+  stroke = { pts: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }], type: e.pointerType, w: e.width, h: e.height };
+  ink = [stroke.pts.map(p => ({ x: p.x, y: p.y }))];
+  lagWait = timeOrigin(e.timeStamp);
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId !== firstPtr || !stroke) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const v of (evs.length ? evs : [e])) { stroke.pts.push({ x: v.clientX, y: v.clientY, t: v.timeStamp }); ink[ink.length - 1].push({ x: v.clientX, y: v.clientY }); }
+  if (!lagWait) lagWait = timeOrigin(e.timeStamp);
+});
+function timeOrigin(ts) { const now = performance.now(); return (ts > 0 && now - ts >= 0 && now - ts < 1000) ? ts : now; }
+function endStroke(e) {
+  if (e.pointerId !== firstPtr) return;
+  firstPtr = null;
+  if (!stroke) return;
+  const s = stroke; stroke = null;
+  const L = PROOF.lines[I];
+  const a = analyse(s.pts);
+  if (!a || a.length < 60) { ink.pop(); toast('a little longer, along the whole guide'); return; }
+  R.lines.push(Object.assign({ name: L.name, pointer: s.type, w: r2(s.w || 0), h: r2(s.h || 0) }, a, { raw: pack(s.pts) }));
+  I++;
+  if (I >= PROOF.lines.length) setTimeout(next, 300); else S.lineIn();
+}
+cv.addEventListener('pointerup', endStroke);
+cv.addEventListener('pointercancel', endStroke);
+
+/* the wobble: how far the points stray from the straight line through them, and how much of that is a fast shake */
+function analyse(pts) {
+  const n = pts.length; if (n < 8) return null;
+  let mx = 0, my = 0; for (const p of pts) { mx += p.x; my += p.y; } mx /= n; my /= n;
+  let sxx = 0, syy = 0, sxy = 0; for (const p of pts) { const dx = p.x - mx, dy = p.y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+  const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(ang), uy = Math.sin(ang);
+  const off = pts.map(p => -(p.x - mx) * uy + (p.y - my) * ux);
+  const along = pts.map(p => (p.x - mx) * ux + (p.y - my) * uy);
+  const length = Math.max(...along) - Math.min(...along);
+  const ms = pts[n - 1].t - pts[0].t;
+  /* the slow drift of his hand is kept; the shake is what is left after a 40 ms smoothing */
+  const gapsAll = []; for (let i = 1; i < n; i++) gapsAll.push(pts[i].t - pts[i - 1].t);
+  const win = Math.max(20, 1.6 * med(gapsAll));          /* at least two neighbours on each side, however fast the phone reports */
+  const shake = off.map((o, i) => { let s = 0, c = 0; for (let j = 0; j < n; j++) if (Math.abs(pts[j].t - pts[i].t) <= win) { s += off[j]; c++; } return o - s / c; });
+  const rms = a => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
+  const peak = a => Math.max(...a.map(Math.abs));
+  /* gaps between the points the phone gives */
+  const gaps = []; for (let i = 1; i < n; i++) gaps.push(pts[i].t - pts[i - 1].t);
+  gaps.sort((a, b) => a - b);
+  return {
+    points: n, length: r1(length), ms: Math.round(ms), speed: Math.round(length / Math.max(ms, 1) * 1000),
+    drift_rms: r2(rms(off)), drift_peak: r2(peak(off)), shake_rms: r2(rms(shake)), shake_peak: r2(peak(shake)),
+    shake_rms_mm: r2(mm(rms(shake))), shake_peak_mm: r2(mm(peak(shake))),
+    points_per_s: Math.round(n / Math.max(ms, 1) * 1000), gap_median_ms: r1(gaps[Math.floor(gaps.length / 2)] || 0)
+  };
+}
+/* the raw line, kept small: points relative to the start, in tenths of a point, with their times */
+function pack(pts) { const p0 = pts[0]; return pts.map(p => [Math.round((p.x - p0.x) * 10), Math.round((p.y - p0.y) * 10), Math.round(p.t - p0.t)]); }
+
+/* step 4: the numbers */
+steps.push({
+  enter() {
+    words('done', 'That is everything. <b>Copy it for Claude</b> and paste it in the chat.', '');
+    lamps([['copy for Claude', copyAll], ['start again', () => { location.reload(); }, true]]);
+    R.when = new Date().toISOString(); R.dpr = DPR; R.view = [W, Math.round(H)];
+    const out = $('out'); out.style.display = 'block';
+    out.innerHTML = summary().map(s => `<p>${s}</p>`).join('') + `<pre id="raw"></pre>`;
+    $('raw').textContent = JSON.stringify(R);
+  }
+});
+
+const med = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
+function summary() {
+  const s = [];
+  const pen = R.contacts.pen.map(c => c.rmax), fin = R.contacts.finger.map(c => c.rmax), palm = R.contacts.palm.map(c => c.rmax);
+  s.push(`<b>Contact size</b> (how wide the phone thinks each touch is, in screen points): pen ${r1(med(pen))}, finger ${r1(med(fin))}` + (palm.length ? `, palm ${r1(med(palm))}` : ', palm skipped') + `. ${R.touchRadius ? '' : 'This phone did not report sizes.'}`);
+  if (pen.length && fin.length) s.push(Math.max(...pen) < Math.min(...fin) ? 'The pen reads <b>smaller than every finger touch</b>, so pen mode can tell them apart by size.' : 'The pen and the finger <b>overlap in size</b>, so pen mode falls back to "the smallest contact draws".');
+  if (R.offsets.length) {
+    const dx = med(R.offsets.map(o => o.dx)), dy = med(R.offsets.map(o => o.dy));
+    s.push(`<b>Where the tip lands:</b> ${r1(Math.abs(dx))} ${dx >= 0 ? 'right' : 'left'} and ${r1(Math.abs(dy))} ${dy >= 0 ? 'down' : 'up'} of the cross, about ${r1(mm(Math.hypot(dx, dy)))} mm.`);
+  }
+  if (R.lines.length) {
+    const sh = med(R.lines.map(l => l.shake_peak_mm)), rate = med(R.lines.map(l => l.points_per_s));
+    s.push(`<b>Wobble</b> on the slow lines: the shake peaks at about ${r2(sh)} mm. The phone gives ${rate} points a second while you draw.`);
+  }
+  if (R.lagMs.length) s.push(`<b>Touch to light</b> on this page: ${Math.round(med(R.lagMs))} ms. The app's own number gets checked with the pen once pen mode is built.`);
+  s.push(R.extraTouches.length ? `Other touches while you drew: <b>${R.extraTouches.length}</b> (your palm or fingers landing).` : 'Nothing else touched the screen while you drew the lines.');
+  return s;
+}
+async function copyAll() {
+  const text = 'PEN PROOF\n' + summary().map(t => t.replace(/<[^>]+>/g, '')).join('\n') + '\n\n' + JSON.stringify(R);
+  try { await navigator.clipboard.writeText(text); toast('copied, paste it in the chat'); }
+  catch (e) {
+    const range = document.createRange(); range.selectNodeContents($('raw'));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    try { document.execCommand('copy'); toast('copied, paste it in the chat'); } catch (e2) { toast('press and hold the text to copy it'); }
+  }
+}
+
+fit(); go(0); requestAnimationFrame(frame);
+window.__proof = { R, go, steps: () => S && S.n };
+</script>
+</body>
+</html>
