@@ -26,6 +26,7 @@ export class Steady {
   constructor(value, scale) {
     const P = DB.pen.steady;
     this.half = value * P.reach / 2 * scale;          /* half the averaged stretch, in story pixels */
+    this.ahead = P.ahead * this.half;                  /* how far past a point the line must reach before it is laid */
     this.slow = P.slow * scale / 1000;                 /* story pixels per millisecond */
     this.fast = P.fast * scale / 1000;
     this.turnFrom = P.turnFrom * Math.PI / 180;
@@ -49,7 +50,7 @@ export class Steady {
     this.t.push(t);
     this.s.push(s);
     const out = [];
-    while (this.next < this.x.length && s - this.s[this.next] >= 2 * this.half) out.push(this.settle(this.next++));
+    while (this.next < this.x.length && s - this.s[this.next] >= this.ahead) out.push(this.settle(this.next++));
     if (this.next === 0 && this.x.length === 1) out.push(this.settle(this.next++));   /* the start lands at once, exact */
     return out;
   }

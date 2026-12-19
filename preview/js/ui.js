@@ -113,21 +113,13 @@ export class UI {
     const stop = e => e.preventDefault();
     ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'contextmenu', 'selectstart'].forEach(t => c.addEventListener(t, stop, { passive: false }));
     document.addEventListener('gesturestart', stop, { passive: false });
+    this.map = map;
     c.addEventListener('pointerdown', e => {
       e.preventDefault();
       if (this.pen && isPalm(e)) return;          /* a resting hand: nothing happens, the lamps stay on */
       if (this.mode === 'scoop') { this.scoopDown(e, map); return; }
       if (this.mode !== 'rest') { this.setMode('rest'); return; }
-      if (this.pid !== undefined) return;
-      this.pid = e.pointerId;
-      try { c.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
-      const [x, y] = map(e);
-      this.calm = this.steadyFor(app.piece.tool);
-      const first = this.calm ? this.calm.push(x, y, e.timeStamp)[0] : [x, y, e.timeStamp];
-      app.startStroke(first[0], first[1], first[2]);
-      app.lastEventTime = e.timeStamp;
-      document.body.classList.add('drawing');
-      app.request();
+      this.beginLine(e);
     });
     c.addEventListener('pointermove', e => {
       if (this.scooping === e.pointerId) { e.preventDefault(); this.scoopMove(e, map); return; }
@@ -142,6 +134,7 @@ export class UI {
     const end = lifted => e => {
       if (this.scooping === e.pointerId) { this.scoopUp(e, lifted); return; }
       if (e.pointerId !== this.pid) return;
+      if (lifted && this.pen && isPalm(e)) { this.takeBack(); return; }   /* it read as a hand only as it lifted */
       if (lifted) { const [x, y] = map(e); this.lay(x, y, e.timeStamp); }
       if (this.calm) for (const q of this.calm.flush()) app.addPoint(q[0], q[1], q[2]);
       this.calm = null;
@@ -152,6 +145,21 @@ export class UI {
     c.addEventListener('pointerup', end(true));
     c.addEventListener('pointercancel', end(false));
     c.addEventListener('lostpointercapture', e => { if (this.scooping === e.pointerId) this.scoopUp(e, false); else if (e.pointerId === this.pid) end(false)(e); });
+  }
+
+  /* a line begins under the pointer: from the canvas, or handed over from a lamp the pen slid off (pen mode) */
+  beginLine(e) {
+    const c = this.canvas, app = this.app;
+    if (this.pid !== undefined) return;
+    this.pid = e.pointerId;
+    try { c.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
+    const [x, y] = this.map(e);
+    this.calm = this.steadyFor(app.piece.tool);
+    const first = this.calm ? this.calm.push(x, y, e.timeStamp)[0] : [x, y, e.timeStamp];
+    app.startStroke(first[0], first[1], first[2]);
+    app.lastEventTime = e.timeStamp;
+    document.body.classList.add('drawing');
+    app.request();
   }
 
   /* steady for this stroke: only in pen mode, only when raised above zero; null means every point goes straight through */
@@ -166,15 +174,28 @@ export class UI {
   lay(x, y, t) {
     const pts = this.calm ? this.calm.push(x, y, t) : [[x, y, t]];
     for (const q of pts) this.app.addPoint(q[0], q[1], q[2]);
+    if (this.calm) this.waitForPause();
+  }
+
+  /* the pen stops but stays down: what steady was holding back lands at the tip, so he always sees what he drew */
+  waitForPause() {
+    clearTimeout(this.pauseT);
+    this.pauseT = setTimeout(() => this.catchUp(), FEEL.steadyPauseMs);
+  }
+  catchUp() {
+    if (!this.calm || this.pid === undefined) return;
+    for (const q of this.calm.flush()) this.app.addPoint(q[0], q[1], q[2]);
+    this.app.request();
   }
 
   /* a line begun by a hand is taken back, as if it never started */
   takeBack() {
-    try {
-      this.canvas.releasePointerCapture(this.pid);
-    } catch (err) { /* already gone */ }
-    this.pid = undefined;
+    const id = this.pid;
+    this.pid = undefined;            /* first, so a lost-capture event for this pointer can never lay the line after all */
     this.calm = null;
+    try {
+      this.canvas.releasePointerCapture(id);
+    } catch (err) { /* already gone */ }
     this.app.cancelStroke();
     document.body.classList.remove('drawing');
   }
@@ -189,10 +210,7 @@ export class UI {
   togglePen() {
     this.pen = !this.pen;
     this.opts.setSetting('pen', this.pen);
-    this.note = { text: this.pen ? 'pen mode' : 'finger mode' };
-    clearTimeout(this.noteT);
-    this.noteT = setTimeout(() => this.clearNote(), FEEL.noteMs);
-    this.render();
+    this.showNote(this.pen ? 'pen mode' : 'finger mode', 'switch');
   }
 
   /* ---------- the colour scoop: touch the picture, the drop above your finger shows the colour, lift to take it ---------- */
@@ -248,13 +266,16 @@ export class UI {
     onMove(e);
   }
 
-  /* a press that tells a tap from a hold */
-  press(node, onTap, onHold) {
+  /* a press that tells a tap from a hold. handOff (the shelf's lamps, pen mode): a press that slides more than a tap
+     would is a line, not a tap. It is handed to the canvas from where it began, so writing over the shelf draws
+     instead of silently switching the pen (his test, 19 Dec 2026). */
+  press(node, onTap, onHold, handOff) {
     let timer = 0, held = false, down = false;
     node.style.pointerEvents = 'all';
     node.addEventListener('pointerdown', e => {
       e.stopPropagation(); e.preventDefault();
       if (this.pid !== undefined) return;     /* a second finger or a palm while drawing touches nothing */
+      if (this.pen && isPalm(e)) return;      /* a resting hand never presses a lamp */
       held = false; down = true;
       if (onHold) timer = setTimeout(() => {
         held = true;
@@ -264,6 +285,7 @@ export class UI {
         window.addEventListener('pointerup', eat, true);
         onHold(e);
       }, FEEL.holdMs);
+      if (handOff && this.pen && this.mode === 'rest') this.watchSlide(e, () => { clearTimeout(timer); down = false; });
     });
     node.addEventListener('pointerup', e => {
       e.stopPropagation(); e.preventDefault();
@@ -273,6 +295,36 @@ export class UI {
     });
     node.addEventListener('pointerleave', () => clearTimeout(timer));
     node.addEventListener('pointercancel', () => clearTimeout(timer));
+  }
+
+  /* a press on a lamp that slides past a tap's reach becomes a line from where the press began */
+  watchSlide(down, cancelPress) {
+    const id = down.pointerId, x0 = down.clientX, y0 = down.clientY;
+    const stopWatching = () => {
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', stopWatching, true);
+      window.removeEventListener('pointercancel', stopWatching, true);
+    };
+    const move = ev => {
+      if (ev.pointerId !== id || Math.hypot(ev.clientX - x0, ev.clientY - y0) <= FEEL.tapSlop) return;
+      stopWatching();
+      cancelPress();
+      this.beginLine(down);
+      const [x, y] = this.map(ev);
+      this.lay(x, y, ev.timeStamp);
+      this.app.request();
+    };
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', stopWatching, true);
+    window.addEventListener('pointercancel', stopWatching, true);
+  }
+
+  /* a short word that says what just changed, then goes: under the switch, or above the Core for the pens */
+  showNote(text, at) {
+    this.note = { text, at };
+    clearTimeout(this.noteT);
+    this.noteT = setTimeout(() => this.clearNote(), FEEL.noteMs);
+    this.render();
   }
 
   /* ---------- drawing the chamber ---------- */
@@ -292,8 +344,10 @@ export class UI {
     const shelfOp = m === 'rest' ? 1 : m === 'strings' ? 0.35 : m === 'colours' ? 0.18 : m === 'ramp' ? 0.12 : m === 'scoop' ? 0.1 : 0.25;
     const shelf = el('g', { opacity: shelfOp }, svg);
     for (const t of this.tools) this.tool(t, t.id === p.tool, c, shelf, m === 'rest' || m === 'layers' || m === 'save' || m === 'guide');
+    this.shelfEdge(c, m);
     if (m === 'colours' || m === 'ramp') this.colours();
     this.drawCore(c, m === 'colours' || m === 'ramp');
+    if (this.note && this.note.at === 'shelf' && m === 'rest') this.shelfNote();
     if (m === 'strings') this.strings();
     if (m === 'scoop') this.scoopLayer();
     this.panels();
@@ -323,6 +377,32 @@ export class UI {
     el('rect', { x: 0, y: this.vt - 10, width: this.vw, height: 86, fill: 'url(#ceil)', 'pointer-events': 'none' }, this.svg);
   }
 
+  /* the shelf's edge (α0.2): one seam where the lamps' ground begins, lit by the Core at its middle and cooling
+     toward the sides, so he can always tell where the shelf starts. A tap below it reaches a lamp; in pen mode a line
+     that starts on a lamp and slides is still a line. */
+  shelfEdge(c, m) {
+    const y = this.edgeY(), lampC = c === '#000000' ? DB.lamp.dim : lampOf(c);
+    const id = 'edge' + (this.gid++);
+    const g = el('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: 20, y1: y, x2: this.vw - 20, y2: y }, this.defs);
+    el('stop', { offset: 0, 'stop-color': DB.lamp.off, 'stop-opacity': 0 }, g);
+    el('stop', { offset: 0.5, 'stop-color': mix(lampC, DB.lamp.off, 0.55) }, g);
+    el('stop', { offset: 1, 'stop-color': DB.lamp.off, 'stop-opacity': 0 }, g);
+    const op = m === 'rest' || m === 'strings' ? 0.9 : 0.35;
+    el('path', { d: `M20 ${y} H${this.vw - 20}`, stroke: `url(#${id})`, 'stroke-width': 1, 'stroke-opacity': op, filter: 'url(#gSoft)', 'data-edge': '1' }, this.svg);
+  }
+
+  /* where the shelf begins: just above the highest lamp's touch reach */
+  edgeY() {
+    const top = Math.min(...this.tools.map(t => t.y), this.core.y) - DB.shelf.target / 2;
+    return Math.round(top - 8);
+  }
+
+  /* the pen just picked, named for a moment above the Core */
+  shelfNote() {
+    const t = el('text', { x: this.core.x, y: this.edgeY() - 12, 'font-size': 12, fill: DB.lamp.catch, 'text-anchor': 'middle', 'pointer-events': 'none' }, this.svg);
+    t.textContent = this.note.text;
+  }
+
   /* the near side of a control catches the Core's colour */
   coreLit(x, y, base, lit) {
     const id = 'cl' + (this.gid++);
@@ -343,7 +423,7 @@ export class UI {
     el('circle', { cx: x, cy: y, r, fill: c, stroke: c === '#000000' ? DB.lamp.dim : 'none', filter: 'url(#gTight)' }, g);
     el('circle', { cx: x, cy: y, r: r * 0.45, fill: c === '#000000' ? '#000000' : lampOf(mix(c, '#ffffff', 0.62)) }, g);
     const hit = el('circle', { cx: x, cy: y, r: 24, fill: 'transparent', 'data-hit': 'core' }, g);
-    this.press(hit, () => this.setMode(this.mode === 'colours' || this.mode === 'ramp' ? 'rest' : 'colours'));
+    this.press(hit, () => this.setMode(this.mode === 'colours' || this.mode === 'ramp' ? 'rest' : 'colours'), null, true);
   }
 
   tool(t, active, c, parent, live) {
@@ -373,8 +453,9 @@ export class UI {
     if (live) {
       const hit = el('circle', { cx: x, cy: y, r: DB.shelf.target / 2 / DB.shelf.scale, fill: 'transparent', 'data-hit': 'tool-' + t.id }, g);
       this.press(hit,
-        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.setMode('rest'); },
-        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.setMode('strings'); });
+        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.mode = 'rest'; this.showNote(DB.toolNames[t.id], 'shelf'); },
+        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.setMode('strings'); },
+        true);
     }
   }
 
@@ -406,7 +487,7 @@ export class UI {
       [b, 'guide', () => this.setMode(this.mode === 'guide' ? 'rest' : 'guide')],
       [M, 'tone', () => { this.tone = this.tone === 'deep' ? 'dusk' : 'deep'; this.opts.setSetting('tone', this.tone); this.applyTone(); this.render(); }],
       [N, 'pen', () => this.togglePen()],
-      [S, 'save', () => this.setMode(this.mode === 'save' ? 'rest' : 'save')],
+      [S, 'save', () => this.openSave()],
       [L, 'layers', () => this.setMode(this.mode === 'layers' ? 'rest' : 'layers')]
     ];
     for (const [pt, name, fn] of hits) {
@@ -440,7 +521,7 @@ export class UI {
     } else {
       this.icon(`M${x - 5} ${y + 10} V${y - 4} A5 5 0 0 1 ${x + 5} ${y - 4} V${y + 10} M${x - 2.5} ${y - 4} A2.5 2.5 0 0 1 ${x + 2.5} ${y - 4}`, 0, 0, lit);
     }
-    if (this.note) {
+    if (this.note && this.note.at === 'switch') {
       const t = el('text', { x, y: y + 26, 'font-size': 11, fill: DB.lamp.catch, 'text-anchor': 'middle' }, this.svg);
       t.textContent = this.note.text;
     }
@@ -677,6 +758,12 @@ export class UI {
       b.dataset.hit = 'key-' + k.id;
       b.addEventListener('click', () => this.pickKey(k.id));
     }
+  }
+
+  /* the save opens with the key suggested afresh: his pick holds only while that save is open */
+  openSave() {
+    if (this.mode !== 'save') this.saveKey = null;
+    this.setMode(this.mode === 'save' ? 'rest' : 'save');
   }
 
   /* his own key colour pick, kept for this save */

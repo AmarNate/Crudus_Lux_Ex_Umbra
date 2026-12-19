@@ -124,6 +124,7 @@ export const app = {
     const s = this.settings();
     const tool = this.piece.tool;
     const A = this.activeLayer();
+    const wasHidden = !A.visible;
     if (!A.visible) A.visible = true;      /* drawing on a hidden layer shows it */
     this.r.beginLive(this.piece.layers, this.bgColor(), A.id);
     this.live = {
@@ -131,7 +132,7 @@ export const app = {
       color: tool === 'shadow' || tool === 'eraser' ? '#000000' : this.piece.color,
       size: s.size, softness: tool === 'pencil' || tool === 'mesh' ? 0 : s.softness, opacity: s.opacity,
       taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0,
-      pts: [x, y], times: [t], w: null, drawn: 0, strandsDrawn: 0
+      pts: [x, y], times: [t], w: null, drawn: 0, strandsDrawn: 0, wasHidden
     };
     if (tool === 'mesh') web.begin(this.live, this.r.radius(this.live), web.anchorsFrom(this.piece.ops, this.piece.layers, -1));
     this.r.beginStroke();
@@ -162,6 +163,8 @@ export const app = {
   /* a line taken back before it was ever laid (pen mode: it was begun by a resting hand); nothing is kept */
   cancelStroke() {
     if (!this.live) return;
+    const L = this.layer(this.live.layer);
+    if (L && this.live.wasHidden) L.visible = false;   /* a line that never happened does not show a hidden layer either */
     this.live = null;
     this.changed(false);
   },
