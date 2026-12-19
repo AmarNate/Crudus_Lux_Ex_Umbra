@@ -60,7 +60,7 @@
 <script>
 /* ---------- what this page measures, and the numbers it is built on ---------- */
 const PROOF = {
-  version: 'pen proof 1',
+  version: 'pen proof 1.1',
   phone: { name: 'iPhone 16 Pro', ppi: 460 },     /* 1 screen point = dpr / ppi inches */
   taps: 6,                                        /* contacts per kind (pen, finger) */
   palms: 3,
@@ -199,6 +199,7 @@ function contactStep(kind, say, sub, n, skip) {
     enter() { words('1 · contact size', say, sub, `0 of ${n}`); lamps(skip ? [[skip, next, true]] : []); },
     paint() { ring(W / 2, H * 0.52, 34, 0.9); for (const c of this.marks || []) dot(c.x, c.y, 3, 'rgba(143,201,206,.8)'); },
     up(k) {
+      if (I >= n) return;                                        /* the step is full: a quick extra tap waits for the next step */
       if (kind !== 'palm' && k.moved > 25) return;            /* a slide is not a tap */
       R.contacts[kind].push(contactRow(k));
       (this.marks = this.marks || []).push({ x: k.x, y: k.y });
