@@ -124,6 +124,7 @@ export const app = {
     const s = this.settings();
     const tool = this.piece.tool;
     const A = this.activeLayer();
+    const wasHidden = !A.visible;
     if (!A.visible) A.visible = true;      /* drawing on a hidden layer shows it */
     this.r.beginLive(this.piece.layers, this.bgColor(), A.id);
     this.live = {
@@ -131,7 +132,7 @@ export const app = {
       color: tool === 'shadow' || tool === 'eraser' ? '#000000' : this.piece.color,
       size: s.size, softness: tool === 'pencil' || tool === 'mesh' ? 0 : s.softness, opacity: s.opacity,
       taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0,
-      pts: [x, y], times: [t], w: null, drawn: 0, strandsDrawn: 0
+      pts: [x, y], times: [t], w: null, drawn: 0, strandsDrawn: 0, wasHidden
     };
     if (tool === 'mesh') web.begin(this.live, this.r.radius(this.live), web.anchorsFrom(this.piece.ops, this.piece.layers, -1));
     this.r.beginStroke();
@@ -157,6 +158,15 @@ export const app = {
     const L = this.layer(op.layer);
     if (L) { this.r.beginStroke(); this.r.drawSegments(op, 0); this.r.drawStrands(op, 0); this.r.bake(op, L.t); }
     this.push(op);
+  },
+
+  /* a line taken back before it was ever laid (pen mode: it was begun by a resting hand); nothing is kept */
+  cancelStroke() {
+    if (!this.live) return;
+    const L = this.layer(this.live.layer);
+    if (L && this.live.wasHidden) L.visible = false;   /* a line that never happened does not show a hidden layer either */
+    this.live = null;
+    this.changed(false);
   },
 
   /* ---------- the picture ---------- */
@@ -205,10 +215,15 @@ export const app = {
   },
 
   /* ---------- export: the story picture, 1206 x 2144 PNG ---------- */
-  picture(what, bgMode) {
+  /* backgrounds: as drawn, see-through, on black, or key colour (α0.2): the piece on black, with the bare ground
+     around it one flat colour a video editor cuts out (overKey says why the light is never mixed with the key) */
+  picture(what, bgMode, key) {
     const p = this.piece;
     let bg = this.bgColor(), seeThrough = false;
-    if (bgMode === 'see-through' || (bgMode === 'as drawn' && !bg)) { bg = null; seeThrough = true; }
+    if (bgMode === 'see-through' || bgMode === 'key colour' || (bgMode === 'as drawn' && !bg)) {
+      bg = null;
+      seeThrough = true;
+    }
     if (bgMode === 'on black') bg = '#000000';
     const opts = { ignoreVisibility: what !== 'whole piece' };
     if (what === 'whole piece') opts.skipSketch = true;
@@ -216,12 +231,61 @@ export const app = {
     if (what === 'sketch layer') { const sk = p.layers.find(l => l.sketch); if (!sk) return null; opts.only = sk.id; }
     this.r.compose(p.layers, bg, opts);
     const px = this.r.readPicture(seeThrough);
+    if (bgMode === 'key colour') {
+      this.r.compose(p.layers, '#000000', opts);
+      overKey(this.r.readPicture(false), px, key || this.proposeKey());
+    }
     this.changed(false);
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     c.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0);
     return c;
+  },
+
+  /* the key colour furthest in hue from every colour the piece lights with (white, black and greys have no hue and do not count) */
+  proposeKey() {
+    const hues = [];
+    for (const op of this.piece.ops) {
+      if (op.k !== 'stroke' || op.tool === 'shadow' || op.tool === 'eraser') continue;
+      const h = hueOf(op.color);
+      if (h !== null && !hues.includes(h)) hues.push(h);
+    }
+    let best = DB.keys[0], far = -1;
+    for (const k of DB.keys) {
+      const kh = hueOf(k.c);
+      const near = hues.length ? Math.min(...hues.map(h => Math.min(Math.abs(h - kh), 360 - Math.abs(h - kh)))) : 180;
+      if (near > far) {
+        far = near;
+        best = k;
+      }
+    }
+    return best.id;
   }
 };
+
+/* the key colour picture (α0.2): the piece lit on black, and only the bare ground around it turned into the key.
+   A glow's falloff is never mixed with the key: a keyer without un-mixing (most phone editors, and any that works on
+   video's halved colour detail) would leave the key's colour in it as a haze. So the light fades into black, as the
+   neon always does, and the key starts where the light ends. Over a bright video the glow keeps that thin black ground. */
+/* onBlack: the piece as drawn on black; px: the see-through picture, whose coverage says where the ground is bare (written over) */
+function overKey(onBlack, px, keyId) {
+  const k = DB.keys.find(x => x.id === keyId) || DB.keys[0];
+  const key = [1, 3, 5].map(i => parseInt(k.c.slice(i, i + 2), 16));
+  for (let i = 0; i < px.length; i += 4) {
+    const bare = px[i + 3] / 255 < DB.keyEdge;
+    for (let c = 0; c < 3; c++) px[i + c] = bare ? key[c] : onBlack[i + c];
+    px[i + 3] = 255;
+  }
+}
+
+/* a colour's hue in degrees, or null when it is too grey to have one */
+function hueOf(hex) {
+  const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (mx === 0 || d / mx < 0.2) return null;
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60;
+  return h < 0 ? h + 360 : h;
+}
 
 /* readbacks for the checks (tools/check.py): what the screen holds at full view brightness */
 app.snapshot = function () {

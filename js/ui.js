@@ -1,6 +1,7 @@
 /* The chamber: every control is a lamp lit by the one light, the Core (DESIGN.md). */
 
 import { DB, FEEL } from './db.js';
+import { Steady, isPalm } from './pen.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = DB.story.w;
@@ -46,6 +47,7 @@ export class UI {
     this.mode = 'rest';          /* rest | strings | colours | ramp | layers | save | guide | picture */
     this.rampBase = null;
     this.showReadout = opts.getSetting('readout', false);
+    this.pen = !!opts.getSetting('pen', false);   /* pen mode (α0.2): remembered on this phone; never guessed */
     this.svg = document.getElementById('chrome');
     this.panel = document.getElementById('panel');
     this.canvas = document.getElementById('art');
@@ -98,42 +100,44 @@ export class UI {
     this.render();
   }
 
-  /* ---------- the canvas: the finger ---------- */
+  /* ---------- the canvas: the finger, or the pen ---------- */
+  /* Finger mode is untouched since α0.1.2. Pen mode (α0.2) adds three things on top: a resting hand never draws,
+     a line begun by a contact that turns out to be a hand is taken back, and steady (if raised) calms the touch grid's waves. */
   bindCanvas() {
     const c = this.canvas, app = this.app;
     const map = e => {
-      const r = c.getBoundingClientRect();
-      return [(e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (W / r.width)];
+      const r = c.getBoundingClientRect(), k = W / r.width;
+      const off = this.pen ? DB.pen.offset : [0, 0];
+      return [(e.clientX + off[0] - r.left) * k, (e.clientY + off[1] - r.top) * k];
     };
     const stop = e => e.preventDefault();
     ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'contextmenu', 'selectstart'].forEach(t => c.addEventListener(t, stop, { passive: false }));
     document.addEventListener('gesturestart', stop, { passive: false });
+    this.map = map;
     c.addEventListener('pointerdown', e => {
       e.preventDefault();
+      if (this.pen && isPalm(e)) return;          /* a resting hand: nothing happens, the lamps stay on */
       if (this.mode === 'scoop') { this.scoopDown(e, map); return; }
       if (this.mode !== 'rest') { this.setMode('rest'); return; }
-      if (this.pid !== undefined) return;
-      this.pid = e.pointerId;
-      try { c.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
-      const [x, y] = map(e);
-      app.startStroke(x, y, e.timeStamp);
-      app.lastEventTime = e.timeStamp;
-      document.body.classList.add('drawing');
-      app.request();
+      this.beginLine(e);
     });
     c.addEventListener('pointermove', e => {
       if (this.scooping === e.pointerId) { e.preventDefault(); this.scoopMove(e, map); return; }
       if (e.pointerId !== this.pid) return;
       e.preventDefault();
+      if (this.pen && isPalm(e)) { this.takeBack(); return; }   /* the contact grew into a hand: the line it began goes */
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-      for (const ev of (evs.length ? evs : [e])) { const [x, y] = map(ev); app.addPoint(x, y, ev.timeStamp); }
+      for (const ev of (evs.length ? evs : [e])) { const [x, y] = map(ev); this.lay(x, y, ev.timeStamp); }
       if (!app.lastEventTime) app.lastEventTime = (evs[0] || e).timeStamp;
       app.request();
     });
     const end = lifted => e => {
       if (this.scooping === e.pointerId) { this.scoopUp(e, lifted); return; }
       if (e.pointerId !== this.pid) return;
-      if (lifted) { const [x, y] = map(e); app.addPoint(x, y, e.timeStamp); }
+      if (lifted && this.pen && isPalm(e)) { this.takeBack(); return; }   /* it read as a hand only as it lifted */
+      if (lifted) { const [x, y] = map(e); this.lay(x, y, e.timeStamp); }
+      if (this.calm) for (const q of this.calm.flush()) app.addPoint(q[0], q[1], q[2]);
+      this.calm = null;
       this.pid = undefined;
       app.endStroke(lifted);
       document.body.classList.remove('drawing');
@@ -141,6 +145,72 @@ export class UI {
     c.addEventListener('pointerup', end(true));
     c.addEventListener('pointercancel', end(false));
     c.addEventListener('lostpointercapture', e => { if (this.scooping === e.pointerId) this.scoopUp(e, false); else if (e.pointerId === this.pid) end(false)(e); });
+  }
+
+  /* a line begins under the pointer: from the canvas, or handed over from a lamp the pen slid off (pen mode) */
+  beginLine(e) {
+    const c = this.canvas, app = this.app;
+    if (this.pid !== undefined) return;
+    this.pid = e.pointerId;
+    try { c.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
+    const [x, y] = this.map(e);
+    this.calm = this.steadyFor(app.piece.tool);
+    const first = this.calm ? this.calm.push(x, y, e.timeStamp)[0] : [x, y, e.timeStamp];
+    app.startStroke(first[0], first[1], first[2]);
+    app.lastEventTime = e.timeStamp;
+    document.body.classList.add('drawing');
+    app.request();
+  }
+
+  /* steady for this stroke: only in pen mode, only when raised above zero; null means every point goes straight through */
+  steadyFor(tool) {
+    if (!this.pen) return null;
+    const v = (this.app.settings(tool).steady) || 0;
+    if (v <= 0) return null;
+    return new Steady(v, W / this.frame.w);
+  }
+
+  /* one point of the line: straight to the stroke, or through steady first */
+  lay(x, y, t) {
+    const pts = this.calm ? this.calm.push(x, y, t) : [[x, y, t]];
+    for (const q of pts) this.app.addPoint(q[0], q[1], q[2]);
+    if (this.calm) this.waitForPause();
+  }
+
+  /* the pen stops but stays down: what steady was holding back lands at the tip, so he always sees what he drew */
+  waitForPause() {
+    clearTimeout(this.pauseT);
+    this.pauseT = setTimeout(() => this.catchUp(), FEEL.steadyPauseMs);
+  }
+  catchUp() {
+    if (!this.calm || this.pid === undefined) return;
+    for (const q of this.calm.flush()) this.app.addPoint(q[0], q[1], q[2]);
+    this.app.request();
+  }
+
+  /* a line begun by a hand is taken back, as if it never started */
+  takeBack() {
+    const id = this.pid;
+    this.pid = undefined;            /* first, so a lost-capture event for this pointer can never lay the line after all */
+    this.calm = null;
+    try {
+      this.canvas.releasePointerCapture(id);
+    } catch (err) { /* already gone */ }
+    this.app.cancelStroke();
+    document.body.classList.remove('drawing');
+  }
+
+  /* the short word under the switch goes again */
+  clearNote() {
+    this.note = null;
+    this.render();
+  }
+
+  /* pen mode on or off: remembered on this phone; a short word says which, then goes */
+  togglePen() {
+    this.pen = !this.pen;
+    this.opts.setSetting('pen', this.pen);
+    this.showNote(this.pen ? 'pen mode' : 'finger mode', 'switch');
   }
 
   /* ---------- the colour scoop: touch the picture, the drop above your finger shows the colour, lift to take it ---------- */
@@ -196,13 +266,16 @@ export class UI {
     onMove(e);
   }
 
-  /* a press that tells a tap from a hold */
-  press(node, onTap, onHold) {
+  /* a press that tells a tap from a hold. handOff (the shelf's lamps, pen mode): a press that slides more than a tap
+     would is a line, not a tap. It is handed to the canvas from where it began, so writing over the shelf draws
+     instead of silently switching the pen (his test, 19 Dec 2026). */
+  press(node, onTap, onHold, handOff) {
     let timer = 0, held = false, down = false;
     node.style.pointerEvents = 'all';
     node.addEventListener('pointerdown', e => {
       e.stopPropagation(); e.preventDefault();
       if (this.pid !== undefined) return;     /* a second finger or a palm while drawing touches nothing */
+      if (this.pen && isPalm(e)) return;      /* a resting hand never presses a lamp */
       held = false; down = true;
       if (onHold) timer = setTimeout(() => {
         held = true;
@@ -212,6 +285,7 @@ export class UI {
         window.addEventListener('pointerup', eat, true);
         onHold(e);
       }, FEEL.holdMs);
+      if (handOff && this.pen && this.mode === 'rest') this.watchSlide(e, () => { clearTimeout(timer); down = false; });
     });
     node.addEventListener('pointerup', e => {
       e.stopPropagation(); e.preventDefault();
@@ -221,6 +295,36 @@ export class UI {
     });
     node.addEventListener('pointerleave', () => clearTimeout(timer));
     node.addEventListener('pointercancel', () => clearTimeout(timer));
+  }
+
+  /* a press on a lamp that slides past a tap's reach becomes a line from where the press began */
+  watchSlide(down, cancelPress) {
+    const id = down.pointerId, x0 = down.clientX, y0 = down.clientY;
+    const stopWatching = () => {
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', stopWatching, true);
+      window.removeEventListener('pointercancel', stopWatching, true);
+    };
+    const move = ev => {
+      if (ev.pointerId !== id || Math.hypot(ev.clientX - x0, ev.clientY - y0) <= FEEL.tapSlop) return;
+      stopWatching();
+      cancelPress();
+      this.beginLine(down);
+      const [x, y] = this.map(ev);
+      this.lay(x, y, ev.timeStamp);
+      this.app.request();
+    };
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', stopWatching, true);
+    window.addEventListener('pointercancel', stopWatching, true);
+  }
+
+  /* a short word that says what just changed, then goes: under the switch, or above the Core for the pens */
+  showNote(text, at) {
+    this.note = { text, at };
+    clearTimeout(this.noteT);
+    this.noteT = setTimeout(() => this.clearNote(), FEEL.noteMs);
+    this.render();
   }
 
   /* ---------- drawing the chamber ---------- */
@@ -240,8 +344,10 @@ export class UI {
     const shelfOp = m === 'rest' ? 1 : m === 'strings' ? 0.35 : m === 'colours' ? 0.18 : m === 'ramp' ? 0.12 : m === 'scoop' ? 0.1 : 0.25;
     const shelf = el('g', { opacity: shelfOp }, svg);
     for (const t of this.tools) this.tool(t, t.id === p.tool, c, shelf, m === 'rest' || m === 'layers' || m === 'save' || m === 'guide');
+    this.shelfEdge(c, m);
     if (m === 'colours' || m === 'ramp') this.colours();
     this.drawCore(c, m === 'colours' || m === 'ramp');
+    if (this.note && this.note.at === 'shelf' && m === 'rest') this.shelfNote();
     if (m === 'strings') this.strings();
     if (m === 'scoop') this.scoopLayer();
     this.panels();
@@ -271,6 +377,32 @@ export class UI {
     el('rect', { x: 0, y: this.vt - 10, width: this.vw, height: 86, fill: 'url(#ceil)', 'pointer-events': 'none' }, this.svg);
   }
 
+  /* the shelf's edge (α0.2): one seam where the lamps' ground begins, lit by the Core at its middle and cooling
+     toward the sides, so he can always tell where the shelf starts. A tap below it reaches a lamp; in pen mode a line
+     that starts on a lamp and slides is still a line. */
+  shelfEdge(c, m) {
+    const y = this.edgeY(), lampC = c === '#000000' ? DB.lamp.dim : lampOf(c);
+    const id = 'edge' + (this.gid++);
+    const g = el('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: 20, y1: y, x2: this.vw - 20, y2: y }, this.defs);
+    el('stop', { offset: 0, 'stop-color': DB.lamp.off, 'stop-opacity': 0 }, g);
+    el('stop', { offset: 0.5, 'stop-color': mix(lampC, DB.lamp.off, 0.55) }, g);
+    el('stop', { offset: 1, 'stop-color': DB.lamp.off, 'stop-opacity': 0 }, g);
+    const op = m === 'rest' || m === 'strings' ? 0.9 : 0.35;
+    el('path', { d: `M20 ${y} H${this.vw - 20}`, stroke: `url(#${id})`, 'stroke-width': 1, 'stroke-opacity': op, filter: 'url(#gSoft)', 'data-edge': '1' }, this.svg);
+  }
+
+  /* where the shelf begins: just above the highest lamp's touch reach */
+  edgeY() {
+    const top = Math.min(...this.tools.map(t => t.y), this.core.y) - DB.shelf.target / 2;
+    return Math.round(top - 8);
+  }
+
+  /* the pen just picked, named for a moment above the Core */
+  shelfNote() {
+    const t = el('text', { x: this.core.x, y: this.edgeY() - 12, 'font-size': 12, fill: DB.lamp.catch, 'text-anchor': 'middle', 'pointer-events': 'none' }, this.svg);
+    t.textContent = this.note.text;
+  }
+
   /* the near side of a control catches the Core's colour */
   coreLit(x, y, base, lit) {
     const id = 'cl' + (this.gid++);
@@ -291,7 +423,7 @@ export class UI {
     el('circle', { cx: x, cy: y, r, fill: c, stroke: c === '#000000' ? DB.lamp.dim : 'none', filter: 'url(#gTight)' }, g);
     el('circle', { cx: x, cy: y, r: r * 0.45, fill: c === '#000000' ? '#000000' : lampOf(mix(c, '#ffffff', 0.62)) }, g);
     const hit = el('circle', { cx: x, cy: y, r: 24, fill: 'transparent', 'data-hit': 'core' }, g);
-    this.press(hit, () => this.setMode(this.mode === 'colours' || this.mode === 'ramp' ? 'rest' : 'colours'));
+    this.press(hit, () => this.setMode(this.mode === 'colours' || this.mode === 'ramp' ? 'rest' : 'colours'), null, true);
   }
 
   tool(t, active, c, parent, live) {
@@ -321,8 +453,9 @@ export class UI {
     if (live) {
       const hit = el('circle', { cx: x, cy: y, r: DB.shelf.target / 2 / DB.shelf.scale, fill: 'transparent', 'data-hit': 'tool-' + t.id }, g);
       this.press(hit,
-        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.setMode('rest'); },
-        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.setMode('strings'); });
+        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.mode = 'rest'; this.showNote(DB.toolNames[t.id], 'shelf'); },
+        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.setMode('strings'); },
+        true);
     }
   }
 
@@ -342,7 +475,8 @@ export class UI {
     const M = { x: vw / 2, y: ty };
     el('circle', { cx: M.x, cy: M.y, r: 8, fill: 'none', stroke: off, 'stroke-width': 1.4 }, this.svg);
     el('path', { d: `M${M.x} ${M.y - 8} A8 8 0 0 ${this.tone === 'dusk' ? 0 : 1} ${M.x} ${M.y + 8} Z`, fill: this.T().edge, 'fill-opacity': 0.9 }, this.svg);
-    const S = { x: vw - 74, y: ty }, L = { x: vw - 30, y: ty };
+    const S = { x: vw - 74, y: ty }, L = { x: vw - 30, y: ty }, N = { x: vw - 118, y: ty };
+    this.penLamp(N, off);
     this.icon(`M${S.x} ${S.y - 9} V${S.y + 3} M${S.x - 5} ${S.y - 2} L${S.x} ${S.y + 3} L${S.x + 5} ${S.y - 2} M${S.x - 9} ${S.y + 9} H${S.x + 9}`, 0, 0, this.mode === 'save' ? DB.lamp.catch : off);
     [-6, 0, 6].forEach((dy, i) => this.icon(`M${L.x - 10 + i * 2} ${L.y + dy} H${L.x + 10 - i * 2}`, 0, 0, i === 1 ? mix(p.color === '#000000' ? DB.lamp.dim : p.color, '#000000', 0.15) : (this.mode === 'layers' ? DB.lamp.catch : off)));
     const cnt = el('text', { x: L.x + 1, y: L.y + 24, 'font-size': 11, fill: off, 'text-anchor': 'middle', 'font-variant-numeric': 'tabular-nums' }, this.svg);
@@ -352,7 +486,8 @@ export class UI {
       [r, 'redo', () => { this.app.redo(); this.render(); }],
       [b, 'guide', () => this.setMode(this.mode === 'guide' ? 'rest' : 'guide')],
       [M, 'tone', () => { this.tone = this.tone === 'deep' ? 'dusk' : 'deep'; this.opts.setSetting('tone', this.tone); this.applyTone(); this.render(); }],
-      [S, 'save', () => this.setMode(this.mode === 'save' ? 'rest' : 'save')],
+      [N, 'pen', () => this.togglePen()],
+      [S, 'save', () => this.openSave()],
       [L, 'layers', () => this.setMode(this.mode === 'layers' ? 'rest' : 'layers')]
     ];
     for (const [pt, name, fn] of hits) {
@@ -376,11 +511,27 @@ export class UI {
     seam.addEventListener('pointerdown', e => this.drag(e, set, () => { this.opts.setSetting('bright', this.app.r.bright); this.render(); }));
   }
 
+  /* the finger / pen switch (α0.2): a fingertip in finger mode, a nib in pen mode, lit by the Core like every lamp;
+     sits top right with the other things set once and left (the top row keeps what is rare) */
+  penLamp(N, off) {
+    const x = N.x, y = N.y;
+    const lit = this.pen ? this.coreLit(x, y, DB.lamp.dim, DB.lamp.catch) : off;
+    if (this.pen) {
+      this.icon(`M${x - 3} ${y - 10} L${x + 3} ${y - 10} L${x + 3} ${y + 2} L${x} ${y + 10} L${x - 3} ${y + 2} Z M${x} ${y + 2} V${y + 6}`, 0, 0, lit);
+    } else {
+      this.icon(`M${x - 5} ${y + 10} V${y - 4} A5 5 0 0 1 ${x + 5} ${y - 4} V${y + 10} M${x - 2.5} ${y - 4} A2.5 2.5 0 0 1 ${x + 2.5} ${y - 4}`, 0, 0, lit);
+    }
+    if (this.note && this.note.at === 'switch') {
+      const t = el('text', { x, y: y + 26, 'font-size': 11, fill: DB.lamp.catch, 'text-anchor': 'middle' }, this.svg);
+      t.textContent = this.note.text;
+    }
+  }
+
   /* ---------- pen strings ---------- */
   strings() {
     const app = this.app, tool = app.piece.tool, s = app.settings(tool), c = app.piece.color;
     const lampC = (tool === 'shadow' || tool === 'eraser' || c === '#000000') ? DB.lamp.catch : lampOf(c);
-    const names = DB.strings[tool];
+    const names = this.pen ? DB.strings[tool].concat(['steady']) : DB.strings[tool];
     const t = this.tools.find(x => x.id === tool);
     const left = DB.lux.includes(tool);
     const gap = 62, n = names.length, panelW = gap * (n - 1) + 64;
@@ -576,7 +727,8 @@ export class UI {
       }
     };
     group('what', hasSketch ? ['whole piece', 'this layer', 'sketch layer'] : ['whole piece', 'this layer'], 'saveWhat');
-    group('background', ['as drawn', 'see-through', 'on black'], 'saveBg');
+    group('background', ['as drawn', 'see-through', 'on black', 'key colour'], 'saveBg');
+    if (this.saveBg === 'key colour') this.keyGroup(P);
     const sz = h('div', 'mem group', P);
     h('div', 'head', sz, 'size');
     const one = h('div', 'opt on', sz); h('i', null, one); h('span', null, one, 'story 9:16');
@@ -585,12 +737,43 @@ export class UI {
     h('span', null, go, 'save to photos');
     go.addEventListener('click', () => this.savePicture());
     /* the picture is made now, so the tap only has to open the share sheet (Safari allows that only straight from a tap) */
-    const key = [this.saveWhat, this.saveBg, this.app.piece.ops.length, this.app.piece.bg, this.app.piece.active, this.app.piece.layers.map(l => l.id + (l.visible ? 'v' : 'h')).join('.')].join('|');
+    const key = [this.saveWhat, this.saveBg, this.keyId(), this.app.piece.ops.length, this.app.piece.bg, this.app.piece.active, this.app.piece.layers.map(l => l.id + (l.visible ? 'v' : 'h')).join('.')].join('|');
     if (this.prepared !== key) { this.prepared = key; this.preparePicture(); }
   }
 
+  /* the key colour in use: his pick if he made one, otherwise the one furthest from the piece's colours */
+  keyId() { return this.saveKey || this.app.proposeKey(); }
+
+  /* key colour (α0.2): green, blue or magenta, each a swatch of its own colour; the suggested one is named */
+  keyGroup(P) {
+    const g = h('div', 'mem group keys', P);
+    h('div', 'head', g, 'key');
+    const pick = this.keyId(), sugg = this.app.proposeKey();
+    h('div', 'hint', g, `${sugg} is furthest from your colours`);
+    for (const k of DB.keys) {
+      const b = h('button', 'opt' + (pick === k.id ? ' on' : ''), g);
+      const dot = h('i', 'key', b);
+      dot.style.setProperty('--key', k.c);
+      h('span', null, b, k.id);
+      b.dataset.hit = 'key-' + k.id;
+      b.addEventListener('click', () => this.pickKey(k.id));
+    }
+  }
+
+  /* the save opens with the key suggested afresh: his pick holds only while that save is open */
+  openSave() {
+    if (this.mode !== 'save') this.saveKey = null;
+    this.setMode(this.mode === 'save' ? 'rest' : 'save');
+  }
+
+  /* his own key colour pick, kept for this save */
+  pickKey(id) {
+    this.saveKey = id;
+    this.render();
+  }
+
   preparePicture() {
-    const c = this.app.picture(this.saveWhat, this.saveBg);
+    const c = this.app.picture(this.saveWhat, this.saveBg, this.keyId());
     if (!c) { this.ready = null; return; }
     const url = c.toDataURL('image/png');
     const name = 'CuL-ExU-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.png';
@@ -647,7 +830,16 @@ export class UI {
       this.readout();
     }
     if (pg.id === 'feedback') {
+      /* the keyboard can be put away from above the box, where the keyboard never covers it (his rule for typing on iOS) */
+      const done = h('button', 'done', body, 'done');
+      done.dataset.hit = 'feedback-done';
       const ta = h('textarea', null, body);
+      done.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        ta.blur();
+      });
+      ta.addEventListener('focus', () => done.classList.add('up'));
+      ta.addEventListener('blur', () => done.classList.remove('up'));
       ta.placeholder = 'the glow is too wide at the shining end';
       ta.value = this.opts.getSetting('feedback', '');
       ta.addEventListener('input', () => this.opts.setSetting('feedback', ta.value));
@@ -705,6 +897,13 @@ function guidePages(app, version) {
       'The eraser takes light and dark away, back to nothing.',
       'In front and behind: dark drawn after light covers it, light drawn after dark shines over it. Across layers the upper layer wins the same way.'
     ] },
+    { id: 'pen', title: 'pen mode', body: [
+      'The switch at the top right, beside save, picks how you draw: a fingertip for finger mode, a nib for pen mode. The phone cannot tell a pen from a finger, so the app never guesses. It keeps the mode you pick.',
+      'In pen mode a resting hand never draws. A contact as big as a palm does nothing and the lamps stay on, so you can tap a tool with the pen while your hand lies on the glass. If a line starts and the contact turns out to be your hand, the line is taken back.',
+      'Pen mode gives every pen one more string: steady. On a slant, a pen tip jumps from one line of the screen\'s touch grid to the next, so a slow diagonal comes in as small waves. Steady calms them. At zero the line is exactly where your pen went. Raise it and slow lines settle, while fast lines and corners pass through untouched.',
+      'The higher steady is, the more the line trails the tip while you draw. When you lift, it lands exactly where the tip was.',
+      'Finger mode is the app as it was: nothing in it changed.'
+    ] },
     { id: 'layers', title: 'layers', body: [
       'Tap the layers lamp, top right. Each part of a piece on its own layer, its glow its own: the arrow can glow without the legs blooming.',
       'Tap a row to draw on it. The eye hides or shows it. Hold a row and "remove" appears; every removal can be undone.',
@@ -715,6 +914,7 @@ function guidePages(app, version) {
     { id: 'save', title: 'save', body: [
       'The piece saves on the phone as you draw and reopens where you left it.',
       'Save to photos makes the story picture, 1206 by 2144: the whole piece, the layer you are on, or the sketch layer. As drawn keeps the background; see-through keeps the light as coverage; on black is the honest one for light, for apps that stack it as light.',
+      'Key colour lays the piece on one flat colour, green, blue or magenta, for a video editor that cuts a colour out (a chroma key). The app suggests the one furthest from your colours; you can pick another.',
       'If the share sheet does not offer to save it, the picture opens on its own: press and hold it to save.'
     ] },
     { id: 'view', title: 'the view', body: [

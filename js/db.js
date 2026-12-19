@@ -1,7 +1,7 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.1.2';
+export const VERSION = 'α0.2';
 
 export const DB = {
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
@@ -41,17 +41,45 @@ export const DB = {
   ],
   igNine: ['#ffffff', '#000000', '#4397ef', '#70c050', '#f6ca5b', '#ef8c34', '#eb4856', '#d12d69', '#a320ba'],
   /* white is never laid by a pen: the brightest a pen can reach is this (a placed Blind comes in a later version) */
-  nearWhite: 0.97
+  nearWhite: 0.97,
+  /* the pens by name, as the shelf says them for a moment when one is picked (α0.2) */
+  toolNames: { pencil: 'pencil', glow: 'glow pen', mesh: 'mesh marker', shadow: 'shadow tool', eraser: 'eraser' },
+  /* pen mode (α0.2), from the pen proof on his iPhone 16 Pro, 19 Dec 2026 (proof/, results in tools/pen_proof_2026-12-19.json) */
+  pen: {
+    /* the phone reports contact sizes in steps of about 12 points: his pen tip read 24.3 or 36.4, his fingertip 36.4,
+       so size cannot tell a pen from a finger; a contact past this radius (points) is a hand resting and never draws */
+    palmR: 54,
+    /* where the line lands against the tip: 0.3 mm off on his phone, less than the line's own width, so no correction */
+    offset: [0, 0],
+    /* steady: the touch grid's waves are 37 points long on a slow diagonal (6 mm); at steady 1 the line is averaged over
+       reach (one wave). It must see `ahead` half-reaches of line past a point before laying it, so at steady 1 the line trails
+       the tip by at most ~3.6 mm while moving, and catches up fully the moment the pen pauses (FEEL.steadyPauseMs).
+       Slow and fast in points a second: below slow it works fully, above fast not at all (his slow lines ran 96 to 138, his
+       fast ones 364 to 387, and both waved). Turning in degrees, read over three chords: a turn sharper than turnTo is never
+       touched. Chosen by measurement on his five lines and on zigzags, 19 Dec 2026 (rebuilt after his test: the first reach
+       trailed up to 9.5 mm and froze when he paused, "the delay is huge right now"). */
+    steady: { reach: 37, ahead: 1, slow: 400, fast: 1200, turnFrom: 40, turnTo: 70, samples: 17, chords: [1, 0.75, 0.5] }
+  },
+  /* key colour for the save: one flat colour a video editor can cut out; the save proposes the one furthest from the piece's colours */
+  keys: [
+    { id: 'green', c: '#00ff00' },
+    { id: 'blue', c: '#0000ff' },
+    { id: 'magenta', c: '#ff00ff' }
+  ],
+  /* on a key, ground the light covers less than this (2%, about 5 of 255) is bare and becomes the key;
+     everything else is the piece on black */
+  keyEdge: 0.02
 };
 
 /* Tuning: Claude's starting values, to be set by feel on Nate's phone. Each is a number between 0 and 1 unless named. */
 export const FEEL = {
   defaults: {
-    pencil: { size: 0.467, softness: 0.0, opacity: 1.0, taper: 0.0 },
-    glow:   { size: 0.529, softness: 0.45, opacity: 0.85, taper: 0.0 },
-    mesh:   { size: 0.749, softness: 0.0, opacity: 0.6, taper: 0.0, catch: 0.0 },   /* catch starts at zero: he raises it when the piece wants it */
-    shadow: { size: 0.718, softness: 0.35, opacity: 1.0, taper: 0.0 },
-    eraser: { size: 0.686, softness: 0.2, opacity: 1.0, taper: 0.0 }
+    pencil: { size: 0.467, softness: 0.0, opacity: 1.0, taper: 0.0, steady: 0.0 },
+    glow:   { size: 0.529, softness: 0.45, opacity: 0.85, taper: 0.0, steady: 0.0 },
+    /* catch starts at zero: he raises it when the piece wants it */
+    mesh:   { size: 0.749, softness: 0.0, opacity: 0.6, taper: 0.0, catch: 0.0, steady: 0.0 },
+    shadow: { size: 0.718, softness: 0.35, opacity: 1.0, taper: 0.0, steady: 0.0 },
+    eraser: { size: 0.686, softness: 0.2, opacity: 1.0, taper: 0.0, steady: 0.0 }
   },
   glowCore: 1.6,      /* how bright the white tube inside the neon is (past the knee, so it reads white) */
   glowHalo: 1.0,      /* how strong the colour glow just outside the tube is */
@@ -59,5 +87,8 @@ export const FEEL = {
   shoulderKnee: 0.78, /* where bright light starts bending softly toward near-white */
   taperLen: 140,      /* story pixels the tail can thin over at full taper */
   taperSpeed: 0.35,   /* story pixels per millisecond: a lift faster than this counts as a flick */
-  holdMs: 380         /* how long a press is a hold */
+  holdMs: 380,        /* how long a press is a hold */
+  noteMs: 1200,       /* how long "pen mode" / "finger mode" stays under the switch (α0.2) */
+  steadyPauseMs: 100, /* the pen still this long: the line steady was holding back lands at the tip (α0.2) */
+  tapSlop: 10         /* screen points a press may slide and still be a tap; past it, on a shelf lamp in pen mode, it is a line */
 };

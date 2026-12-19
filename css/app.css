@@ -73,6 +73,11 @@ button { font: inherit; background: none; border: 0; color: inherit; padding: 0;
 .opt.on { color: var(--pen-text, #e07aa0); }
 .opt.on i { background: var(--pen, #d12d69); box-shadow: 0 0 6px var(--pen, #d12d69); width: 8px; height: 8px; }
 
+/* key colour swatches (α0.2): the dot wears the key it stands for, dimmed so the chrome never out-shines the canvas */
+.opt i.key { width: 10px; height: 10px; background: var(--key); opacity: .55; box-shadow: 0 0 0 1.2px var(--head); }
+.opt.on i.key { width: 12px; height: 12px; opacity: .9; box-shadow: 0 0 0 1.5px var(--pen, #d12d69); }
+.hint { font-size: 11px; color: var(--head); padding: 0 12px 4px; }
+
 .go { display: block; width: 100%; padding: 12px 12px 18px; font-size: 15px; color: var(--pen-text, #e07aa0); text-align: center; min-height: 44px; }
 .go span { display: inline-block; padding-bottom: 8px; border-bottom: 3px solid var(--pen, #d12d69); border-radius: 1px; filter: drop-shadow(0 0 3px var(--pen, #d12d69)); }
 
@@ -87,6 +92,9 @@ button { font: inherit; background: none; border: 0; color: inherit; padding: 0;
 .toggle input { accent-color: var(--catch); width: 18px; height: 18px; }
 textarea { width: 100%; box-sizing: border-box; min-height: 140px; background: rgba(0, 0, 0, .35); color: var(--text); border: 0; border-radius: 8px; box-shadow: inset 1px 1px 0 var(--edge); padding: 10px; font: inherit; font-size: 16px; -webkit-user-select: text; user-select: text; }
 textarea::placeholder { color: var(--head); }
+/* done (α0.2): above the feedback box, shown while the keyboard is up */
+.done { display: none; margin-left: auto; min-width: 64px; min-height: 44px; font-size: 14px; color: var(--catch); }
+.done.up { display: block; }
 
 .picture { padding-bottom: 8px; }
 .picture img { display: block; width: 62%; margin: 8px auto; border-radius: 6px; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; pointer-events: auto; }

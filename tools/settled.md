@@ -21,3 +21,9 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 7 Dec 2026 | A colour scoop like IG's: tap the drop, touch the picture, the drop shows the colour, lift takes it. | check: scoop lines |
 | 7 Dec 2026 | Catch is his to choose, never automatic ("because it depends"): it starts at 0 on every mesh; plain and lit can live in one piece, stroke by stroke. | db: mesh catch default 0; check: catch line |
 | 7 Dec 2026 | The home (board 3, yes): the Core lights, the light half is drawn out of it, the mesh weaves in, then the name and "draw"; idle is a quiet loop, the homes only. | check: the home lines (up on open, lamp before light before mesh, no white, draw takes it away) |
+| 18 Dec 2026 | Pen mode beside finger mode; finger drawing untouched; both ship. | tools/finger_identity.py: pictures and points identical to α0.1.2 |
+| 19 Dec 2026 | No speed string: pen mode draws the width he sets. Steady only because the proof showed the wobble; it starts at zero. | db: steady 0 on every pen; no speed string exists |
+| 19 Dec 2026 | No font change; where controls sit is Claude's call. | css: system font unchanged |
+| 19 Dec 2026 | Steady: "I can't have delays and it popping up later cause I gotta know what I drew" / "I don't mind a slight delay". At most a few mm behind the tip, and the line lands at the tip when the pen pauses. | check: trails under 4 mm; lands on pause |
+| 19 Dec 2026 | He needs to see where the shelf ends; writing over it must not silently switch the pen. | check: the shelf's edge; slides off a lamp draw in pen mode; picked pens are named |
+| 19 Dec 2026 | Black behind the drawing, for drawing light ("hence the light drawing"). | db: default background black; key colour is the piece on black |

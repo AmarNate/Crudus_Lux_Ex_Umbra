@@ -29,6 +29,10 @@ The shelf spells the name: **Lux** on the left (the light pens), **the Core** in
    The tone covers every menu: layers, save, the pen strings, the colour ramp and the pool around the Core.
 10. **Words are few and coloured.** System sans, sentence case, 11 px at the smallest, numbers in tabular figures. A selected word is lit in the pen's colour; an idle one wears the tone's word colour. Never white, never grey.
 
+11. **The shelf's edge** (α0.2): one seam just above the lamps' touch reach, lit in the pen's colour at its middle and cooling to nothing at the sides. It is where drawing stops being safe from the lamps; it never brightens the canvas and goes out with the lamps while a finger is down.
+12. **A pen is named when it is picked** (α0.2): its name above the Core for a moment, in the catch colour. Shadow and eraser both look like black on black; the name is how he knows which he holds.
+13. **The finger / pen switch** sits in the top row beside save (set once and left): a fingertip in finger mode, a nib in pen mode, lit by the Core when it is pen mode.
+
 ## The states
 
 - **Resting:** the shelf, the Core, the top row, the brightness seam.

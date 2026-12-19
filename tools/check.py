@@ -55,6 +55,221 @@ def ready(pg):
 
 def lum(p): return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]
 
+# ---------- touches with a size, as the phone sends them (Chrome turns them into pointer events with a width) ----------
+def touch(pg, cdp, kind, pts):
+    cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'radiusX': r, 'radiusY': r, 'id': i} for (x, y, r, i) in pts]})
+
+def pen_stroke(pg, cdp, a, pts, r=12, pid=1, hold=None):
+    """a line drawn by a contact of radius r (points); hold = another contact kept down the whole time"""
+    extra = [hold] if hold else []
+    x, y = a.scr(*pts[0]); touch(pg, cdp, 'touchStart', extra + [(x, y, r, pid)])
+    for (sx, sy) in pts[1:]:
+        x, y = a.scr(sx, sy); touch(pg, cdp, 'touchMove', extra + [(x, y, r, pid)])
+    touch(pg, cdp, 'touchEnd', [(x, y, r, pid)]); pg.wait_for_timeout(40)
+    if hold: touch(pg, cdp, 'touchEnd', [hold]); pg.wait_for_timeout(40)
+
+def pen_lines(pg, P, ready):
+    a = P(pg); cdp = pg.context.new_cdp_session(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
+    line('finger mode is where the app starts', pg.evaluate('__app.ui.pen') is False)
+    a.tap('pen')
+    note = pg.locator('#chrome text', has_text='pen mode').count()
+    line('the switch: tap it and pen mode is on, with a short "pen mode" under it', pg.evaluate('__app.ui.pen') is True and note == 1)
+    pg.wait_for_timeout(1350)
+    line('the word goes again on its own', pg.locator('#chrome text', has_text='pen mode').count() == 0)
+    pg.reload(); ready(pg); a = P(pg)
+    line('pen mode is remembered on the phone', pg.evaluate('__app.ui.pen') is True)
+    # steady 0 in pen mode: the line is exactly where the pen went (same points as finger mode)
+    path = [(200 + 40 * i, 500 + (70 if i % 2 else 0) + 3 * i) for i in range(18)]
+    a.ev("__app.piece.tool = 'pencil'")
+    pen_stroke(pg, cdp, a, path, r=12)
+    pen_pts = a.ev('__app.piece.ops[__app.piece.ops.length - 1].pts')
+    a.tap('pen'); pg.wait_for_timeout(30)
+    pen_stroke(pg, cdp, a, path, r=12)
+    fin_pts = a.ev('__app.piece.ops[__app.piece.ops.length - 1].pts')
+    line('pen mode at steady 0 lays exactly the points finger mode lays', pen_pts == fin_pts and len(pen_pts) >= 36, f'{len(pen_pts) // 2} points each')
+    a.tap('pen'); pg.wait_for_timeout(1350)
+    n0 = a.ev('__app.piece.ops.length')
+    # a resting hand never draws, and the lamps stay on
+    x, y = a.scr(600, 1500); touch(pg, cdp, 'touchStart', [(x, y, 70, 5)]); pg.wait_for_timeout(40)
+    drawing = a.ev("document.body.classList.contains('drawing')")
+    op = a.ev("getComputedStyle(document.getElementById('chrome')).opacity")
+    # (Chrome's touch end lists the contacts that lift: the pen lifts, the hand stays down)
+    tx, ty = a.hit('tool-glow'); touch(pg, cdp, 'touchStart', [(x, y, 70, 5), (tx, ty, 10, 6)]); pg.wait_for_timeout(40)
+    touch(pg, cdp, 'touchEnd', [(tx, ty, 10, 6)]); pg.wait_for_timeout(40)
+    took = a.ev('__app.piece.tool')
+    touch(pg, cdp, 'touchEnd', [(x, y, 70, 5)]); pg.wait_for_timeout(60)
+    line('pen mode: a palm-size contact never draws and the lamps stay on', a.ev('__app.piece.ops.length') == n0 and not drawing and float(op) > 0.99, f'ops {a.ev("__app.piece.ops.length") - n0}, lamps {op}')
+    line('pen mode: with the hand resting, the pen can still tap a tool', took == 'glow', took)
+    # the palm lands first, then the tip: the tip draws
+    hx, hy = a.scr(900, 1700)
+    pen_stroke(pg, cdp, a, [(300, 1300), (400, 1350), (500, 1300), (600, 1360)], r=12, pid=2, hold=(hx, hy, 70, 7))
+    line('pen mode: palm first, then the tip: the tip draws', a.ev('__app.piece.ops.length') == n0 + 1)
+    # a line begun by a contact that turns into a hand is taken back
+    n1 = a.ev('__app.piece.ops.length')
+    x, y = a.scr(300, 1600); touch(pg, cdp, 'touchStart', [(x, y, 12, 3)])
+    x, y = a.scr(360, 1620); touch(pg, cdp, 'touchMove', [(x, y, 12, 3)])
+    x, y = a.scr(380, 1630); touch(pg, cdp, 'touchMove', [(x, y, 70, 3)])
+    touch(pg, cdp, 'touchEnd', []); pg.wait_for_timeout(60)
+    line('pen mode: a line begun by a hand is taken back', a.ev('__app.piece.ops.length') == n1 and a.ev('__app.live') is None and not a.ev("document.body.classList.contains('drawing')"))
+    # (cold review, α0.2) taken back on a hidden layer: the layer stays hidden
+    a.ev("__app.toggleVisible(__app.piece.active)")
+    x, y = a.scr(300, 1600); touch(pg, cdp, 'touchStart', [(x, y, 12, 3)])
+    x, y = a.scr(360, 1620); touch(pg, cdp, 'touchMove', [(x, y, 12, 3)])
+    x, y = a.scr(380, 1630); touch(pg, cdp, 'touchMove', [(x, y, 70, 3)])
+    touch(pg, cdp, 'touchEnd', [(x, y, 70, 3)]); pg.wait_for_timeout(60)
+    line('pen mode: a line taken back on a hidden layer leaves the layer hidden', a.ev('__app.activeLayer().visible') is False and a.ev('__app.piece.ops.length') == n1)
+    a.ev("__app.toggleVisible(__app.piece.active)")
+    # (cold review, α0.2) a contact that reads as a hand only as it lifts is taken back too
+    pg.evaluate("""(() => { const c = document.getElementById('art'), r = c.getBoundingClientRect();
+      const at = (t, w, dx) => c.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 41, pointerType: 'touch', width: w, height: w, clientX: r.left + 100 + dx, clientY: r.top + 500 }));
+      at('pointerdown', 24, 0); at('pointermove', 24, 20); at('pointerup', 140, 30); })()""")
+    pg.wait_for_timeout(60)
+    line('pen mode: a contact that reads as a hand only as it lifts lays nothing', a.ev('__app.piece.ops.length') == n1 and a.ev('__app.live') is None)
+    # steady joins the strings in pen mode only
+    a.hold('tool-glow')
+    np_ = pg.locator('[data-hit^="string-"]').count(); hs = pg.locator('[data-hit="string-steady"]').count()
+    a.ev("__app.ui.setMode('rest')")
+    line('pen mode: every pen carries steady as one more string, starting at 0', np_ == 5 and hs == 1 and all(a.ev(f"__app.piece.tools.{t}.steady") == 0 for t in ('pencil', 'glow', 'mesh', 'shadow', 'eraser')))
+    # steady through the canvas: his own slow diagonal, replayed; at 1 it lands calmer, ends exactly at the tip
+    raw = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pen_proof_2026-12-19.json')))['lines'][2]['raw'][2:]
+    k = a.ev('1206 / __app.ui.frame.w')
+    pts = [(150 + p[0] / 10 * k, 300 + p[1] / 10 * k * 0.9) for p in raw[::3]]
+    a.ev("__app.piece.tool = 'pencil'; __app.piece.tools.pencil.steady = 0")
+    pen_stroke(pg, cdp, a, pts, r=12); p0 = a.ev('__app.piece.ops[__app.piece.ops.length - 1].pts')
+    a.ev("__app.piece.tools.pencil.steady = 1")
+    # the test browser sends touches slower than the phone (gaps past the pause time), so the catch-up is held off for this one line
+    gap = pg.evaluate("(async () => { const f = (await import('./js/db.js')).FEEL; const g = f.steadyPauseMs; f.steadyPauseMs = 60000; return g; })()")
+    pen_stroke(pg, cdp, a, pts, r=12); p1 = a.ev('__app.piece.ops[__app.piece.ops.length - 1].pts')
+    pg.evaluate(f"(async () => {{ (await import('./js/db.js')).FEEL.steadyPauseMs = {gap}; }})()")
+    w0, w1 = waves(p0), waves(p1)
+    line('steady 1: his recorded slow diagonal lands with less than half its waves', w1 < w0 * 0.5, f'waves {w0:.1f} → {w1:.1f} story px (rms)')
+    end_ok = abs(p1[-2] - p0[-2]) < 0.15 and abs(p1[-1] - p0[-1]) < 0.15 and abs(p1[0] - p0[0]) < 0.15 and abs(p1[1] - p0[1]) < 0.15
+    line('steady: the line starts and ends exactly at the tip', end_ok, f'end {p1[-2:]} vs {p0[-2:]}')
+    # (his test, 19 Dec) the line trails the tip by a few mm at most, and lands at the tip the moment the pen pauses
+    a.ev("__app.piece.tools.pencil.steady = 1")
+    pg.evaluate("(async () => { (await import('./js/db.js')).FEEL.steadyPauseMs = 60000; })()")
+    seg = pts[:60]
+    x, y = a.scr(*seg[0]); touch(pg, cdp, 'touchStart', [(x, y, 12, 1)])
+    for (sx, sy) in seg[1:]:
+        x, y = a.scr(sx, sy); touch(pg, cdp, 'touchMove', [(x, y, 12, 1)])
+    held = a.ev('__app.live.pts.slice(-2)')
+    trail = math.hypot(held[0] - seg[-1][0], held[1] - seg[-1][1]) / k
+    pg.evaluate("(async () => { (await import('./js/db.js')).FEEL.steadyPauseMs = 100; __app.ui.waitForPause(); })()")
+    pg.wait_for_timeout(250)
+    caught = a.ev('__app.live.pts.slice(-2)')
+    touch(pg, cdp, 'touchEnd', [(x, y, 12, 1)]); pg.wait_for_timeout(60)
+    line('steady 1: while drawing, the line trails the tip by under 4 mm', trail * 3 / 460 * 25.4 < 4, f'{trail * 3 / 460 * 25.4:.1f} mm')
+    line('steady: the pen pauses, still down, and the line lands at the tip', abs(caught[0] - seg[-1][0]) < 0.6 and abs(caught[1] - seg[-1][1]) < 0.6, f'{caught} vs tip {[round(seg[-1][0], 1), round(seg[-1][1], 1)]}')
+    a.ev("__app.piece.tools.pencil.steady = 0")
+    # the gate: corners hold at every steady value (steady itself, run on zigzags with known corners and times)
+    g = pg.evaluate("""(async () => {
+      const { Steady } = await import('./js/pen.js');
+      const SC = 3, out = { sharp: 0, fast60: 0 };
+      const zig = (speed, ripple, turn) => { const pts = [[0, 0, 0]]; let t = 0, x = 0, y = 0; const corners = []; const a = turn * Math.PI / 180;
+        for (let k = 0; k < 8; k++) { const d = [Math.cos(a / 2), (k % 2 ? -1 : 1) * Math.sin(a / 2)]; const steps = Math.max(2, Math.round(60 / (speed / 205)));
+          for (let i = 1; i <= steps; i++) { const f = i / steps, w = ripple * Math.sin((f * 60 + k * 13) / 37 * 2 * Math.PI);
+            t += 1000 / 205; pts.push([(x + d[0] * 60 * f - d[1] * w) * SC, (y + d[1] * 60 * f + d[0] * w) * SC, t]); }
+          x += d[0] * 60; y += d[1] * 60; corners.push([x * SC, y * SC]); }
+        return { pts, corners: corners.slice(0, -1) }; };
+      for (const sp of [120, 400, 900, 1500]) for (const rp of [0, 5]) for (const turn of [150, 120, 90, 60]) {
+        const z = zig(sp, rp, turn);
+        const near = (P, c) => Math.min(...P.map(p => Math.hypot(p[0] - c[0], p[1] - c[1])));
+        const base = z.corners.map(c => near(z.pts, c));
+        for (const v of [0.25, 0.5, 0.75, 1]) { const f = new Steady(v, SC), o = [];
+          for (const p of z.pts) for (const q of f.push(...p)) o.push(q); for (const q of f.flush()) o.push(q);
+          z.corners.forEach((c, j) => { const cut = (near(o, c) - base[j]) / SC;
+            if (turn >= 90) out.sharp = Math.max(out.sharp, cut); if (sp >= 900) out.fast60 = Math.max(out.fast60, cut); }); } }
+      return out; })()""")
+    line('steady, at every value: corners of 90° and sharper stay within half a point', g['sharp'] <= 0.5, f"worst cut {g['sharp']:.2f} pt")
+    line('steady, at every value: a fast zigzag keeps every corner (turns of 60°, within one point)', g['fast60'] <= 1.0, f"worst cut {g['fast60']:.2f} pt")
+    # (his test, 19 Dec) the bottom: where the shelf begins is drawn, a picked pen is named, and in pen mode writing over a lamp draws
+    edge = pg.evaluate("""(() => { const e = document.querySelector('#chrome [data-edge]'); if (!e) return null; const b = e.getBoundingClientRect();
+      const tops = Array.from(document.querySelectorAll('#chrome [data-hit^="tool-"], #chrome [data-hit="core"]')).map(h => h.getBoundingClientRect().top);
+      return [b.top + b.height / 2, Math.min(...tops)]; })()""")
+    line("the shelf's edge is drawn above every lamp's touch reach", bool(edge) and edge[0] < edge[1], f'edge at {edge[0]:.0f}, highest lamp reach {edge[1]:.0f}' if edge else 'no edge')
+    a.ev("__app.piece.tool = 'pencil'")
+    tx, ty = a.hit('tool-eraser'); touch(pg, cdp, 'touchStart', [(tx, ty, 12, 8)]); pg.wait_for_timeout(40); touch(pg, cdp, 'touchEnd', [(tx, ty, 12, 8)]); pg.wait_for_timeout(80)
+    named = pg.locator('#chrome text', has_text='eraser').count()
+    line('a tap on a lamp picks that pen and names it above the Core', a.ev('__app.piece.tool') == 'eraser' and named == 1)
+    pg.wait_for_timeout(1350)
+    line('the name goes again on its own', pg.locator('#chrome text', has_text='eraser').count() == 0)
+    a.ev("__app.piece.tool = 'pencil'; __app.ui.render()")
+    n2 = a.ev('__app.piece.ops.length')
+    tx, ty = a.hit('tool-shadow'); touch(pg, cdp, 'touchStart', [(tx, ty, 12, 9)])
+    for i in range(1, 9): touch(pg, cdp, 'touchMove', [(tx - 6 * i, ty - 3 * i, 12, 9)]); pg.wait_for_timeout(10)
+    touch(pg, cdp, 'touchEnd', [(tx - 48, ty - 24, 12, 9)]); pg.wait_for_timeout(80)
+    line('pen mode: a line that starts on a lamp and slides is a line, the pen stays the same', a.ev('__app.piece.ops.length') == n2 + 1 and a.ev('__app.piece.tool') == 'pencil', f"tool {a.ev('__app.piece.tool')}, lines +{a.ev('__app.piece.ops.length') - n2}")
+    a.tap('pen'); pg.wait_for_timeout(1350)
+    line('the switch: tap it again and finger mode is back', pg.evaluate('__app.ui.pen') is False)
+    a.hold('tool-glow'); nf = pg.locator('[data-hit^="string-"]').count(); a.ev("__app.ui.setMode('rest')")
+    line('finger mode: the glow pen carries its four strings, no steady', nf == 4)
+    hands('pen mode on his phone: the palm, the waves at each steady value, the lag with the pen', 'only his pen in his hand can tell')
+
+def waves(p):
+    """how far a line wanders off its own slow path, in story px (rms): the slow path is a 120 px running mean"""
+    import numpy as np
+    xy = np.array(p, float).reshape(-1, 2)
+    s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(xy, axis=0).T))])
+    g = np.arange(0, s[-1], 1.0); x = np.interp(g, s, xy[:, 0]); y = np.interp(g, s, xy[:, 1])
+    k = 120; ker = np.ones(k) / k
+    mx = np.convolve(x, ker, 'same'); my = np.convolve(y, ker, 'same')
+    dx = np.gradient(mx); dy = np.gradient(my); L = np.hypot(dx, dy) + 1e-9
+    off = ((x - mx) * (-dy) + (y - my) * dx) / L
+    return float(np.sqrt(np.mean(off[k:-k] ** 2)))
+
+def key_lines(pg, P, ready):
+    a = P(pg)
+    a.clean(); pg.reload(); ready(pg); a = P(pg)
+    a.ev("__app.piece.tool = 'glow'; __app.piece.color = '#d12d69'")
+    a.stroke([(300, 900), (900, 1100)], steps=20)
+    a.tap('save')
+    opts = [pg.locator(f'[data-hit="save-{o}"]').count() for o in ('as-drawn', 'see-through', 'on-black', 'key-colour')]
+    line('save: background offers as drawn, see-through, on black and key colour', all(o == 1 for o in opts))
+    pg.locator('[data-hit="save-key-colour"]').click(); pg.wait_for_timeout(120)
+    ks = [pg.locator(f'[data-hit="key-{k}"]').count() for k in ('green', 'blue', 'magenta')]
+    sugg = pg.locator('.hint').inner_text() if pg.locator('.hint').count() else ''
+    line('key colour: green, blue and magenta, the one furthest from the piece suggested', all(k == 1 for k in ks) and sugg.startswith('green'), sugg)
+    pg.locator('[data-hit="key-blue"]').click(); pg.wait_for_timeout(120)
+    line('key colour: he can pick another', a.ev('__app.ui.keyId()') == 'blue')
+    pg.locator('[data-hit="key-green"]').click(); pg.wait_for_timeout(120)
+    a.ev("__app.ui.setMode('rest')")
+    # (cold review, α0.2) his pick holds only for that save: the next save suggests afresh
+    pg.locator('[data-hit="save"]').click(); pg.wait_for_timeout(80)
+    pg.locator('[data-hit="key-blue"]').count() or pg.locator('[data-hit="save-key-colour"]').click()
+    pg.locator('[data-hit="key-blue"]').click(); pg.wait_for_timeout(80)
+    pg.locator('[data-hit="save"]').click(); pg.wait_for_timeout(80)
+    pg.locator('[data-hit="save"]').click(); pg.wait_for_timeout(80)
+    fresh = a.ev('__app.ui.keyId()')
+    a.ev("__app.ui.setMode('rest')")
+    line('key colour: a pick holds for that save only; the next save suggests afresh', fresh == 'green', fresh)
+    import numpy as np
+    def grab(bg, key=None):
+        url = pg.evaluate(f"__app.picture('whole piece', '{bg}', {json.dumps(key)}).toDataURL('image/png')")
+        return np.array(Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGBA')).astype(float)
+    k = grab('key colour', 'green'); st = grab('see-through'); blk = grab('on black')
+    corner_ok = k[5, 5, :3].tolist() == [0, 255, 0] and k[5, 5, 3] == 255
+    line('key colour: the background is the key itself, flat', corner_ok, str(k[5, 5].tolist()))
+    lit = st[:, :, 3] >= 0.02 * 255
+    diff = np.abs(k[:, :, :3] - blk[:, :, :3]).max(axis=2)[lit]
+    line("key colour: wherever the light reaches, the picture is exactly the piece on black (the glow's falloff whole)", float(diff.max()) <= 2, f'{int(lit.sum())} lit pixels, worst {diff.max():.0f} of 255')
+    # the keyer: ffmpeg's chroma key with its spill removal, at full colour detail and at video's halved colour detail (4:2:0)
+    tmp = '/tmp/cul_key'; os.makedirs(tmp, exist_ok=True)
+    Image.fromarray(k.astype('uint8')).save(f'{tmp}/key.png')
+    import subprocess
+    from PIL import ImageFilter
+    a_ = st[:, :, 3:4] / 255
+    ref = np.where(a_ >= 0.02, blk[:, :, :3], 128.0)          # what a perfect cut-out shows: the piece on black, grey where it was bare
+    ring = (a_[:, :, 0] < 0.6) & (np.array(Image.fromarray(((a_[:, :, 0] > 0.005) * 255).astype('uint8')).filter(ImageFilter.MaxFilter(9))) > 0)
+    gx = lambda m: m[:, :, 1] - np.maximum(m[:, :, 0], m[:, :, 2])     # how much greener than its other channels a pixel is
+    for fmt, label in (('yuva444p', 'full colour detail'), ('yuva420p', "video's halved colour detail")):
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{tmp}/key.png', '-f', 'lavfi', '-i', 'color=c=0x808080:s=1206x2144',
+                        '-filter_complex', f'[0]format={fmt},chromakey=0x00FF00:0.12:0.18,despill=type=green:mix=0.5:expand=0,format=rgba[k];[1][k]overlay=format=auto,format=rgb24',
+                        '-frames:v', '1', f'{tmp}/keyed.png'], check=True)
+        keyed = np.array(Image.open(f'{tmp}/keyed.png').convert('RGB')).astype(float)
+        tinted = int((gx(keyed)[ring] - gx(ref)[ring] > 16).sum())
+        line(f'key colour: cut out with a standard key ({label}), no green haze round the glow', tinted == 0, f'{int(ring.sum())} pixels round the glow, {tinted} tinted green')
+
 with sync_playwright() as pw:
     b, ctx, pg, errs = phone(pw)
     a = P(pg)
@@ -412,7 +627,7 @@ with sync_playwright() as pw:
     line('the brightness seam dims the view', a.ev('__app.r.bright') < 0.7, f"{a.ev('__app.r.bright'):.2f}")
     a.ev("__app.r.bright = 1")
     a.tap('guide')
-    line('the book opens the guide', pg.locator('.pages .chip').count() == 8)
+    line('the book opens the guide (9 pages since α0.2: pen mode)', pg.locator('.pages .chip').count() == 9)
     pg.locator('.chip', has_text='the build').click(); pg.wait_for_timeout(80)
     line('the build page shows the readout', 'layers this phone holds' in pg.locator('#buildstats').inner_text())
     pg.locator('.toggle input').check(); pg.wait_for_timeout(50)
@@ -440,6 +655,25 @@ with sync_playwright() as pw:
     line('drawing on a hidden layer shows it again', a.ev('__app.activeLayer().visible'))
     # a white pen leaves no white in the chrome
     a.colour('ig-0'); a.tap('core')
+
+    # ---- pen mode (α0.2): the switch, the palm, steady, the lift; finger mode untouched (its pixel proof is tools/finger_identity.py)
+    pen_lines(pg, P, ready)
+    a = P(pg)
+    a.colour('ig-0'); a.tap('core')
+
+    # ---- key colour in the save (α0.2)
+    key_lines(pg, P, ready)
+    a = P(pg)
+
+    # ---- typing on iOS: the keyboard can always be put away (feedback box, α0.2)
+    a.tap('guide'); pg.locator('.chip', has_text='feedback').click(); pg.wait_for_timeout(80)
+    pg.locator('textarea').focus(); pg.wait_for_timeout(50)
+    up = pg.locator('[data-hit="feedback-done"]').is_visible()
+    tb = pg.locator('textarea').bounding_box(); db_ = pg.locator('[data-hit="feedback-done"]').bounding_box()
+    pg.locator('[data-hit="feedback-done"]').dispatch_event('pointerdown'); pg.wait_for_timeout(50)
+    gone = pg.evaluate("document.activeElement.tagName") != 'TEXTAREA'
+    line('feedback: "done" shows above the box while typing and puts the keyboard away', up and db_['y'] + db_['height'] <= tb['y'] + 1 and gone, f'shown {up}, above {db_["y"] + db_["height"]:.0f} <= {tb["y"]:.0f}, put away {gone}')
+    a.tap('guide')
 
     # ---- the chamber's own rules (DESIGN.md)
     boxes = pg.evaluate("""Array.from(document.querySelectorAll('#chrome [data-hit]')).map(e => { const b = e.getBoundingClientRect(); return [e.dataset.hit, b.x, b.y, b.width, b.height]; })""")

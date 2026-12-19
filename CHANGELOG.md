@@ -1,5 +1,31 @@
 # Changelog
 
+## α0.2 · pen mode · 19–20 Dec 2026
+
+What was asked: the pen arrived. Add pen mode beside finger mode and leave finger drawing untouched, both ship (his ruling, 18 Dec). Plan: "Plan: Crudus Lux and HXA, the REAL LUX round" (Fable, 18 Dec), session 1, segment 1: the pen proof, pen mode, a key-colour export. Rulings of 19 Dec: no speed string (the width is what he sets); steady only if the proof shows the wobble needs it, starting at zero; where the controls sit is Claude's call; no font change.
+
+What the test before touching showed: α0.1.2 untouched, 104 pass, 0 fail, 6 his hands.
+
+What the pen proof showed (his phone, 19 Dec, `proof/`, results in `tools/pen_proof_2026-12-19.json`): the phone reports touch sizes in steps (his pen 24.3 or 36.4, his fingertip 36.4), so size cannot tell pen from finger; the tip lands 0.3 mm off (under the line's own width, no correction); slow diagonals come in as a regular ripple every ~6 mm, 1.7 to 2.3 mm tall (the touch grid), straight lines almost clean; 205 points a second; 13 ms touch to light; his palm never touched.
+
+What was done:
+- **Pen mode**, a switch top right beside save (a fingertip / a nib, lit by the Core), remembered on the phone, "pen mode" / "finger mode" under it for a moment. The phone never says a pen is a pen, so the app never guesses.
+- **The palm:** in pen mode a contact past a palm's size never draws, never closes a menu and never presses a lamp; a line begun by a contact that turns into a hand is taken back (also if it only reads as a hand as it lifts); with the hand resting, the pen can still tap the tools.
+- **Steady**, a 5th string on every pen in pen mode, starting at 0 (the raw line). It averages the line over up to one wave of the touch grid, only on slow movement, and never touches a turn sharper than 70°. After his test ("the delay is huge right now", ~1.5 cm, and it froze when he paused) it was rebuilt: at steady 1 the line trails the tip by at most ~3.6 mm, and lands at the tip 0.1 s after the pen pauses. At steady 1 his own slow diagonal keeps about a third of its waves.
+- **Key colour** in save: the piece lit on black, with only the bare ground turned into green, blue or magenta (the one furthest from the piece's colours is suggested; his pick holds for that save). The glow's falloff is never mixed with the key, so a keyer leaves no haze. Over a bright video the glow keeps a thin black ground, the neon's own fade into black.
+- **The bottom (from his test):** a seam where the shelf begins, lit in the pen's colour at its middle; a tap on a lamp names the pen above the Core for a moment; in pen mode a line that starts on a lamp and slides is a line (before, writing over the shelf silently switched to the shadow tool or eraser, which lay black on black).
+- The guide has a pen mode page and a key colour line; the feedback box gets "done" above it while typing.
+
+Beyond the ask: the pen proof page stays at `proof/` for anyone's pen.
+
+Found by the cold reviewer and fixed (each with its own check line): a taken-back line could be laid by a late lost-capture event; a line taken back on a hidden layer showed the layer; the key pick never reset; a contact that read as a hand only on lift still drew.
+
+Not touched: finger mode (the same recorded strokes through α0.1.2 and α0.2 give the same picture pixel for pixel and the same points: `tools/finger_identity.py`), the five pens, the neon, the web, layers, saving as before, the home.
+
+Named, not done: "tune the tip" (his tip lands true; the offset lives in the db at 0 for whoever needs it); the lower screen and the app's REAL LUX (segment 2, next session); the older code's crowded lines (182 from before the linters, a restructure pass of its own).
+
+Checks: 136 pass, 0 fail, 7 his hands; finger identity pass (and a deliberate fail control that fails); ESLint clean on every line this build wrote.
+
 ## α0.1.2 · the home · 7 Dec 2026
 
 What was asked: the icon round and an idle home for every app, animated, small, with a little button to start. Storyboard approved (board 3); idle: a quiet loop on the homes only. Default taken and named: the app has no "new piece", so the home shows every time the app opens, and "draw" carries on with the piece you left.
