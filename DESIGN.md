@@ -19,7 +19,7 @@ The shelf spells the name: **Lux** on the left (the light pens), **the Core** in
    - pencil: a flat chisel of solid colour, hard edges
    - glow pen: a needle of light with its bloom
    - mesh marker: a knot of crossing strands
-   - shadow tool: a crescent, hard edge on one side fading on the other
+   - shadow tool: a crescent moon of its own shape, thick at its back and thinning to two tips (α0.3: no disc laid over a ring, so it reads on any background)
    - eraser: an empty, broken ring
 7. **The top row** (α0.3) keeps only what is rare: the book (the guide) top left, the menu-tone moon top centre, save top right. View brightness is one seam on the left edge, from 36% to 56% of the view height.
 8. **The Core** is a focused lamp: a pale tinted centre, a tight glow, a wider faint halo and its seam. Its colour is the pen's. When the colours fan out, **the scoop** sits 64 px above the Core inside the inner arc: a drop holding the last colour it scooped. In scoop mode the shelf fades to 10% and the drop hangs 74 px over the finger, its point aimed at the spot it reads, so the finger never covers the colour.

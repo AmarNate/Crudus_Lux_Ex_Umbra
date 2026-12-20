@@ -542,8 +542,10 @@ export class UI {
       for (let i = -2; i <= 2; i++) d.push(`M${x + i * 4 - 2} ${y - 11} Q${x + i * 4 + 3} ${y} ${x + i * 4 - 1} ${y + 11}`);
       el('path', { d: d.join(' '), stroke: paint, 'stroke-width': 1.1, fill: 'none', filter: f }, g);
     } else if (t.id === 'shadow') {
-      el('circle', { cx: x, cy: y, r: 10, fill: 'none', stroke: paint, 'stroke-width': 2, filter: f }, g);
-      el('circle', { cx: x + 4, cy: y - 3, r: 9, fill: '#000' }, g);
+      /* the crescent as its own shape (α0.3): a disc's worth of moon, thick at its back, thinning to two tips. It was a
+         ring with a black disc laid over it, which showed as a black ball over the teal background (his test, 20 Dec). */
+      const moon = `M${x + 8.07} ${y + 5.9} A10 10 0 1 1 ${x - 3.41} ${y - 9.4} A9.6 9.6 0 1 0 ${x + 8.07} ${y + 5.9} Z`;
+      el('path', { d: moon, fill: paint, filter: f }, g);
     } else {
       el('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: paint, 'stroke-width': 1.4, 'stroke-dasharray': '2.5 3', filter: f }, g);
     }
