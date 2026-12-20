@@ -92,7 +92,8 @@ export const DB = {
     codeLen: 6,
     connectMs: 12000,               /* how long one try to link gets */
     retryMs: [400, 1000, 2000, 4000, 8000],   /* the waits before each try to link again after a drop, the last one repeating */
-    chunk: 16000,                   /* characters per message: a big piece goes over in parts */
+    chunk: 15000,                   /* bytes per message at most, under PeerJS's 16300 (it drops bigger ones silently) */
+    slice: 6000,                    /* characters a part starts from; halved until the packed part fits under chunk */
     pingMs: 1000                    /* how often the two clocks are compared */
   },
   /* the PC (α0.4, statute Art. 8): a fixed 1920 x 1080 stage scaled to the window; every piece at its seat.

@@ -48,6 +48,13 @@ const now = () => performance.timeOrigin + performance.now();
 
 /* ---------- 2. the wire ---------- */
 
+const encoder = new TextEncoder();
+
+/* the bytes a text takes on the wire */
+function bytesOf(text) {
+  return encoder.encode(text).length;
+}
+
 /* a data channel that sends any message whole: big ones go over in parts and are put back together on the other side */
 class Wire {
   constructor(conn, onMessage) {
@@ -62,15 +69,24 @@ class Wire {
     return !!(this.conn && this.conn.open);
   }
 
+  /* PeerJS drops, without a word, any JSON message of 16300 bytes or more (its chunkedMTU), so the limit is counted in the
+     bytes the message really takes once packed: escaped quotes and letters like α count more than one (α0.4, found on his
+     phone: a big piece went in parts that came out too big and never arrived) */
   send(msg) {
     if (!this.open) return false;
-    const text = JSON.stringify(msg), size = DB.link.chunk;
-    if (text.length <= size) {
+    const text = JSON.stringify(msg);
+    if (bytesOf(text) <= DB.link.chunk) {
       this.conn.send(msg);
       return true;
     }
-    const id = ++this.n, count = Math.ceil(text.length / size);
-    for (let i = 0; i < count; i++) this.conn.send({ k: 'part', id, i, n: count, s: text.slice(i * size, (i + 1) * size) });
+    const id = ++this.n, parts = [];
+    for (let at = 0; at < text.length;) {
+      let len = Math.min(DB.link.slice, text.length - at);
+      while (len > 64 && bytesOf(JSON.stringify({ k: 'part', id, i: 0, n: 0, s: text.slice(at, at + len) })) > DB.link.chunk) len >>= 1;
+      parts.push(text.slice(at, at + len));
+      at += len;
+    }
+    parts.forEach((s, i) => this.conn.send({ k: 'part', id, i, n: parts.length, s }));
     return true;
   }
 
