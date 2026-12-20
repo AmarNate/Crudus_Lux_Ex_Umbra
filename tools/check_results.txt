@@ -1,18 +1,18 @@
 PASS the home comes up on open
 PASS the home moves while it waits (its own loop is running)
 PASS the home loop keeps its frames (this machine, no graphics card)  · 60 fps, worst frame 17 ms
-/home/claude/cl/tools/check.py:472: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+/home/claude/crudus_lux_ex_umbra/tools/check.py:472: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
   px = list(shot.getdata())
 PASS the home draws the diamond (lit pixels)  · 59078 lit
 PASS the home has no white  · 0 near-white pixels
-/home/claude/cl/tools/check.py:480: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+/home/claude/crudus_lux_ex_umbra/tools/check.py:480: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
   n = sum(1 for q in sh.getdata() if max(q) > 60)
 PASS the home at 0.3 s: the Core lights first  · 4021 lit of 59078 at rest
 PASS the home at 1.0 s: the light half is drawn  · 20987 lit of 59078 at rest
 PASS the home at 1.9 s: the mesh weaves in  · 51692 lit of 59078 at rest
 PASS "draw" takes the home away and the chamber is under the finger
 PASS loads with no page errors
-PASS the build carries its own version  · α0.3
+PASS the build carries its own version  · α0.4
 PASS the layer ceiling is measured and shown  · 12 layers
 PASS the clean line: every corner of a fast zigzag holds light at the turn  · corner light 241, 241, 241
 PASS no beads along a stroke (even light along its length)  · variation 0.0% of mean 241
@@ -31,15 +31,15 @@ PASS neon at max size: the glow stays close (reach under one tube width)  · glo
 PASS neon at default size: white core, colour edge  · core [245, 240, 242]
 PASS mesh: light in the gaps is as bright as bare light  · brightest gap 100% of bare
 PASS mesh: under a strand the light drops  · darkest strand 1% of bare
-PASS mesh: the web spreads across the band (not one line)  · 45% of the band under strands
+PASS mesh: the web spreads across the band (not one line)  · 51% of the band under strands
 PASS mesh: strands stack darker where they cross (more than one depth of dark)  · darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
-PASS mesh: the strands are kept on the stroke  · 237 strands
+PASS mesh: the strands are kept on the stroke  · 235 strands
 PASS mesh: undo then redo draws the very same web
-PASS mesh: more passes let less light through  · 173 → 130
-PASS mesh: strands snap onto lines on another visible layer  · 56 strands end on the pencil line
+PASS mesh: more passes let less light through  · 168 → 119
+PASS mesh: strands snap onto lines on another visible layer  · 53 strands end on the pencil line
 PASS mesh: a hidden layer is not snapped to  · 0
-PASS mesh: a stroke saved before the web gets its web when it is drawn again  · 215 strands
-PASS mesh catch: strand edges catch the light they lie across  · 187 → 206
+PASS mesh: a stroke saved before the web gets its web when it is drawn again  · 218 strands
+PASS mesh catch: strand edges catch the light they lie across  · 183 → 206
 PASS tap the scoop: it waits for a touch on the picture
 PASS scoop: lifting takes the colour under the finger  · #f0f3f5 vs [240, 243, 245]
 PASS scoop: the drop closes and the pen is ready to draw
@@ -49,7 +49,7 @@ PASS shadow: the defined end is a hard edge  · edge 2 px wide
 PASS shadow: the muted end is a slow fade  · edge 44 px wide
 PASS pure black reads against the dark-colour background  · black 0 vs background 56
 PASS undo: the picture equals, pixel for pixel, the picture at that stroke  · 658543139 / 658543139
-PASS redo brings it back the same  · 3153184470 / 3153184470
+PASS redo brings it back the same  · 4172983912 / 4172983912
 PASS undo all the way back is an empty canvas
 PASS a new layer is added and becomes the one drawn on
 PASS the eye hides a layer (the picture returns to without it)
@@ -98,12 +98,12 @@ PASS every colour has a ramp
 PASS the half moon switches the menus to dusk
 PASS and back to deep
 PASS the brightness seam dims the view  · 0.54
-PASS the book shows a card per room (6) and no text pages
+PASS the book shows a card per room (7, with the link since α0.4) and no text pages
 PASS a room opens to one line and its numbered steps  · 67 chars, 7 steps
 PASS every step title is short
 PASS every room's tour lights each real control, its card on screen and off the control
 PASS the tours give back the pen in hand  · pencil → pencil
-PASS a finished tour turns its card into an index  · ["chamber","colours","layers","pen","save","strings"]
+PASS a finished tour turns its card into an index  · ["chamber","colours","layers","link","pen","save","strings"]
 PASS the pen room puts pen mode back as it was
 PASS its card now says "index · what is here"  · index · what is here
 PASS the index is remembered after a reload
@@ -159,7 +159,7 @@ PASS feedback: "done" shows above the box while typing and puts the keyboard awa
 PASS every touch target is at least 44 x 44
 PASS no two touch targets overlap
 PASS no white in the chrome
-PASS the top row keeps only what is rare: the guide, the moon, save  · guide save tone
+PASS the top row keeps only what is rare: the guide, the moon, the link, save (α0.4)  · guide link save tone
 PASS undo and redo climb the left wall, layers and the switch the right  · [['undo', 'left', 30], ['redo', 'left', 82], ['layers', 'right', 30], ['pen', 'right', 82]]
 PASS the rim lamps are drawn (undo, redo, three sheets, the switch)  · 6 strokes
 PASS the rim goes out while the strings are open (nothing under them can be pressed)  · ['0', 0]
@@ -178,3 +178,4 @@ HANDS frames a second in the heaviest state  · the floor is 28 on the phone; th
 HANDS the feel of the glow, the mesh and the shadow edge  · set by his eyes, in the dark, on the feel strips
 
 {'PASS': 167, 'FAIL': 0, 'NEEDS HIS HANDS': 7}
+exit 0

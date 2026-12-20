@@ -3,6 +3,9 @@
 import { DB, FEEL } from './db.js';
 import { Steady, isPalm } from './pen.js';
 import { Guide } from './guide.js';
+import { askMotion } from './link.js';
+import { scanCode, unlockDirect } from './scan.js';
+import { PATCHES } from './patches.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = DB.story.w;
@@ -406,6 +409,7 @@ export class UI {
     if (m === 'scoop') this.scoopLayer();
     this.panels();
     if (this.guide) this.guide.follow();
+    if (app.link) app.link.changed();     /* α0.4: the pen, its colour and its strings follow on the PC */
   }
 
   /* the fine grain in a membrane's face: noise turned into specks of the teal, kept faint (REAL LUX, α0.3) */
@@ -565,14 +569,16 @@ export class UI {
   /* the top row (α0.3): only what is rare stays up here: the guide, the menu tone, save */
   top() {
     const ty = this.vt + 30, vw = this.vw, off = DB.lamp.dim;
-    const b = { x: 30, y: ty }, M = { x: vw / 2, y: ty }, S = { x: vw - 30, y: ty };
+    const b = { x: 30, y: ty }, M = { x: vw / 2, y: ty }, S = { x: vw - 30, y: ty }, K = { x: vw - 82, y: ty };
     /* the book: the guide and the feedback box */
     this.icon(`M${b.x} ${b.y - 6} V${b.y + 8} M${b.x} ${b.y - 6} Q${b.x - 5} ${b.y - 9} ${b.x - 10} ${b.y - 7} V${b.y + 7} Q${b.x - 5} ${b.y + 5} ${b.x} ${b.y + 8} M${b.x} ${b.y - 6} Q${b.x + 5} ${b.y - 9} ${b.x + 10} ${b.y - 7} V${b.y + 7} Q${b.x + 5} ${b.y + 5} ${b.x} ${b.y + 8}`, 0, 0, this.mode === 'guide' ? DB.lamp.catch : off);
     /* the half moon: menu tone */
     el('circle', { cx: M.x, cy: M.y, r: 8, fill: 'none', stroke: off, 'stroke-width': 1.4 }, this.svg);
     el('path', { d: `M${M.x} ${M.y - 8} A8 8 0 0 ${this.tone === 'dusk' ? 0 : 1} ${M.x} ${M.y + 8} Z`, fill: this.T().edge, 'fill-opacity': 0.9 }, this.svg);
     this.icon(`M${S.x} ${S.y - 9} V${S.y + 3} M${S.x - 5} ${S.y - 2} L${S.x} ${S.y + 3} L${S.x + 5} ${S.y - 2} M${S.x - 9} ${S.y + 9} H${S.x + 9}`, 0, 0, this.mode === 'save' ? DB.lamp.catch : off);
+    this.linkLamp(K);
     const hits = [
+      [K, 'link', () => this.setMode(this.mode === 'link' ? 'rest' : 'link')],
       [b, 'guide', () => {
         this.page = null;
         this.setMode(this.mode === 'guide' ? 'rest' : 'guide');
@@ -822,6 +828,7 @@ export class UI {
     if (this.mode === 'layers') this.layersPanel(P);
     else if (this.mode === 'save') this.savePanel(P);
     else if (this.mode === 'guide') this.guidePanel(P);
+    else if (this.mode === 'link') this.linkPanel(P);
     if (fromRim) P.scrollTop = P.scrollHeight;   /* the layers open at the end nearest their lamp: new layer, background */
   }
 
@@ -1006,6 +1013,7 @@ export class UI {
       const pre = h('div', 'stats', body);
       pre.id = 'buildstats';
       this.readout();
+      this.patchesPanel(P);
     }
     if (pg.id === 'feedback') {
       /* the keyboard can be put away from above the box, where the keyboard never covers it (his rule for typing on iOS) */
@@ -1029,6 +1037,115 @@ export class UI {
         catch (e) { ta.select(); cp.firstChild.textContent = 'selected: copy it from the box'; }
       });
     }
+  }
+
+  /* the version and what it brought, then the versions before it, each folded to its name (α0.4, his ruling of 20 Dec) */
+  patchesPanel(P) {
+    const box = h('div', 'mem page patches', P);
+    box.dataset.tour = 'patches';
+    h('div', 'head', box, 'what each version brought');
+    this.patchOpen = this.patchOpen || PATCHES[0].v;
+    for (const v of PATCHES) {
+      const open = this.patchOpen === v.v, now = v.v === this.opts.version;
+      const b = h('button', 'patch' + (open ? ' open' : '') + (now ? ' now' : ''), box);
+      b.dataset.hit = 'patch-' + v.v;
+      h('span', 'pv', b, v.v);
+      h('span', 'pt', b, v.title);
+      h('span', 'pd', b, v.date);
+      b.addEventListener('click', () => {
+        this.patchOpen = open ? null : v.v;
+        this.render();
+      });
+      if (open) for (const t of v.lines) h('p', null, box, t);
+    }
+  }
+
+  /* ---------- the link (α0.4): the phone as a drawing tablet, the PC as the big screen ---------- */
+
+  /* the link lamp, top right beside save: two halves of the <> joined by a seam; lit in the pen's colour when linked */
+  linkLamp(K) {
+    const st = this.app.link ? this.app.link.state : 'off';
+    const lit = st === 'linked' ? lampOf(this.app.piece.color === '#000000' ? DB.lamp.catch : this.app.piece.color) : null;
+    const c = lit || (this.mode === 'link' || st === 'lost' || st === 'linking' ? DB.lamp.catch : DB.lamp.dim);
+    const d = `M${K.x - 11} ${K.y} L${K.x - 6} ${K.y - 5} L${K.x - 1} ${K.y} L${K.x - 6} ${K.y + 5} Z ` +
+      `M${K.x + 1} ${K.y} L${K.x + 6} ${K.y - 5} L${K.x + 11} ${K.y} L${K.x + 6} ${K.y + 5} Z M${K.x - 1} ${K.y} H${K.x + 1}`;
+    this.icon(d, 0, 0, c, lit ? { filter: 'url(#gTight)' } : {});
+  }
+
+  /* the link's membrane: scan the PC's code; once linked, what the phone shows and the round trip */
+  linkPanel(P) {
+    const link = this.app.link, st = link.state;
+    const g = h('div', 'mem group link', P);
+    g.dataset.tour = 'link';
+    h('div', 'head', g, 'the link');
+    const say = {
+      off: 'Show this piece on the PC. Open the app on the PC; it shows a code.',
+      linking: 'Finding the PC…',
+      lost: 'The link dropped. Trying again; the phone keeps the whole piece.',
+      failed: 'Could not link: ' + link.why + '.',
+      linked: 'Linked to the PC, device to device.'
+    }[st];
+    h('div', 'hint', g, say);
+    this.linkRead = null;
+    if (st === 'linked') {
+      this.linkRead = h('div', 'hint readout-line', g);
+      this.linkReadout();
+    }
+    this.linkViews(P);
+    if (st === 'off' || st === 'failed') this.linkGo(P, this.pendingLink ? 'link to this PC' : 'scan the PC\'s code', () => this.linkScan());
+    if (st !== 'off') {
+      this.linkGo(P, 'unlink', () => {
+        link.stop();
+        this.pendingLink = null;
+      });
+    }
+  }
+
+  /* the phone shows the drawing, or is a pad while he watches the PC */
+  linkViews(P) {
+    const link = this.app.link, g = h('div', 'mem group', P);
+    g.dataset.tour = 'link-view';
+    h('div', 'head', g, 'the phone shows');
+    for (const [v, word] of [['mirror', 'the drawing'], ['pad', 'a pad, the PC shows it']]) {
+      const b = h('button', 'opt' + (link.view === v ? ' on' : ''), g);
+      h('i', null, b);
+      h('span', null, b, word);
+      b.dataset.hit = 'link-' + v;
+      b.addEventListener('click', () => link.setView(v));
+    }
+  }
+
+  linkGo(P, word, fn) {
+    const go = h('button', 'go', P);
+    go.dataset.hit = 'link-' + word.split(' ')[0].replace(/'/g, '');
+    h('span', null, go, word);
+    go.addEventListener('click', fn);
+  }
+
+  linkReadout() {
+    const link = this.app.link;
+    if (this.linkRead) this.linkRead.textContent = 'round trip ' + (link.rtt === null ? '–' : Math.round(link.rtt) + ' ms');
+  }
+
+  /* the scan: motion first (it must be asked straight from the tap), then the camera reads the PC's code and links */
+  async linkScan() {
+    const link = this.app.link;
+    askMotion().then(r => {
+      if (r === 'granted') link.watchTurn();
+    });
+    if (this.pendingLink) {
+      const id = this.pendingLink;
+      try {
+        await unlockDirect();
+      } catch (e) {
+        /* without the camera the link may still form on another network */
+      }
+      link.start(id);
+      return;
+    }
+    const got = await scanCode();
+    if (got.id) link.start(got.id);
+    else if (got.why !== 'cancelled') link.set('failed', got.why);
   }
 
   readout() {

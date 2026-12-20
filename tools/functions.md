@@ -1,4 +1,4 @@
-# Functions · α0.3
+# Functions · α0.4
 
 One line per thing he presses, what it should do, and how it is proven. Every line runs in `tools/check.py` on every build; lines that only his phone can prove are marked **his hands**.
 
@@ -58,3 +58,15 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | the strings, the colours open | the rim goes out and cannot be pressed | rim opacity 0, no rim hits |
 | REAL LUX (α0.3) | black behind the drawing; the floor carries the pen's colour and relights; the ceiling in the deep teal; satin lamps; smoked menus | frame pixels black with nothing drawn; floor pixel hue follows the pen; four stops per lamp; grain and lit edge on menus and strings |
 | a press on a rim lamp that wanders off | no tap; in pen mode it is a line | (the slide hand-off is the shelf's, tested there) |
+| the link lamp (α0.4: top right, beside save) | opens the link: what it does, scan the PC's code, what the phone shows | top row read back; the room's tour lights it |
+| scan the PC's code | the app's scanner: the camera reads the code, goes off, the phone links | **his hands** (the camera); the link itself in `tools/link_check.py` |
+| opening the app on the PC | the big screen: the code to scan, the frame, the pen in his hand | link check: the PC layout, the code holds the app and the PC's name |
+| drawing while linked | every line appears on the PC as it is drawn, with the same engine | link check: same picture after glow, mesh, pencil, a tap |
+| undo / redo, layers, eye, background, pen, colour while linked | the PC follows | link check: same picture after each; pen and colour read back |
+| the link drops mid-line | it comes back by itself; no line lost | link check: a closed link, then the same picture |
+| the phone shows: the drawing / a pad | a pad hides the drawing on the phone, the PC shows it | link check: the phone's canvas at 0, the line on the PC, the PC says so |
+| the phone held sideways | the PC's frame turns with it | link check: the frame's turn read back; **his hands** for the phone's motion |
+| the PC's readout | round trip and touch → light | link check: both numbers on the PC; **his hands** for his real numbers |
+| unlink | the phone carries on alone, the PC keeps the last picture | state read back |
+| opened from the PC's code by the phone's own camera | the link membrane waits for one tap (the camera needs it) | **his hands** |
+| the build page's versions (α0.4) | every version and what it brought, newest first; tap one to open it | the versions read back |

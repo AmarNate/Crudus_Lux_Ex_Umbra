@@ -6,6 +6,8 @@ import { loadPiece, savePiece, askToKeep, getSetting, setSetting } from './store
 import { UI } from './ui.js';
 import * as web from './web.js';
 import { Home } from './home.js';
+import { PhoneLink } from './link.js';
+import { linkIdOf } from './scan.js';
 
 const W = DB.story.w, H = DB.story.h;
 
@@ -123,18 +125,23 @@ export const app = {
   startStroke(x, y, t) {
     const s = this.settings();
     const tool = this.piece.tool;
-    const A = this.activeLayer();
+    const spec = {
+      layer: this.activeLayer().id, tool,
+      color: tool === 'shadow' || tool === 'eraser' ? '#000000' : this.piece.color,
+      size: s.size, softness: tool === 'pencil' || tool === 'mesh' ? 0 : s.softness, opacity: s.opacity,
+      taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0
+    };
+    this.beginLive(spec, x, y, t);
+    if (this.link) this.link.liveStart(this.live, t);
+  },
+  /* a line begins with this look and seed (α0.4: split from startStroke, so the PC can begin the very same line the phone began) */
+  beginLive(spec, x, y, t) {
+    const A = this.layer(spec.layer) || this.activeLayer();
     const wasHidden = !A.visible;
     if (!A.visible) A.visible = true;      /* drawing on a hidden layer shows it */
     this.r.beginLive(this.piece.layers, this.bgColor(), A.id);
-    this.live = {
-      k: 'stroke', layer: this.activeLayer().id, tool,
-      color: tool === 'shadow' || tool === 'eraser' ? '#000000' : this.piece.color,
-      size: s.size, softness: tool === 'pencil' || tool === 'mesh' ? 0 : s.softness, opacity: s.opacity,
-      taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0,
-      pts: [x, y], times: [t], w: null, drawn: 0, strandsDrawn: 0, wasHidden
-    };
-    if (tool === 'mesh') web.begin(this.live, this.r.radius(this.live), web.anchorsFrom(this.piece.ops, this.piece.layers, -1));
+    this.live = Object.assign({ k: 'stroke' }, spec, { pts: [x, y], times: [t], w: null, drawn: 0, strandsDrawn: 0, wasHidden });
+    if (spec.tool === 'mesh') web.begin(this.live, this.r.radius(this.live), web.anchorsFrom(this.piece.ops, this.piece.layers, -1));
     this.r.beginStroke();
   },
   addPoint(x, y, t) {
@@ -144,6 +151,7 @@ export const app = {
     if (dx * dx + dy * dy < 0.0001) return;     /* the very same spot: nothing new to draw */
     s.pts.push(x, y); s.times.push(t);
     if (s.web) web.advance(s);
+    if (this.link) this.link.livePoint(x, y, t);
   },
   endStroke(lifted) {
     const s = this.live; if (!s) return;
@@ -166,11 +174,25 @@ export const app = {
     const L = this.layer(this.live.layer);
     if (L && this.live.wasHidden) L.visible = false;   /* a line that never happened does not show a hidden layer either */
     this.live = null;
+    if (this.link) this.link.liveCancel();
     this.changed(false);
   },
 
+  /* a laid stroke painted onto its layer (α0.4: the PC paints what the phone laid) */
+  paintOp(op) {
+    const L = this.layer(op.layer);
+    if (!L) return;
+    ensureWeb(this.r, op);
+    this.r.paintStroke(op, L.t);
+  },
+
   /* ---------- the picture ---------- */
-  changed(save) { this.dirty = true; if (save) this.scheduleSave(); this.request(); },
+  changed(save) {
+    this.dirty = true;
+    if (save) this.scheduleSave();
+    if (this.link) this.link.changed();     /* α0.4: whatever changed goes to the PC when linked */
+    this.request();
+  },
   request() { if (!this.raf) this.raf = requestAnimationFrame(t => this.frame(t)); },
   frame(now) {
     this.raf = 0;
@@ -191,6 +213,7 @@ export const app = {
     if (st.frames.length > 5) st.fps = Math.round(1000 * (st.frames.length - 1) / (st.frames[st.frames.length - 1] - st.frames[0]));
     if (this.lastEventTime) { st.delays.push(performance.now() - this.lastEventTime); this.lastEventTime = 0; while (st.delays.length > 30) st.delays.shift(); st.delay = Math.round(st.delays.reduce((a, b) => a + b, 0) / st.delays.length); }
     if (this.ui) this.ui.readout();
+    if (this.pcLink) this.pcLink.painted();
     if (s) this.request();
   },
 
@@ -201,6 +224,7 @@ export const app = {
   async saveNow() {
     clearTimeout(this.saveT);
     if (this.loadFailed) return;            /* the stored piece could not be read: never save over it */
+    if (this.mirror) return;                /* the PC only shows the phone's piece; the phone keeps it (α0.4) */
     const p = this.piece;
     const plain = Object.assign({}, p, { layers: p.layers.map(meta) });
     try { await savePiece(plain); this.stats.saved = new Date(); } catch (e) { this.stats.saveError = String(e); }
@@ -332,7 +356,42 @@ function taperWidths(s, lifted) {
 }
 
 /* ---------- start ---------- */
+/* the PC (α0.4): a big screen for the phone's piece. Chosen by a fine pointer and no touch, or ?pc / ?phone */
+function isPC() {
+  const q = new URLSearchParams(location.search);
+  if (q.has('phone')) return false;
+  if (q.has('pc')) return true;
+  return matchMedia('(pointer: fine)').matches && !navigator.maxTouchPoints && window.innerWidth >= 900;
+}
+
+async function startPC() {
+  const { PCView } = await import('./pcview.js');
+  document.body.classList.add('pc');
+  const canvas = document.getElementById('art');
+  try {
+    app.r = new Renderer(canvas);
+  } catch (e) {
+    const f = document.getElementById('fail');
+    f.textContent = String(e.message || e);
+    f.hidden = false;
+    return;
+  }
+  app.mirror = true;
+  app.ceiling = app.r.measureCeiling(DB.layerCap);
+  app.piece = newPiece();
+  for (const L of app.piece.layers) app.allocate(L);
+  app.view = new PCView(app);
+  app.changed(false);
+  window.__app = app;
+  document.title = 'Crudus Lux <> Ex Umbra · the big screen';
+  document.body.dataset.ready = '1';
+}
+
 async function start() {
+  if (isPC()) {
+    startPC();
+    return;
+  }
   window.__home = new Home(); /* the home comes up first, on every open; the chamber loads under it */
   const canvas = document.getElementById('art');
   try { app.r = new Renderer(canvas); }
@@ -349,8 +408,16 @@ async function start() {
   if (!app.layer(app.piece.active)) app.piece.active = app.piece.layers[app.piece.layers.length - 1].id;
   app.stats.persisted = await askToKeep();
   app.stats.coalesced = typeof PointerEvent !== 'undefined' && 'getCoalescedEvents' in PointerEvent.prototype;
+  app.link = new PhoneLink(app, { getSetting, setSetting });
   app.ui = new UI(app, { tone: getSetting('tone', DB.defaultTone), setSetting, getSetting, version: VERSION });
   app.changed(false);
+  /* opened from the PC's code by the phone's own camera (α0.4): the link membrane waits for one tap, which the camera needs */
+  const pending = linkIdOf(location.hash);
+  if (pending) {
+    app.ui.pendingLink = pending;
+    history.replaceState(null, '', location.pathname + location.search);
+    app.ui.setMode('link');
+  }
   document.addEventListener('visibilitychange', () => { if (document.hidden) app.saveNow(); });
   /* iOS can take the light away when the app sleeps; the piece is safe in its strokes, so it simply reopens */
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); app.saveNow(); });

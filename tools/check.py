@@ -321,7 +321,7 @@ def width_lines(pg, P):
 def rim_lines(pg, P):
     a = P(pg); a.ev("__app.ui.setMode('rest')")
     top = pg.evaluate("Array.from(document.querySelectorAll('#chrome > [data-hit]')).filter(e => e.getBoundingClientRect().top < 120).map(e => e.dataset.hit).sort().join(' ')")
-    line('the top row keeps only what is rare: the guide, the moon, save', top == 'guide save tone', top)
+    line('the top row keeps only what is rare: the guide, the moon, the link, save (α0.4)', top == 'guide link save tone', top)
     rim = pg.evaluate("""(() => { const ui = __app.ui; return ui.rim.map(t => { const h = document.querySelector('[data-rim] [data-hit="' + t.id + '"]'); const b = h.getBoundingClientRect();
       return [t.id, b.left + b.width / 2 < ui.vw / 2 ? 'left' : 'right', ui.vb - (b.top + b.height / 2)]; }); })()""")
     want = {'undo': 'left', 'redo': 'left', 'layers': 'right', 'pen': 'right'}
@@ -382,7 +382,7 @@ def lux_lines(pg, P, ready):
 def guide_lines(pg, P, ready):
     a = P(pg)
     rooms = pg.locator('[data-hit^="room-"]').count()
-    line('the book shows a card per room (6) and no text pages', rooms == 6 and pg.locator('#panel .page').count() == 0)
+    line('the book shows a card per room (7, with the link since α0.4) and no text pages', rooms == 7 and pg.locator('#panel .page').count() == 0)
     pg.locator('[data-hit="room-chamber"]').click(); pg.wait_for_timeout(80)
     lede = pg.locator('.room.open .lede').inner_text(); steps = pg.locator('.room.open .steps button').count()
     line('a room opens to one line and its numbered steps', len(lede) < 110 and steps == 7, f'{len(lede)} chars, {steps} steps')
@@ -390,7 +390,7 @@ def guide_lines(pg, P, ready):
     line('every step title is short', not long, ', '.join(long))
     a.ev("__app.piece.tool = 'pencil'"); tool_before = 'pencil'
     rooms_ok, notes = True, []
-    for rid in ('chamber', 'strings', 'colours', 'layers', 'save', 'pen'):
+    for rid in ('chamber', 'strings', 'colours', 'layers', 'save', 'link', 'pen'):
         a.ev("__app.ui.guide.opened = null; __app.ui.page = null; __app.ui.setMode('guide')")
         pg.locator(f'[data-hit="room-{rid}"]').click(); pg.wait_for_timeout(60)
         pg.locator(f'[data-hit="tour-{rid}"]').click(); pg.wait_for_timeout(120)
@@ -411,7 +411,7 @@ def guide_lines(pg, P, ready):
     line('every room\'s tour lights each real control, its card on screen and off the control', rooms_ok, '; '.join(notes)[:300])
     line('the tours give back the pen in hand', a.ev('__app.piece.tool') == tool_before, f"{tool_before} → {a.ev('__app.piece.tool')}")
     toured = a.ev("JSON.stringify(Object.keys(__app.ui.opts.getSetting('toured', {})).sort())")
-    line('a finished tour turns its card into an index', toured == '["chamber","colours","layers","pen","save","strings"]', toured)
+    line('a finished tour turns its card into an index', toured == '["chamber","colours","layers","link","pen","save","strings"]', toured)
     line('the pen room puts pen mode back as it was', a.ev('__app.ui.pen') is False)
     a.ev("__app.ui.guide.opened = null; __app.ui.setMode('guide')")
     tag = pg.locator('[data-hit="room-chamber"] .room-tag').inner_text()

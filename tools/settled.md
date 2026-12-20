@@ -31,4 +31,7 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 20 Dec 2026 | The guide: "no blocks of text, i like the style of help we have in Prism directive". A card per room, one line, numbered steps, the tour, an index once toured. | check: the guide lines; DESIGN.md rule 16 |
 | 20 Dec 2026 | "no need to change the shadow, i realized we have background options duuuuh": the shadow tool and the eraser stay as they are; the guide shows the difference on the teal. | the tools untouched (finger identity); the example's line |
 | 20 Dec 2026 | The lower part of the screen gets used (his 9 Dec note): what he reaches for mid-drawing comes down to the basin; the top row keeps what is rare; placement is Claude's call. | check: the rim and top-row lines; the basin at four widths |
-
+| 20 Dec 2026 | The link: the phone as a drawing tablet, the PC as the big screen; PeerJS's free public helper for the handshake only ("the recommended one"); no relay added silently. | check: no relay in the config; `tools/link_check.py` |
+| 20 Dec 2026 | Pairing: the app scans the PC's code itself, first ("First, but both could be great"); the PC's own way (its microphone) is for later. | the link membrane's scan; the probe's report |
+| 20 Dec 2026 | Held sideways: "in my mind it's the same cause i flip 16:9 draw save and then flip"; the PC's view turns with the phone, the piece stays as it is. | link check: the turn |
+| 20 Dec 2026 | Versions live in the app, not on git: the version with what it brought and the versions before it. No git tags. | the build page's versions; no tags pushed |

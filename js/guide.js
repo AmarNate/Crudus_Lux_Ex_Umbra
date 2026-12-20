@@ -110,6 +110,25 @@ export const ROOMS = [
     ]
   },
   {
+    id: 'link', title: 'the link', open: 'link',
+    lede: 'Draw on the phone and see it big on the PC, line for line, as you draw.',
+    steps: [
+      { title: 'the link lamp', sel: '[data-hit="link"]', text: 'Top right, beside save: opens the link. Lit in your colour while linked.' },
+      {
+        title: 'scan the code', sel: '[data-hit="link-scan"]',
+        text: 'Open the app on the PC and it shows a code; scan it here. The camera only reads the code, and allowing it lets the two link directly.'
+      },
+      {
+        title: 'the phone shows', sel: '[data-tour="link-view"]',
+        text: 'The drawing, or a pad: a dark screen you draw on while you watch the PC.'
+      },
+      {
+        title: 'held sideways', sel: '[data-tour="link"]',
+        text: 'Turn the phone for reach and the PC turns the picture with you. The piece itself stays as it is.'
+      }
+    ]
+  },
+  {
     id: 'pen', title: 'pen mode', pen: true,
     lede: 'For drawing with a pen: your resting hand never draws.',
     steps: [
