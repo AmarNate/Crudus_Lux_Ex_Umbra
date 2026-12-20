@@ -13,12 +13,12 @@
   [
    "the home loop keeps its frames (this machine, no graphics card)",
    "PASS",
-   "53 fps, worst frame 34 ms"
+   "60 fps, worst frame 17 ms"
   ],
   [
    "the home draws the diamond (lit pixels)",
    "PASS",
-   "60072 lit"
+   "59078 lit"
   ],
   [
    "the home has no white",
@@ -28,17 +28,17 @@
   [
    "the home at 0.3 s: the Core lights first",
    "PASS",
-   "4021 lit of 60072 at rest"
+   "4021 lit of 59078 at rest"
   ],
   [
    "the home at 1.0 s: the light half is drawn",
    "PASS",
-   "20987 lit of 60072 at rest"
+   "20987 lit of 59078 at rest"
   ],
   [
    "the home at 1.9 s: the mesh weaves in",
    "PASS",
-   "51692 lit of 60072 at rest"
+   "51692 lit of 59078 at rest"
   ],
   [
    "\"draw\" takes the home away and the chamber is under the finger",
@@ -53,7 +53,7 @@
   [
    "the build carries its own version",
    "PASS",
-   "α0.1.2"
+   "α0.3"
   ],
   [
    "the layer ceiling is measured and shown",
@@ -143,22 +143,22 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 0% of bare"
+   "darkest strand 1% of bare"
   ],
   [
    "mesh: the web spreads across the band (not one line)",
    "PASS",
-   "48% of the band under strands"
+   "45% of the band under strands"
   ],
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
    "PASS",
-   "darkest 0.00; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+   "darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
   ],
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "240 strands"
+   "237 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,12 +168,12 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "167 → 121"
+   "173 → 130"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
    "PASS",
-   "60 strands end on the pencil line"
+   "56 strands end on the pencil line"
   ],
   [
    "mesh: a hidden layer is not snapped to",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "211 strands"
+   "215 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "184 → 206"
+   "187 → 206"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "275802494 / 275802494"
+   "3153184470 / 3153184470"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -481,9 +481,89 @@
    "0.54"
   ],
   [
-   "the book opens the guide",
+   "the book shows a card per room (6) and no text pages",
    "PASS",
    ""
+  ],
+  [
+   "a room opens to one line and its numbered steps",
+   "PASS",
+   "67 chars, 7 steps"
+  ],
+  [
+   "every step title is short",
+   "PASS",
+   ""
+  ],
+  [
+   "every room's tour lights each real control, its card on screen and off the control",
+   "PASS",
+   ""
+  ],
+  [
+   "the tours give back the pen in hand",
+   "PASS",
+   "pencil → pencil"
+  ],
+  [
+   "a finished tour turns its card into an index",
+   "PASS",
+   "[\"chamber\",\"colours\",\"layers\",\"pen\",\"save\",\"strings\"]"
+  ],
+  [
+   "the pen room puts pen mode back as it was",
+   "PASS",
+   ""
+  ],
+  [
+   "its card now says \"index · what is here\"",
+   "PASS",
+   "index · what is here"
+  ],
+  [
+   "the index is remembered after a reload",
+   "PASS",
+   ""
+  ],
+  [
+   "an index offers \"replay the tour\"",
+   "PASS",
+   ""
+  ],
+  [
+   "a step tapped in the card lights only that control, and \"got it\" leaves",
+   "PASS",
+   "[True, 'the layers lamp', 'got it']"
+  ],
+  [
+   "back steps back, end leaves the tour",
+   "PASS",
+   ""
+  ],
+  [
+   "every button of the tour card is at least 44 tall",
+   "PASS",
+   ""
+  ],
+  [
+   "every button in the guide is at least 44 tall",
+   "PASS",
+   ""
+  ],
+  [
+   "a look at a step always ends back in the book",
+   "PASS",
+   "the colours"
+  ],
+  [
+   "the chamber card holds a glow pen line that draws itself",
+   "PASS",
+   "dash offset 0"
+  ],
+  [
+   "shadow vs eraser: apart on the teal, the same on black",
+   "PASS",
+   "['#000000', '#263c40'] / ['#000000', '#000000']"
   ],
   [
    "the build page shows the readout",
@@ -521,6 +601,176 @@
    ""
   ],
   [
+   "finger mode is where the app starts",
+   "PASS",
+   ""
+  ],
+  [
+   "the switch: tap it and pen mode is on, with a short \"pen mode\" under it",
+   "PASS",
+   ""
+  ],
+  [
+   "the word goes again on its own",
+   "PASS",
+   ""
+  ],
+  [
+   "pen mode is remembered on the phone",
+   "PASS",
+   ""
+  ],
+  [
+   "pen mode at steady 0 lays exactly the points finger mode lays",
+   "PASS",
+   "18 points each"
+  ],
+  [
+   "pen mode: a palm-size contact never draws and the lamps stay on",
+   "PASS",
+   "ops 0, lamps 1"
+  ],
+  [
+   "pen mode: with the hand resting, the pen can still tap a tool",
+   "PASS",
+   "glow"
+  ],
+  [
+   "pen mode: palm first, then the tip: the tip draws",
+   "PASS",
+   ""
+  ],
+  [
+   "pen mode: a line begun by a hand is taken back",
+   "PASS",
+   ""
+  ],
+  [
+   "pen mode: a line taken back on a hidden layer leaves the layer hidden",
+   "PASS",
+   ""
+  ],
+  [
+   "pen mode: a contact that reads as a hand only as it lifts lays nothing",
+   "PASS",
+   ""
+  ],
+  [
+   "pen mode: every pen carries steady as one more string, starting at 0",
+   "PASS",
+   ""
+  ],
+  [
+   "steady 1: his recorded slow diagonal lands with less than half its waves",
+   "PASS",
+   "waves 6.1 → 1.4 story px (rms)"
+  ],
+  [
+   "steady: the line starts and ends exactly at the tip",
+   "PASS",
+   "end [918, 1088.4] vs [918, 1088.4]"
+  ],
+  [
+   "steady 1: while drawing, the line trails the tip by under 4 mm",
+   "PASS",
+   "3.0 mm"
+  ],
+  [
+   "steady: the pen pauses, still down, and the line lands at the tip",
+   "PASS",
+   "[333, 490.9212341308594] vs tip [333.0, 490.9]"
+  ],
+  [
+   "steady, at every value: corners of 90° and sharper stay within half a point",
+   "PASS",
+   "worst cut 0.42 pt"
+  ],
+  [
+   "steady, at every value: a fast zigzag keeps every corner (turns of 60°, within one point)",
+   "PASS",
+   "worst cut 0.66 pt"
+  ],
+  [
+   "the basin's seam runs above every lamp's touch reach, at that lamp",
+   "PASS",
+   "closest 6.1 pt"
+  ],
+  [
+   "a tap on a lamp picks that pen and names it above the Core",
+   "PASS",
+   ""
+  ],
+  [
+   "the name goes again on its own",
+   "PASS",
+   ""
+  ],
+  [
+   "pen mode: a line that starts on a lamp and slides is a line, the pen stays the same",
+   "PASS",
+   "tool pencil, lines +1"
+  ],
+  [
+   "the switch: tap it again and finger mode is back",
+   "PASS",
+   ""
+  ],
+  [
+   "finger mode: the glow pen carries its four strings, no steady",
+   "PASS",
+   ""
+  ],
+  [
+   "pen mode on his phone: the palm, the waves at each steady value, the lag with the pen",
+   "NEEDS HIS HANDS",
+   "only his pen in his hand can tell"
+  ],
+  [
+   "save: background offers as drawn, see-through, on black and key colour",
+   "PASS",
+   ""
+  ],
+  [
+   "key colour: green, blue and magenta, the one furthest from the piece suggested",
+   "PASS",
+   "green is furthest from your colours"
+  ],
+  [
+   "key colour: he can pick another",
+   "PASS",
+   ""
+  ],
+  [
+   "key colour: a pick holds for that save only; the next save suggests afresh",
+   "PASS",
+   "green"
+  ],
+  [
+   "key colour: the background is the key itself, flat",
+   "PASS",
+   "[0.0, 255.0, 0.0, 255.0]"
+  ],
+  [
+   "key colour: wherever the light reaches, the picture is exactly the piece on black (the glow's falloff whole)",
+   "PASS",
+   "47080 lit pixels, worst 0 of 255"
+  ],
+  [
+   "key colour: cut out with a standard key (full colour detail), no green haze round the glow",
+   "PASS",
+   "43504 pixels round the glow, 0 tinted green"
+  ],
+  [
+   "key colour: cut out with a standard key (video's halved colour detail), no green haze round the glow",
+   "PASS",
+   "43504 pixels round the glow, 0 tinted green"
+  ],
+  [
+   "feedback: \"done\" shows above the box while typing and puts the keyboard away",
+   "PASS",
+   "shown True, above 246 <= 246, put away True"
+  ],
+  [
    "every touch target is at least 44 x 44",
    "PASS",
    ""
@@ -534,6 +784,76 @@
    "no white in the chrome",
    "PASS",
    ""
+  ],
+  [
+   "the top row keeps only what is rare: the guide, the moon, save",
+   "PASS",
+   "guide save tone"
+  ],
+  [
+   "undo and redo climb the left wall, layers and the switch the right",
+   "PASS",
+   "[['undo', 'left', 30], ['redo', 'left', 82], ['layers', 'right', 30], ['pen', 'right', 82]]"
+  ],
+  [
+   "the rim lamps are drawn (undo, redo, three sheets, the switch)",
+   "PASS",
+   "6 strokes"
+  ],
+  [
+   "the rim goes out while the strings are open (nothing under them can be pressed)",
+   "PASS",
+   "['0', 0]"
+  ],
+  [
+   "the rim goes out while the colours are open (nothing under them can be pressed)",
+   "PASS",
+   "['0', 0]"
+  ],
+  [
+   "the layers rise from their lamp and stop above the seam",
+   "PASS",
+   "bottom 712, seam 722"
+  ],
+  [
+   "no white in the menus, the guide or the tour (words, faces, edges)",
+   "PASS",
+   ""
+  ],
+  [
+   "the basin holds at 375, 390, 440 and 402 wide: no touch areas overlap, the seam clears them, nothing off screen",
+   "PASS",
+   "375: overlaps 0, seam 6.1, off-screen 0; 390: overlaps 0, seam 6.0, off-screen 0; 440: overlaps 0, seam 6.1, off-screen 0; 402: overlaps 0, seam 6.1, off-screen 0"
+  ],
+  [
+   "behind the drawing it stays pure black (nothing drawn: the story frame above the seam)",
+   "PASS",
+   "brightest 0"
+  ],
+  [
+   "the floor carries the pen's colour at its lowest, and relights when it changes",
+   "PASS",
+   "(61, 13, 31) → (29, 54, 55)"
+  ],
+  [
+   "the ceiling falls away in the deep teal",
+   "PASS",
+   "(10, 19, 20)"
+  ],
+  [
+   "every lamp wears its satin face and one sharp catch (four stops)",
+   "PASS",
+   "[4, 4, 4, 4, 4]"
+  ],
+  [
+   "the strings stand in a smoked membrane with grain and a lit edge, each string running colour into teal",
+   "PASS",
+   "[1, 1, 4]"
+  ],
+  [
+   "the menus are smoked: grain, a real shadow, an edge lit from the pen into the teal",
+   "PASS",
+   "[True, True, True]"
   ],
   [
    "the line keeps up with his finger (no lag he notices)",
@@ -552,8 +872,8 @@
   ]
  ],
  "totals": {
-  "PASS": 104,
+  "PASS": 167,
   "FAIL": 0,
-  "NEEDS HIS HANDS": 6
+  "NEEDS HIS HANDS": 7
  }
 }

@@ -27,3 +27,8 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 19 Dec 2026 | Steady: "I can't have delays and it popping up later cause I gotta know what I drew" / "I don't mind a slight delay". At most a few mm behind the tip, and the line lands at the tip when the pen pauses. | check: trails under 4 mm; lands on pause |
 | 19 Dec 2026 | He needs to see where the shelf ends; writing over it must not silently switch the pen. | check: the shelf's edge; slides off a lamp draw in pen mode; picked pens are named |
 | 19 Dec 2026 | Black behind the drawing, for drawing light ("hence the light drawing"). | db: default background black; key colour is the piece on black |
+| 20 Dec 2026 | "sleekness? Im not seeing it here": the app's own REAL LUX, obsidian and one light (his yes on the sketch, 20 Dec). Black behind the drawing stays; no font change. | check: the REAL LUX lines (black frame, floor relights, ceiling, satin, smoked menus) |
+| 20 Dec 2026 | The guide: "no blocks of text, i like the style of help we have in Prism directive". A card per room, one line, numbered steps, the tour, an index once toured. | check: the guide lines; DESIGN.md rule 16 |
+| 20 Dec 2026 | "no need to change the shadow, i realized we have background options duuuuh": the shadow tool and the eraser stay as they are; the guide shows the difference on the teal. | the tools untouched (finger identity); the example's line |
+| 20 Dec 2026 | The lower part of the screen gets used (his 9 Dec note): what he reaches for mid-drawing comes down to the basin; the top row keeps what is rare; placement is Claude's call. | check: the rim and top-row lines; the basin at four widths |
+

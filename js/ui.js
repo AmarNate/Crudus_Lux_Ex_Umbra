@@ -2,6 +2,7 @@
 
 import { DB, FEEL } from './db.js';
 import { Steady, isPalm } from './pen.js';
+import { Guide } from './guide.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = DB.story.w;
@@ -57,6 +58,8 @@ export class UI {
     this.layout();
     window.addEventListener('resize', () => { this.layout(); this.render(); });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { this.layout(); this.render(); });
+    this.guide = new Guide(this);
+    this.page = null;            /* inside the book: null is the rooms; feedback or build opens that page */
     this.bindCanvas();
     ['touchstart', 'touchmove'].forEach(t => this.svg.addEventListener(t, e => e.preventDefault(), { passive: false }));
     this.render();
@@ -78,11 +81,54 @@ export class UI {
     this.svg.setAttribute('width', vw); this.svg.setAttribute('height', vh);
     this.svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
     this.core = { x: vw / 2, y: this.vb - 56 };
-    const S = DB.shelf;
-    this.tools = DB.tools.map(id => {
+    this.layoutRim();
+    this.layoutShelf();
+    this.layoutSeam();
+  }
+
+  /* the pens on the basin's slope (α0.3): the db's ellipse, drawn in just enough on a narrower phone that no pen's
+     touch circle reaches into a rim lamp's touch square or another pen's circle */
+  layoutShelf() {
+    const S = DB.shelf, half = S.target / 2;
+    const place = rx => DB.tools.map(id => {
       const a = S.angles[id] * Math.PI / 180;
-      return { id, x: this.core.x + S.rx * Math.cos(a), y: this.core.y - S.ry * Math.sin(a) };
+      return { id, x: this.core.x + rx * Math.cos(a), y: this.core.y - S.ry * Math.sin(a) };
     });
+    const clear = tools => tools.every((t, i) =>
+      this.rim.every(r => Math.hypot(Math.max(0, Math.abs(t.x - r.x) - half), Math.max(0, Math.abs(t.y - r.y) - half)) >= half) &&
+      tools.slice(i + 1).every(q => Math.hypot(t.x - q.x, t.y - q.y) >= S.target));
+    let rx = S.rx;
+    while (rx > S.rx * 0.6 && !clear(place(rx))) rx -= 1;
+    this.tools = place(rx);
+  }
+
+  /* the basin (α0.3): the rim lamps up its two walls. The seam (layoutSeam) is an arc round the Core, just tall enough
+     to clear every lamp's touch reach (DB.basinClear). */
+  layoutRim() {
+    const R = DB.rim, vw = this.vw;
+    const at = (side, i) => ({ x: side === 'left' ? R.inset : vw - R.inset, y: this.vb - (i ? R.high : R.low) });
+    this.rim = [...R.left.map((id, i) => ({ id, ...at('left', i) })), ...R.right.map((id, i) => ({ id, ...at('right', i) }))];
+  }
+
+  /* the seam round the whole basin */
+  layoutSeam() {
+    const vw = this.vw;
+    /* wider than the view (DB.basinWide), so the seam still clears the wall lamps' outer corners where it meets the walls */
+    const rx = vw * DB.basinWide, half = DB.shelf.target / 2, reach = half + DB.basinClear;
+    let ry = 0;
+    for (const t of [...this.tools, ...this.rim, this.core]) {
+      for (const x of [t.x - half, t.x + half]) {
+        const k = Math.min(0.999, Math.abs(x - this.core.x) / rx);
+        ry = Math.max(ry, (this.core.y - (t.y - reach)) / Math.sqrt(1 - k * k));
+      }
+    }
+    this.basin = { rx, ry, x: this.core.x, y: this.core.y };
+  }
+
+  /* the basin's seam at a given x: the highest point a touch can be and still reach a lamp below it */
+  basinY(x) {
+    const B = this.basin, k = Math.min(1, Math.abs(x - B.x) / B.rx);
+    return B.y - B.ry * Math.sqrt(1 - k * k);
   }
 
   applyTone() {
@@ -91,6 +137,7 @@ export class UI {
     r.setProperty('--face', T.face); r.setProperty('--alpha', T.alpha);
     r.setProperty('--edge', T.edge); r.setProperty('--text', T.text); r.setProperty('--head', T.head);
     r.setProperty('--face-rgba', hexA(T.face, T.alpha));
+    r.setProperty('--face-lift', hexA(mix(T.face, T.edge, 0.18), T.alpha));
   }
   T() { return DB.tones[this.tone]; }
 
@@ -266,17 +313,20 @@ export class UI {
     onMove(e);
   }
 
-  /* a press that tells a tap from a hold. handOff (the shelf's lamps, pen mode): a press that slides more than a tap
+  /* a press that tells a tap from a hold. handOff (the shelf's and the rim's lamps, pen mode): a press that slides more than a tap
      would is a line, not a tap. It is handed to the canvas from where it began, so writing over the shelf draws
      instead of silently switching the pen (his test, 19 Dec 2026). */
-  press(node, onTap, onHold, handOff) {
-    let timer = 0, held = false, down = false;
+  press(node, onTap, onHold, handOff, slop) {
+    let timer = 0, held = false, down = false, x0 = 0, y0 = 0;
     node.style.pointerEvents = 'all';
     node.addEventListener('pointerdown', e => {
       e.stopPropagation(); e.preventDefault();
       if (this.pid !== undefined) return;     /* a second finger or a palm while drawing touches nothing */
       if (this.pen && isPalm(e)) return;      /* a resting hand never presses a lamp */
-      held = false; down = true;
+      held = false;
+      down = true;
+      x0 = e.clientX;
+      y0 = e.clientY;
       if (onHold) timer = setTimeout(() => {
         held = true;
         /* the lift that ends a hold is not a tap, wherever it lands after the chamber is redrawn */
@@ -290,7 +340,9 @@ export class UI {
     node.addEventListener('pointerup', e => {
       e.stopPropagation(); e.preventDefault();
       clearTimeout(timer);
-      if (down && !held && onTap) onTap(e);
+      /* slop (the rim, α0.3): a press that wandered past a tap's reach is not a tap, wherever it lifts */
+      const strayed = slop && Math.hypot(e.clientX - x0, e.clientY - y0) > FEEL.tapSlop;
+      if (down && !held && onTap && !strayed) onTap(e);
       down = false;
     });
     node.addEventListener('pointerleave', () => clearTimeout(timer));
@@ -334,6 +386,7 @@ export class UI {
     this.gid = 0;
     this.defs = el('defs', {}, svg);
     this.glow('gTight', 2.2, 0.9); this.glow('gWide', 7, 0.55); this.glow('gSoft', 1.2, 0.6);
+    this.grainFilter();
     const app = this.app, p = app.piece, c = p.color;
     const penLamp = c === '#000000' ? DB.lamp.catch : lampOf(c);
     document.documentElement.style.setProperty('--pen', penLamp);
@@ -345,12 +398,22 @@ export class UI {
     const shelf = el('g', { opacity: shelfOp }, svg);
     for (const t of this.tools) this.tool(t, t.id === p.tool, c, shelf, m === 'rest' || m === 'layers' || m === 'save' || m === 'guide');
     this.shelfEdge(c, m);
+    this.rimLamps(m);
     if (m === 'colours' || m === 'ramp') this.colours();
     this.drawCore(c, m === 'colours' || m === 'ramp');
     if (this.note && this.note.at === 'shelf' && m === 'rest') this.shelfNote();
     if (m === 'strings') this.strings();
     if (m === 'scoop') this.scoopLayer();
     this.panels();
+    if (this.guide) this.guide.follow();
+  }
+
+  /* the fine grain in a membrane's face: noise turned into specks of the teal, kept faint (REAL LUX, α0.3) */
+  grainFilter() {
+    const f = el('filter', { id: 'grain', x: 0, y: 0, width: 1, height: 1 }, this.defs);
+    el('feTurbulence', { type: 'fractalNoise', baseFrequency: 0.9, numOctaves: 2, seed: 7, stitchTiles: 'stitch', result: 'n' }, f);
+    el('feColorMatrix', { in: 'n', type: 'matrix', values: '0 0 0 0 0.39  0 0 0 0 0.72  0 0 0 0 0.75  0 0 0 1.6 -0.75', result: 'g' }, f);
+    el('feComposite', { in: 'g', in2: 'SourceGraphic', operator: 'in' }, f);
   }
 
   soon() { if (!this.soonT) this.soonT = requestAnimationFrame(() => { this.soonT = 0; this.render(); }); }
@@ -364,7 +427,10 @@ export class UI {
     el('feMergeNode', { in: 'b2' }, mg); el('feMergeNode', { in: 'SourceGraphic' }, mg);
   }
 
-  /* Shadow pools where the lamps sit (DESIGN.md rule 5) */
+  /* Shadow pools where the lamps sit (DESIGN.md rule 5), and REAL LUX's depth (α0.3, rule 15): outside the drawing,
+     the floor under the basin falls away from the Core, tinted by the pen's colour at its very lowest, and the ceiling
+     over the top row falls away in the deep teal. Both fade to nothing at the canvas's edge, so the drawing keeps its
+     pure black, and the chamber relights when the colour changes. */
   shade() {
     const fl = el('linearGradient', { id: 'floor', x1: 0, y1: 0, x2: 0, y2: 1 }, this.defs);
     el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0 }, fl);
@@ -375,26 +441,53 @@ export class UI {
     el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0 }, tp);
     el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0.8 }, tp);
     el('rect', { x: 0, y: this.vt - 10, width: this.vw, height: 86, fill: 'url(#ceil)', 'pointer-events': 'none' }, this.svg);
+    this.depth();
   }
 
-  /* the shelf's edge (α0.2): one seam where the lamps' ground begins, lit by the Core at its middle and cooling
-     toward the sides, so he can always tell where the shelf starts. A tap below it reaches a lamp; in pen mode a line
-     that starts on a lamp and slides is still a line. */
+  /* the two bands outside the story frame: the basin's floor and the chamber's ceiling */
+  depth() {
+    const X = DB.realLux, f = this.frame, c = this.app.piece.color;
+    const tint = c === '#000000' ? DB.lamp.dim : lampOf(c);
+    const lowY = f.y + f.h;
+    if (this.vh - lowY > 2) {
+      const g = el('radialGradient', { id: 'basinFloor', gradientUnits: 'userSpaceOnUse', cx: this.core.x, cy: this.vh, r: this.vw * 0.62 }, this.defs);
+      el('stop', { offset: 0, 'stop-color': tint, 'stop-opacity': X.floor }, g);
+      el('stop', { offset: 0.45, 'stop-color': mix(tint, X.deep, 0.6), 'stop-opacity': X.floor * 0.45 }, g);
+      el('stop', { offset: 1, 'stop-color': X.deep, 'stop-opacity': 0 }, g);
+      const fade = el('linearGradient', { id: 'floorFade', x1: 0, y1: 0, x2: 0, y2: 1 }, this.defs);
+      el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0 }, fade);
+      el('stop', { offset: 0.5, 'stop-color': '#000', 'stop-opacity': 1 }, fade);
+      const m = el('mask', { id: 'floorMask', maskContentUnits: 'userSpaceOnUse', style: 'mask-type: alpha' }, this.defs);
+      el('rect', { x: 0, y: lowY, width: this.vw, height: this.vh - lowY, fill: 'url(#floorFade)' }, m);
+      el('rect', { x: 0, y: lowY, width: this.vw, height: this.vh - lowY, fill: 'url(#basinFloor)', mask: 'url(#floorMask)', 'pointer-events': 'none', 'data-lux': 'floor' }, this.svg);
+    }
+    if (f.y > 2) {
+      const g = el('linearGradient', { id: 'luxCeil', x1: 0, y1: 0, x2: 0, y2: 1 }, this.defs);
+      el('stop', { offset: 0, 'stop-color': X.deep, 'stop-opacity': X.ceiling }, g);
+      el('stop', { offset: 1, 'stop-color': X.deep, 'stop-opacity': 0 }, g);
+      el('rect', { x: 0, y: 0, width: this.vw, height: f.y, fill: 'url(#luxCeil)', 'pointer-events': 'none', 'data-lux': 'ceiling' }, this.svg);
+    }
+  }
+
+  /* the shelf's edge (α0.2), now the basin's seam (α0.3): an arc round the Core, lit by it at its middle and cooling
+     toward the walls, so he can always tell where the lamps' ground begins. A tap below it reaches a lamp; in pen mode a
+     line that starts on a lamp and slides is still a line. */
   shelfEdge(c, m) {
-    const y = this.edgeY(), lampC = c === '#000000' ? DB.lamp.dim : lampOf(c);
+    const B = this.basin, lampC = c === '#000000' ? DB.lamp.dim : lampOf(c);
+    const x0 = 6, x1 = this.vw - 6, top = this.basinY(B.x);
     const id = 'edge' + (this.gid++);
-    const g = el('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: 20, y1: y, x2: this.vw - 20, y2: y }, this.defs);
+    const g = el('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: x0, y1: top, x2: x1, y2: top }, this.defs);
     el('stop', { offset: 0, 'stop-color': DB.lamp.off, 'stop-opacity': 0 }, g);
     el('stop', { offset: 0.5, 'stop-color': mix(lampC, DB.lamp.off, 0.55) }, g);
     el('stop', { offset: 1, 'stop-color': DB.lamp.off, 'stop-opacity': 0 }, g);
     const op = m === 'rest' || m === 'strings' ? 0.9 : 0.35;
-    el('path', { d: `M20 ${y} H${this.vw - 20}`, stroke: `url(#${id})`, 'stroke-width': 1, 'stroke-opacity': op, filter: 'url(#gSoft)', 'data-edge': '1' }, this.svg);
+    const d = `M${x0} ${this.basinY(x0)} A${B.rx} ${B.ry} 0 0 1 ${x1} ${this.basinY(x1)}`;
+    el('path', { d, stroke: `url(#${id})`, 'stroke-width': 1, fill: 'none', 'stroke-opacity': op, filter: 'url(#gSoft)', 'data-edge': '1' }, this.svg);
   }
 
-  /* where the shelf begins: just above the highest lamp's touch reach */
+  /* where the basin's seam is highest: straight above the Core */
   edgeY() {
-    const top = Math.min(...this.tools.map(t => t.y), this.core.y) - DB.shelf.target / 2;
-    return Math.round(top - 8);
+    return Math.round(this.basinY(this.core.x));
   }
 
   /* the pen just picked, named for a moment above the Core */
@@ -403,12 +496,16 @@ export class UI {
     t.textContent = this.note.text;
   }
 
-  /* the near side of a control catches the Core's colour */
+  /* REAL LUX (α0.3): a lamp is black glass with a satin face. Its body is matte, and the side facing the Core
+     carries one sharp catch of its light: the paint stays the body's colour across the far side, then turns to the
+     catch over a short step (DB.realLux.catchFrom → catchTo of the way across, toward the Core). */
   coreLit(x, y, base, lit) {
-    const id = 'cl' + (this.gid++);
+    const id = 'cl' + (this.gid++), X = DB.realLux;
     const dx = this.core.x - x, dy = this.core.y - y, L = Math.hypot(dx, dy) || 1;
     const g = el('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: x - dx / L * 14, y1: y - dy / L * 14, x2: x + dx / L * 14, y2: y + dy / L * 14 }, this.defs);
-    el('stop', { offset: 0, 'stop-color': base }, g);
+    el('stop', { offset: 0, 'stop-color': mix(base, '#000000', 0.25) }, g);
+    el('stop', { offset: X.catchFrom, 'stop-color': base }, g);
+    el('stop', { offset: X.catchTo, 'stop-color': lit }, g);
     el('stop', { offset: 1, 'stop-color': lit }, g);
     return `url(#${id})`;
   }
@@ -445,8 +542,10 @@ export class UI {
       for (let i = -2; i <= 2; i++) d.push(`M${x + i * 4 - 2} ${y - 11} Q${x + i * 4 + 3} ${y} ${x + i * 4 - 1} ${y + 11}`);
       el('path', { d: d.join(' '), stroke: paint, 'stroke-width': 1.1, fill: 'none', filter: f }, g);
     } else if (t.id === 'shadow') {
-      el('circle', { cx: x, cy: y, r: 10, fill: 'none', stroke: paint, 'stroke-width': 2, filter: f }, g);
-      el('circle', { cx: x + 4, cy: y - 3, r: 9, fill: '#000' }, g);
+      /* the crescent as its own shape (α0.3): a disc's worth of moon, thick at its back, thinning to two tips. It was a
+         ring with a black disc laid over it, which showed as a black ball over the teal background (his test, 20 Dec). */
+      const moon = `M${x + 8.07} ${y + 5.9} A10 10 0 1 1 ${x - 3.41} ${y - 9.4} A9.6 9.6 0 1 0 ${x + 8.07} ${y + 5.9} Z`;
+      el('path', { d: moon, fill: paint, filter: f }, g);
     } else {
       el('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: paint, 'stroke-width': 1.4, 'stroke-dasharray': '2.5 3', filter: f }, g);
     }
@@ -459,36 +558,27 @@ export class UI {
     }
   }
 
-  icon(d, x, y, colour, opts = {}) {
-    el('path', Object.assign({ d, stroke: colour, 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#gSoft)' }, opts), this.svg);
+  icon(d, x, y, colour, opts = {}, parent = this.svg) {
+    el('path', Object.assign({ d, stroke: colour, 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#gSoft)' }, opts), parent);
   }
 
+  /* the top row (α0.3): only what is rare stays up here: the guide, the menu tone, save */
   top() {
-    const ty = this.vt + 30, vw = this.vw, off = DB.lamp.dim, p = this.app.piece;
-    const canUndo = p.ops.length > 0, canRedo = p.redo.length > 0;
-    const u = { x: 30, y: ty }, r = { x: 74, y: ty }, b = { x: 118, y: ty };
-    this.icon(`M${u.x + 7} ${u.y + 6} A8 8 0 1 0 ${u.x - 7} ${u.y + 2} M${u.x - 11} ${u.y - 3} L${u.x - 7} ${u.y + 2} L${u.x - 2} ${u.y - 2}`, 0, 0, off, { 'stroke-opacity': canUndo ? 1 : 0.4 });
-    this.icon(`M${r.x - 7} ${r.y + 6} A8 8 0 1 1 ${r.x + 7} ${r.y + 2} M${r.x + 11} ${r.y - 3} L${r.x + 7} ${r.y + 2} L${r.x + 2} ${r.y - 2}`, 0, 0, off, { 'stroke-opacity': canRedo ? 1 : 0.4 });
+    const ty = this.vt + 30, vw = this.vw, off = DB.lamp.dim;
+    const b = { x: 30, y: ty }, M = { x: vw / 2, y: ty }, S = { x: vw - 30, y: ty };
     /* the book: the guide and the feedback box */
     this.icon(`M${b.x} ${b.y - 6} V${b.y + 8} M${b.x} ${b.y - 6} Q${b.x - 5} ${b.y - 9} ${b.x - 10} ${b.y - 7} V${b.y + 7} Q${b.x - 5} ${b.y + 5} ${b.x} ${b.y + 8} M${b.x} ${b.y - 6} Q${b.x + 5} ${b.y - 9} ${b.x + 10} ${b.y - 7} V${b.y + 7} Q${b.x + 5} ${b.y + 5} ${b.x} ${b.y + 8}`, 0, 0, this.mode === 'guide' ? DB.lamp.catch : off);
     /* the half moon: menu tone */
-    const M = { x: vw / 2, y: ty };
     el('circle', { cx: M.x, cy: M.y, r: 8, fill: 'none', stroke: off, 'stroke-width': 1.4 }, this.svg);
     el('path', { d: `M${M.x} ${M.y - 8} A8 8 0 0 ${this.tone === 'dusk' ? 0 : 1} ${M.x} ${M.y + 8} Z`, fill: this.T().edge, 'fill-opacity': 0.9 }, this.svg);
-    const S = { x: vw - 74, y: ty }, L = { x: vw - 30, y: ty }, N = { x: vw - 118, y: ty };
-    this.penLamp(N, off);
     this.icon(`M${S.x} ${S.y - 9} V${S.y + 3} M${S.x - 5} ${S.y - 2} L${S.x} ${S.y + 3} L${S.x + 5} ${S.y - 2} M${S.x - 9} ${S.y + 9} H${S.x + 9}`, 0, 0, this.mode === 'save' ? DB.lamp.catch : off);
-    [-6, 0, 6].forEach((dy, i) => this.icon(`M${L.x - 10 + i * 2} ${L.y + dy} H${L.x + 10 - i * 2}`, 0, 0, i === 1 ? mix(p.color === '#000000' ? DB.lamp.dim : p.color, '#000000', 0.15) : (this.mode === 'layers' ? DB.lamp.catch : off)));
-    const cnt = el('text', { x: L.x + 1, y: L.y + 24, 'font-size': 11, fill: off, 'text-anchor': 'middle', 'font-variant-numeric': 'tabular-nums' }, this.svg);
-    cnt.textContent = String(p.layers.length);
     const hits = [
-      [u, 'undo', () => { this.app.undo(); this.render(); }],
-      [r, 'redo', () => { this.app.redo(); this.render(); }],
-      [b, 'guide', () => this.setMode(this.mode === 'guide' ? 'rest' : 'guide')],
+      [b, 'guide', () => {
+        this.page = null;
+        this.setMode(this.mode === 'guide' ? 'rest' : 'guide');
+      }],
       [M, 'tone', () => { this.tone = this.tone === 'deep' ? 'dusk' : 'deep'; this.opts.setSetting('tone', this.tone); this.applyTone(); this.render(); }],
-      [N, 'pen', () => this.togglePen()],
-      [S, 'save', () => this.openSave()],
-      [L, 'layers', () => this.setMode(this.mode === 'layers' ? 'rest' : 'layers')]
+      [S, 'save', () => this.openSave()]
     ];
     for (const [pt, name, fn] of hits) {
       const hit = el('rect', { x: pt.x - 22, y: pt.y - 22, width: 44, height: 44, fill: 'transparent', 'data-hit': name }, this.svg);
@@ -511,20 +601,80 @@ export class UI {
     seam.addEventListener('pointerdown', e => this.drag(e, set, () => { this.opts.setSetting('bright', this.app.r.bright); this.render(); }));
   }
 
+  /* the basin's rim (α0.3): undo and redo up the left wall, layers and the finger / pen switch up the right wall.
+     They stand furthest from the Core, so they catch the least of its light; what is in use catches more. */
+  rimLamps(m) {
+    const p = this.app.piece, live = m === 'rest' || m === 'layers' || m === 'save' || m === 'guide';
+    const shown = live ? 1 : 0;
+    const g = el('g', { opacity: shown, 'data-rim': '1' }, this.svg);
+    const far = mix(DB.lamp.catch, DB.lamp.off, 0.38);
+    const paint = (t, on) => this.coreLit(t.x, t.y, on ? DB.lamp.dim : DB.lamp.off, on ? DB.lamp.catch : far);
+    const fns = {
+      undo: t => this.icon(arrow(t, -1), 0, 0, paint(t, false), { 'stroke-opacity': p.ops.length ? 1 : 0.4 }, g),
+      redo: t => this.icon(arrow(t, 1), 0, 0, paint(t, false), { 'stroke-opacity': p.redo.length ? 1 : 0.4 }, g),
+      layers: t => this.layersLamp(t, paint(t, m === 'layers'), g),
+      pen: t => this.penLamp(t, paint(t, this.pen), g)
+    };
+    const taps = {
+      undo: () => {
+        this.app.undo();
+        this.render();
+      },
+      redo: () => {
+        this.app.redo();
+        this.render();
+      },
+      layers: () => this.setMode(m === 'layers' ? 'rest' : 'layers'),
+      pen: () => this.togglePen()
+    };
+    for (const t of this.rim) {
+      fns[t.id](t);
+      if (!live) continue;
+      const hit = el('rect', { x: t.x - 22, y: t.y - 22, width: 44, height: 44, fill: 'transparent', 'data-hit': t.id }, g);
+      this.press(hit, taps[t.id], null, true, true);
+    }
+  }
+
+  /* the layers lamp: three sheets, the middle one in the pen's colour, the count just above it */
+  layersLamp(L, paint, g) {
+    const p = this.app.piece;
+    [-6, 0, 6].forEach((dy, i) => this.icon(`M${L.x - 10 + i * 2} ${L.y + dy} H${L.x + 10 - i * 2}`, 0, 0,
+      i === 1 ? mix(p.color === '#000000' ? DB.lamp.dim : lampOf(p.color), '#000000', 0.15) : paint, {}, g));
+    const cnt = el('text', { x: L.x, y: L.y - 12, 'font-size': 11, fill: DB.lamp.dim, 'text-anchor': 'middle', 'font-variant-numeric': 'tabular-nums' }, g);
+    cnt.textContent = String(p.layers.length);
+  }
+
   /* the finger / pen switch (α0.2): a fingertip in finger mode, a nib in pen mode, lit by the Core like every lamp;
      sits top right with the other things set once and left (the top row keeps what is rare) */
-  penLamp(N, off) {
+  penLamp(N, lit, g) {
     const x = N.x, y = N.y;
-    const lit = this.pen ? this.coreLit(x, y, DB.lamp.dim, DB.lamp.catch) : off;
     if (this.pen) {
-      this.icon(`M${x - 3} ${y - 10} L${x + 3} ${y - 10} L${x + 3} ${y + 2} L${x} ${y + 10} L${x - 3} ${y + 2} Z M${x} ${y + 2} V${y + 6}`, 0, 0, lit);
+      this.icon(`M${x - 3} ${y - 10} L${x + 3} ${y - 10} L${x + 3} ${y + 2} L${x} ${y + 10} L${x - 3} ${y + 2} Z M${x} ${y + 2} V${y + 6}`, 0, 0, lit, {}, g);
     } else {
-      this.icon(`M${x - 5} ${y + 10} V${y - 4} A5 5 0 0 1 ${x + 5} ${y - 4} V${y + 10} M${x - 2.5} ${y - 4} A2.5 2.5 0 0 1 ${x + 2.5} ${y - 4}`, 0, 0, lit);
+      this.icon(`M${x - 5} ${y + 10} V${y - 4} A5 5 0 0 1 ${x + 5} ${y - 4} V${y + 10} M${x - 2.5} ${y - 4} A2.5 2.5 0 0 1 ${x + 2.5} ${y - 4}`, 0, 0, lit, {}, g);
     }
     if (this.note && this.note.at === 'switch') {
-      const t = el('text', { x, y: y + 26, 'font-size': 11, fill: DB.lamp.catch, 'text-anchor': 'middle' }, this.svg);
+      const t = el('text', { x: x + 16, y: y - 28, 'font-size': 11, fill: DB.lamp.catch, 'text-anchor': 'end' }, g);
       t.textContent = this.note.text;
     }
+  }
+
+  /* REAL LUX (α0.3): a smoked membrane drawn in the chamber. A real shadow under it, a face that smokes denser
+     toward its foot, a fine grain in it, and its edge lit on the left and top: from the pen's colour where it faces
+     the Core, cooling into the teal. Used by the pen strings and the colour ramp. */
+  membrane(x, y, w, hh, lampC) {
+    const T = this.T(), id = 'mf' + (this.gid++), ed = 'me' + (this.gid++);
+    const face = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, this.defs);
+    el('stop', { offset: 0, 'stop-color': mix(T.face, T.edge, 0.18), 'stop-opacity': T.alpha }, face);
+    el('stop', { offset: 1, 'stop-color': T.face, 'stop-opacity': Math.min(0.96, T.alpha + 0.06) }, face);
+    const edge = el('linearGradient', { id: ed, gradientUnits: 'userSpaceOnUse', x1: x, y1: y + hh, x2: x + w, y2: y }, this.defs);
+    el('stop', { offset: 0, 'stop-color': mix(lampC, T.edge, 0.5) }, edge);
+    el('stop', { offset: 0.45, 'stop-color': T.edge }, edge);
+    el('stop', { offset: 1, 'stop-color': T.edge, 'stop-opacity': 0 }, edge);
+    el('rect', { x: x + 2, y: y + 8, width: w, height: hh, rx: 14, fill: '#000', 'fill-opacity': 0.55, filter: 'url(#gWide)' }, this.svg);
+    el('rect', { x, y, width: w, height: hh, rx: 14, fill: `url(#${id})` }, this.svg);
+    el('rect', { x, y, width: w, height: hh, rx: 14, fill: '#000', filter: 'url(#grain)', opacity: DB.realLux.grain }, this.svg);
+    el('path', { d: `M${x + 0.5} ${y + hh - 14} V${y + 14} A13.5 13.5 0 0 1 ${x + 14} ${y + 0.5} H${x + w - 14}`, stroke: `url(#${ed})`, 'stroke-width': 1, fill: 'none' }, this.svg);
   }
 
   /* ---------- pen strings ---------- */
@@ -538,7 +688,7 @@ export class UI {
     const x0 = left ? 18 : this.vw - 18 - panelW;
     const y0 = t.y - 46, y1 = Math.max(this.vt + 120, t.y - 300);
     const T = this.T();
-    el('rect', { x: x0, y: y1 - 36, width: panelW, height: (y0 - y1) + 46, rx: 14, fill: T.face, 'fill-opacity': T.alpha }, this.svg);
+    this.membrane(x0, y1 - 36, panelW, (y0 - y1) + 46, lampC);
     names.forEach((name, i) => {
       const x = x0 + 32 + i * gap;
       const key = name === 'softness' ? 'softness' : name;
@@ -546,7 +696,11 @@ export class UI {
       const yv = y0 + (y1 - y0) * v;
       el('path', { d: `M${t.x} ${t.y - 18} C${t.x} ${y0 + 4} ${x} ${y0 + 20} ${x} ${y0}`, stroke: DB.lamp.dim, 'stroke-width': 1, fill: 'none', 'stroke-opacity': 0.7 }, this.svg);
       el('path', { d: `M${x} ${y0} V${y1}`, stroke: DB.lamp.off, 'stroke-width': 2, 'stroke-linecap': 'round' }, this.svg);
-      el('path', { d: `M${x} ${y0} V${yv}`, stroke: lampC, 'stroke-width': 2, 'stroke-linecap': 'round', filter: 'url(#gSoft)' }, this.svg);
+      const sg = 'sg' + (this.gid++);
+      const gr = el('linearGradient', { id: sg, gradientUnits: 'userSpaceOnUse', x1: x, y1: y0, x2: x, y2: y1 }, this.defs);
+      el('stop', { offset: 0, 'stop-color': lampC }, gr);
+      el('stop', { offset: 1, 'stop-color': mix(lampC, DB.realLux.deep, 0.55) }, gr);
+      el('path', { d: `M${x} ${y0} V${yv}`, stroke: `url(#${sg})`, 'stroke-width': 2, 'stroke-linecap': 'round', filter: 'url(#gSoft)' }, this.svg);
       el('circle', { cx: x, cy: yv, r: 8, fill: '#000', stroke: lampC, 'stroke-width': 1.6, filter: 'url(#gTight)' }, this.svg);
       el('circle', { cx: x, cy: yv, r: 2.8, fill: lampOf(mix(lampC, '#ffffff', 0.6)) }, this.svg);
       const lab = el('text', { x, y: y1 - 14, 'font-size': 12, fill: lampOf(mix(lampC, '#ffffff', 0.35)), 'text-anchor': 'middle' }, this.svg);
@@ -563,6 +717,8 @@ export class UI {
     /* the dab: what this pen lays right now, at its real size on the screen */
     const dabC = lampOf(c);
     const scale = this.frame.w / W;
+    const svgRoot = this.svg;
+    this.svg = el('g', { 'data-tour': 'dab' }, svgRoot);
     const rad = Math.min(30, Math.max(0.5, DB.sizeRange[0] * Math.pow(DB.sizeRange[1] / DB.sizeRange[0], s.size) * scale));
     const dx = left ? x0 + panelW + 40 : x0 - 40, dy = y1 + 30;
     if (tool === 'glow') {
@@ -580,6 +736,9 @@ export class UI {
     } else {
       el('circle', { cx: dx, cy: dy, r: rad, fill: dabC, 'fill-opacity': s.opacity, stroke: c === '#000000' ? DB.lamp.dim : 'none' }, this.svg);
     }
+    /* the dab's touch-free frame, so the guide's tour can light it at any size */
+    el('circle', { cx: dx, cy: dy, r: 16, fill: 'none', stroke: 'none' }, this.svg);
+    this.svg = svgRoot;
   }
 
   /* ---------- colours: yours inside, Instagram's nine outside, a ramp on hold ---------- */
@@ -627,7 +786,7 @@ export class UI {
     if (this.mode === 'ramp') {
       const steps = rampOf(this.rampBase);
       const sy = this.core.y - 272, sx0 = 46, sx1 = this.vw - 46;
-      el('rect', { x: sx0 - 30, y: sy - 34, width: sx1 - sx0 + 60, height: 82, rx: 14, fill: T.face, 'fill-opacity': T.alpha }, this.svg);
+      this.membrane(sx0 - 30, sy - 34, sx1 - sx0 + 60, 82, lampOf(this.rampBase === '#000000' ? DB.lamp.catch : this.rampBase));
       el('path', { d: `M${sx0} ${sy} H${sx1}`, stroke: '#263c40', 'stroke-width': 1 }, this.svg);
       steps.forEach((c, i) => {
         const pt = { x: sx0 + (sx1 - sx0) * i / (steps.length - 1), y: sy };
@@ -654,11 +813,16 @@ export class UI {
     const P = this.panel;
     P.innerHTML = '';
     P.className = 'mode-' + this.mode;
-    P.style.top = (this.vt + 62) + 'px';
-    P.style.maxHeight = (this.vb - this.vt - 62 - 150) + 'px';
+    /* the layers rise from their lamp on the basin's rim (α0.3); save and the guide hang from the top row */
+    const fromRim = this.mode === 'layers';
+    const pl = this.vw - 12 - 204, seam = Math.min(this.basinY(pl), this.basinY(this.vw - 12)) - 10;
+    P.style.top = fromRim ? 'auto' : (this.vt + 62) + 'px';
+    P.style.bottom = fromRim ? (this.vh - seam) + 'px' : 'auto';
+    P.style.maxHeight = (fromRim ? seam - this.vt - 62 : this.edgeY() - 12 - this.vt - 62) + 'px';
     if (this.mode === 'layers') this.layersPanel(P);
     else if (this.mode === 'save') this.savePanel(P);
     else if (this.mode === 'guide') this.guidePanel(P);
+    if (fromRim) P.scrollTop = P.scrollHeight;   /* the layers open at the end nearest their lamp: new layer, background */
   }
 
   layersPanel(P) {
@@ -700,6 +864,7 @@ export class UI {
       sk.addEventListener('click', () => { if (app.addLayer(true)) this.render(); });
     }
     const bg = h('div', 'mem bg', P);
+    bg.dataset.tour = 'background';
     h('div', 'head', bg, 'background');
     const sw = h('div', 'swatches', bg);
     for (const b of DB.backgrounds) {
@@ -718,6 +883,7 @@ export class UI {
     if (this.saveWhat === 'sketch layer' && !hasSketch) this.saveWhat = 'whole piece';
     const group = (title, opts, key) => {
       const g = h('div', 'mem group', P);
+      g.dataset.tour = title;
       h('div', 'head', g, title);
       for (const o of opts) {
         const b = h('button', 'opt' + (this[key] === o ? ' on' : ''), g);
@@ -808,15 +974,27 @@ export class UI {
     a.href = this.lastPicture.url; a.download = this.lastPicture.name;
   }
 
+  /* the book (α0.3): the guide's rooms, and from its foot the feedback box and the build page */
   guidePanel(P) {
-    const pages = guidePages(this.app, this.opts.version);
-    this.page = this.page || pages[0].id;
-    const nav = h('div', 'pages', P);
-    for (const pg of pages) {
-      const b = h('button', 'chip' + (pg.id === this.page ? ' on' : ''), nav, pg.title);
-      b.addEventListener('click', () => { this.page = pg.id; this.render(); });
+    if (!this.page) {
+      this.guide.panel(P);
+      return;
     }
-    const pg = pages.find(x => x.id === this.page);
+    const nav = h('div', 'pages', P);
+    const back = h('button', 'chip', nav, '‹ the guide');
+    back.dataset.hit = 'guide-back';
+    back.addEventListener('click', () => {
+      this.page = null;
+      this.render();
+    });
+    for (const [id, title] of [['feedback', 'feedback'], ['build', 'the build']]) {
+      const c = h('button', 'chip' + (this.page === id ? ' on' : ''), nav, title);
+      c.addEventListener('click', () => {
+        this.page = id;
+        this.render();
+      });
+    }
+    const pg = guidePages(this.app, this.opts.version).find(x => x.id === this.page);
     const body = h('div', 'mem page', P);
     h('div', 'head', body, pg.title);
     for (const para of pg.body) h('p', null, body, para);
@@ -872,59 +1050,23 @@ export class UI {
   }
 }
 
+/* undo's arrow (d -1) and redo's (d 1): an arc turning back on itself, its head at the open end */
+function arrow(t, d) {
+  const x = t.x, y = t.y, sw = d > 0 ? 1 : 0;
+  return `M${x - 7 * d} ${y + 6} A8 8 0 1 ${sw} ${x + 7 * d} ${y + 2} M${x + 11 * d} ${y - 3} L${x + 7 * d} ${y + 2} L${x + 2 * d} ${y - 2}`;
+}
+
 function hexA(hex, a) {
   const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 }
 
+/* the two pages that stay in the book beside the guide's rooms (the old eight-page text guide went in α0.3) */
 function guidePages(app, version) {
   return [
-    { id: 'core', title: 'the Core', body: [
-      'The one light in the app. It sits at the bottom, in the colour your pen holds, and every lamp around it is lit by it.',
-      'Tap it and your colours fan out of it. Tap a colour to take it. Hold a colour and its ramp slides out, from black through the colour to white: pick any step.',
-      'Your own colours sit nearest the light: your prism, Nate-RGB and your deep cosmic teal. Instagram\'s nine sit around them.',
-      'The drop just above the Core is the scoop. Tap it, then touch the picture: the drop hangs over your finger and shows the colour under it. Lift to take it. Scoop a neon\'s edge and lay its colour around it with a see-through pencil.'
-    ] },
-    { id: 'lux', title: 'light pens', body: [
-      'On the left, the light. The pencil lays flat, full colour; at low opacity it is your highlighter. The glow pen is neon: a white tube, its colour held in a thin edge, a tight glow hugging it and a faint halo feathering into black. Where neons cross the light adds up toward white. It never goes flat white.',
-      'Hold a pen and its strings rise: size, softness (focused to shining), opacity and taper. Slide along a string to set it. The dab beside them is what the pen lays right now.',
-      'Taper thins the tail when your finger lifts while still moving, like a flick. At zero the line stays as wide as you set it. It never rounds a corner.'
-    ] },
-    { id: 'umbra', title: 'dark tools', body: [
-      'On the right, the Shadow. The mesh marker lays a web: your finger lays the spine exactly where it went, and strands sprout off it, uneven, some silk-thin, some heavy. They reach out and snap onto lines already there, on any visible layer. Opacity is how see-through each strand is; where strands cross they stack darker, so light breaks through the gaps in shards.',
-      'Catch is how much the strands catch the light they lie across, on their edges, like cracked glass. At zero they stay plain dark.',
-      'The shadow tool lays solid dark. Softness runs its edge from defined (a lip, a socket) to muted (a tooth half lost in haze).',
-      'The eraser takes light and dark away, back to nothing.',
-      'In front and behind: dark drawn after light covers it, light drawn after dark shines over it. Across layers the upper layer wins the same way.'
-    ] },
-    { id: 'pen', title: 'pen mode', body: [
-      'The switch at the top right, beside save, picks how you draw: a fingertip for finger mode, a nib for pen mode. The phone cannot tell a pen from a finger, so the app never guesses. It keeps the mode you pick.',
-      'In pen mode a resting hand never draws. A contact as big as a palm does nothing and the lamps stay on, so you can tap a tool with the pen while your hand lies on the glass. If a line starts and the contact turns out to be your hand, the line is taken back.',
-      'Pen mode gives every pen one more string: steady. On a slant, a pen tip jumps from one line of the screen\'s touch grid to the next, so a slow diagonal comes in as small waves. Steady calms them. At zero the line is exactly where your pen went. Raise it and slow lines settle, while fast lines and corners pass through untouched.',
-      'The higher steady is, the more the line trails the tip while you draw. When you lift, it lands exactly where the tip was.',
-      'Finger mode is the app as it was: nothing in it changed.'
-    ] },
-    { id: 'layers', title: 'layers', body: [
-      'Tap the layers lamp, top right. Each part of a piece on its own layer, its glow its own: the arrow can glow without the legs blooming.',
-      'Tap a row to draw on it. The eye hides or shows it. Hold a row and "remove" appears; every removal can be undone.',
-      'The sketch layer is for a comp sketch: you see it while you draw, it never goes into the piece, and it saves on its own.',
-      'The background sits under every layer: black, your teal\'s dark step, or none. It can change at any time, because it is never painted into the strokes.',
-      `This phone holds ${app.ceiling} layers. That number was measured here, not guessed.`
-    ] },
-    { id: 'save', title: 'save', body: [
-      'The piece saves on the phone as you draw and reopens where you left it.',
-      'Save to photos makes the story picture, 1206 by 2144: the whole piece, the layer you are on, or the sketch layer. As drawn keeps the background; see-through keeps the light as coverage; on black is the honest one for light, for apps that stack it as light.',
-      'Key colour lays the piece on one flat colour, green, blue or magenta, for a video editor that cuts a colour out (a chroma key). The app suggests the one furthest from your colours; you can pick another.',
-      'If the share sheet does not offer to save it, the picture opens on its own: press and hold it to save.'
-    ] },
-    { id: 'view', title: 'the view', body: [
-      'While your finger is down, every lamp goes out: only you, the drawing and the dark.',
-      'The half moon at the top switches the menus between deep and dusk. Both stay dark; dusk is lifted and see-through.',
-      'The seam on the left edge dims your screen for drawing in the dark. It never touches the saved picture.'
-    ] },
     { id: 'build', title: 'the build', body: [
       `Crudus Lux <> Ex Umbra ${version}. Designed and directed by Nate; built by Claude.`,
-      'These numbers come from this phone, while you draw.'
+      `These numbers come from this phone, while you draw. It holds ${app.ceiling} layers, measured here.`
     ] },
     { id: 'feedback', title: 'feedback', body: [
       'Anything that felt off while drawing. It stays on this phone until you copy it into the chat.'

@@ -1,5 +1,18 @@
+PASS the home comes up on open
+PASS the home moves while it waits (its own loop is running)
+PASS the home loop keeps its frames (this machine, no graphics card)  · 60 fps, worst frame 17 ms
+/home/claude/cl/tools/check.py:472: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  px = list(shot.getdata())
+PASS the home draws the diamond (lit pixels)  · 59078 lit
+PASS the home has no white  · 0 near-white pixels
+/home/claude/cl/tools/check.py:480: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  n = sum(1 for q in sh.getdata() if max(q) > 60)
+PASS the home at 0.3 s: the Core lights first  · 4021 lit of 59078 at rest
+PASS the home at 1.0 s: the light half is drawn  · 20987 lit of 59078 at rest
+PASS the home at 1.9 s: the mesh weaves in  · 51692 lit of 59078 at rest
+PASS "draw" takes the home away and the chamber is under the finger
 PASS loads with no page errors
-PASS the build carries its own version  · α0.1.1
+PASS the build carries its own version  · α0.3
 PASS the layer ceiling is measured and shown  · 12 layers
 PASS the clean line: every corner of a fast zigzag holds light at the turn  · corner light 241, 241, 241
 PASS no beads along a stroke (even light along its length)  · variation 0.0% of mean 241
@@ -17,16 +30,16 @@ PASS neon at max size: the colour lives at the edge, not inside  · edge saturat
 PASS neon at max size: the glow stays close (reach under one tube width)  · glow reaches 63 px past a 240 px tube
 PASS neon at default size: white core, colour edge  · core [245, 240, 242]
 PASS mesh: light in the gaps is as bright as bare light  · brightest gap 100% of bare
-PASS mesh: under a strand the light drops  · darkest strand 2% of bare
+PASS mesh: under a strand the light drops  · darkest strand 1% of bare
 PASS mesh: the web spreads across the band (not one line)  · 45% of the band under strands
-PASS mesh: strands stack darker where they cross (more than one depth of dark)  · darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
-PASS mesh: the strands are kept on the stroke  · 212 strands
+PASS mesh: strands stack darker where they cross (more than one depth of dark)  · darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
+PASS mesh: the strands are kept on the stroke  · 237 strands
 PASS mesh: undo then redo draws the very same web
-PASS mesh: more passes let less light through  · 178 → 133
-PASS mesh: strands snap onto lines on another visible layer  · 52 strands end on the pencil line
+PASS mesh: more passes let less light through  · 173 → 130
+PASS mesh: strands snap onto lines on another visible layer  · 56 strands end on the pencil line
 PASS mesh: a hidden layer is not snapped to  · 0
-PASS mesh: a stroke saved before the web gets its web when it is drawn again  · 221 strands
-PASS mesh catch: strand edges catch the light they lie across  · 176 → 200
+PASS mesh: a stroke saved before the web gets its web when it is drawn again  · 215 strands
+PASS mesh catch: strand edges catch the light they lie across  · 187 → 206
 PASS tap the scoop: it waits for a touch on the picture
 PASS scoop: lifting takes the colour under the finger  · #f0f3f5 vs [240, 243, 245]
 PASS scoop: the drop closes and the pen is ready to draw
@@ -36,7 +49,7 @@ PASS shadow: the defined end is a hard edge  · edge 2 px wide
 PASS shadow: the muted end is a slow fade  · edge 44 px wide
 PASS pure black reads against the dark-colour background  · black 0 vs background 56
 PASS undo: the picture equals, pixel for pixel, the picture at that stroke  · 658543139 / 658543139
-PASS redo brings it back the same  · 1366175731 / 1366175731
+PASS redo brings it back the same  · 3153184470 / 3153184470
 PASS undo all the way back is an empty canvas
 PASS a new layer is added and becomes the one drawn on
 PASS the eye hides a layer (the picture returns to without it)
@@ -85,7 +98,23 @@ PASS every colour has a ramp
 PASS the half moon switches the menus to dusk
 PASS and back to deep
 PASS the brightness seam dims the view  · 0.54
-PASS the book opens the guide
+PASS the book shows a card per room (6) and no text pages
+PASS a room opens to one line and its numbered steps  · 67 chars, 7 steps
+PASS every step title is short
+PASS every room's tour lights each real control, its card on screen and off the control
+PASS the tours give back the pen in hand  · pencil → pencil
+PASS a finished tour turns its card into an index  · ["chamber","colours","layers","pen","save","strings"]
+PASS the pen room puts pen mode back as it was
+PASS its card now says "index · what is here"  · index · what is here
+PASS the index is remembered after a reload
+PASS an index offers "replay the tour"
+PASS a step tapped in the card lights only that control, and "got it" leaves  · [True, 'the layers lamp', 'got it']
+PASS back steps back, end leaves the tour
+PASS every button of the tour card is at least 44 tall
+PASS every button in the guide is at least 44 tall
+PASS a look at a step always ends back in the book  · the colours
+PASS the chamber card holds a glow pen line that draws itself  · dash offset 0
+PASS shadow vs eraser: apart on the teal, the same on black  · ['#000000', '#263c40'] / ['#000000', '#000000']
 PASS the build page shows the readout
 PASS the readout can show on the screen
 PASS the feedback box keeps what he typed
@@ -93,11 +122,59 @@ HANDS copy it for Claude puts the notes on the clipboard  · clipboard needs his
 PASS a stroke starting at the left edge draws (the seam does not steal it)
 PASS a second finger on undo mid-stroke does nothing
 PASS drawing on a hidden layer shows it again
+PASS finger mode is where the app starts
+PASS the switch: tap it and pen mode is on, with a short "pen mode" under it
+PASS the word goes again on its own
+PASS pen mode is remembered on the phone
+PASS pen mode at steady 0 lays exactly the points finger mode lays  · 18 points each
+PASS pen mode: a palm-size contact never draws and the lamps stay on  · ops 0, lamps 1
+PASS pen mode: with the hand resting, the pen can still tap a tool  · glow
+PASS pen mode: palm first, then the tip: the tip draws
+PASS pen mode: a line begun by a hand is taken back
+PASS pen mode: a line taken back on a hidden layer leaves the layer hidden
+PASS pen mode: a contact that reads as a hand only as it lifts lays nothing
+PASS pen mode: every pen carries steady as one more string, starting at 0
+PASS steady 1: his recorded slow diagonal lands with less than half its waves  · waves 6.1 → 1.4 story px (rms)
+PASS steady: the line starts and ends exactly at the tip  · end [918, 1088.4] vs [918, 1088.4]
+PASS steady 1: while drawing, the line trails the tip by under 4 mm  · 3.0 mm
+PASS steady: the pen pauses, still down, and the line lands at the tip  · [333, 490.9212341308594] vs tip [333.0, 490.9]
+PASS steady, at every value: corners of 90° and sharper stay within half a point  · worst cut 0.42 pt
+PASS steady, at every value: a fast zigzag keeps every corner (turns of 60°, within one point)  · worst cut 0.66 pt
+PASS the basin's seam runs above every lamp's touch reach, at that lamp  · closest 6.1 pt
+PASS a tap on a lamp picks that pen and names it above the Core
+PASS the name goes again on its own
+PASS pen mode: a line that starts on a lamp and slides is a line, the pen stays the same  · tool pencil, lines +1
+PASS the switch: tap it again and finger mode is back
+PASS finger mode: the glow pen carries its four strings, no steady
+HANDS pen mode on his phone: the palm, the waves at each steady value, the lag with the pen  · only his pen in his hand can tell
+PASS save: background offers as drawn, see-through, on black and key colour
+PASS key colour: green, blue and magenta, the one furthest from the piece suggested  · green is furthest from your colours
+PASS key colour: he can pick another
+PASS key colour: a pick holds for that save only; the next save suggests afresh  · green
+PASS key colour: the background is the key itself, flat  · [0.0, 255.0, 0.0, 255.0]
+PASS key colour: wherever the light reaches, the picture is exactly the piece on black (the glow's falloff whole)  · 47080 lit pixels, worst 0 of 255
+PASS key colour: cut out with a standard key (full colour detail), no green haze round the glow  · 43504 pixels round the glow, 0 tinted green
+PASS key colour: cut out with a standard key (video's halved colour detail), no green haze round the glow  · 43504 pixels round the glow, 0 tinted green
+PASS feedback: "done" shows above the box while typing and puts the keyboard away  · shown True, above 246 <= 246, put away True
 PASS every touch target is at least 44 x 44
 PASS no two touch targets overlap
 PASS no white in the chrome
+PASS the top row keeps only what is rare: the guide, the moon, save  · guide save tone
+PASS undo and redo climb the left wall, layers and the switch the right  · [['undo', 'left', 30], ['redo', 'left', 82], ['layers', 'right', 30], ['pen', 'right', 82]]
+PASS the rim lamps are drawn (undo, redo, three sheets, the switch)  · 6 strokes
+PASS the rim goes out while the strings are open (nothing under them can be pressed)  · ['0', 0]
+PASS the rim goes out while the colours are open (nothing under them can be pressed)  · ['0', 0]
+PASS the layers rise from their lamp and stop above the seam  · bottom 712, seam 722
+PASS no white in the menus, the guide or the tour (words, faces, edges)
+PASS the basin holds at 375, 390, 440 and 402 wide: no touch areas overlap, the seam clears them, nothing off screen  · 375: overlaps 0, seam 6.1, off-screen 0; 390: overlaps 0, seam 6.0, off-screen 0; 440: overlaps 0, seam 6.1, off-screen 0; 402: overlaps 0, seam 6.1, off-screen 0
+PASS behind the drawing it stays pure black (nothing drawn: the story frame above the seam)  · brightest 0
+PASS the floor carries the pen's colour at its lowest, and relights when it changes  · (61, 13, 31) → (29, 54, 55)
+PASS the ceiling falls away in the deep teal  · (10, 19, 20)
+PASS every lamp wears its satin face and one sharp catch (four stops)  · [4, 4, 4, 4, 4]
+PASS the strings stand in a smoked membrane with grain and a lit edge, each string running colour into teal  · [1, 1, 4]
+PASS the menus are smoked: grain, a real shadow, an edge lit from the pen into the teal  · [True, True, True]
 HANDS the line keeps up with his finger (no lag he notices)  · only his hand on his phone can tell; the readout gives the number
 HANDS frames a second in the heaviest state  · the floor is 28 on the phone; the readout gives the number
 HANDS the feel of the glow, the mesh and the shadow edge  · set by his eyes, in the dark, on the feel strips
 
-{'PASS': 95, 'FAIL': 0, 'NEEDS HIS HANDS': 6}
+{'PASS': 167, 'FAIL': 0, 'NEEDS HIS HANDS': 7}

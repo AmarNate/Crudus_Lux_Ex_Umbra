@@ -1,7 +1,7 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.2';
+export const VERSION = 'α0.3';
 
 export const DB = {
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
@@ -9,10 +9,20 @@ export const DB = {
   tools: ['pencil', 'glow', 'mesh', 'shadow', 'eraser'],
   lux: ['pencil', 'glow'],
   umbra: ['mesh', 'shadow', 'eraser'],
-  shelf: {                                    /* DESIGN.md rule 6 */
-    rx: 150, ry: 62, scale: 1.45, target: 44,
-    angles: { pencil: 168, glow: 136, mesh: 58, shadow: 26, eraser: -14 }
+  shelf: {                                    /* DESIGN.md rule 6: the pens stand on the basin's slope round the Core (α0.3) */
+    rx: 128, ry: 70, scale: 1.45, target: 44,
+    angles: { pencil: 184, glow: 146, mesh: 66, shadow: 32, eraser: -6 }
   },
+  /* the basin's rim (α0.3, DESIGN.md rule 14): what he reaches for mid-drawing, up the two walls.
+     inset: points from the side of the view; low and high: points up from the bottom of the view */
+  rim: { inset: 30, low: 30, high: 82, left: ['undo', 'redo'], right: ['layers', 'pen'] },
+  /* the basin's seam clears every lamp's touch reach by this many points (α0.3) */
+  basinClear: 6,
+  basinWide: 0.6,                            /* the seam's arc is this many view-widths wide (α0.3) */
+  /* REAL LUX (α0.3, DESIGN.md rule 15): obsidian and one light. floor / ceiling: how strongly the two bands outside the
+     drawing carry the pen's tint and the deep teal; catchFrom → catchTo: where across a lamp its satin face turns into
+     the sharp catch facing the Core; grain: how much of the teal grain shows in a membrane's face */
+  realLux: { deep: '#0c1718', floor: 0.3, ceiling: 0.85, catchFrom: 0.52, catchTo: 0.64, grain: 0.22 },
   /* which strings each pen carries (DESIGN.md: pen settings) */
   strings: {
     pencil: ['size', 'opacity', 'taper'],

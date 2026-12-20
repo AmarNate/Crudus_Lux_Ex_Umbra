@@ -1,4 +1,4 @@
-# Functions · α0.2
+# Functions · α0.3
 
 One line per thing he presses, what it should do, and how it is proven. Every line runs in `tools/check.py` on every build; lines that only his phone can prove are marked **his hands**.
 
@@ -20,8 +20,8 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | the glow pen, any size | neon: white tube, the colour in a thin edge, a tight glow, a faint halo | tube centre white, edge saturated, glow reach under one tube width at max size |
 | the mesh marker | the spine where the finger went, strands sprouting, snapping onto lines on visible layers, stacking darker where they cross | gaps as bright as bare light; more than one depth of dark; strands end on a pencil line on another layer; a hidden layer is not snapped to; undo then redo draws the same web |
 | the mesh's catch string | strand edges catch the light they lie across | band brighter with catch on |
-| undo / redo | every stroke taken back and brought forward | pixel hash equal to the picture at that stroke |
-| layers lamp | the layers fan in | rows, new layer, background |
+| undo / redo (α0.3: on the basin's left wall, undo low, redo high) | every stroke taken back and brought forward | pixel hash equal to the picture at that stroke; they stand on the left wall |
+| layers lamp (α0.3: on the basin's right wall, its count above it) | the layers rise from it and stop above the seam | rows, new layer, background; the menu's foot above the seam |
 | tap a row | that layer is drawn on | active layer read back |
 | the eye on a row | hides / shows the layer | picture equals the picture without it, then with it |
 | hold a row, then remove | the layer goes; undo brings it back with its strokes | pixel hash |
@@ -32,11 +32,19 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | save to photos | the share sheet, or the picture to press and hold | **his hands** for the camera roll |
 | the half moon | deep ↔ dusk | tone colour read back |
 | the brightness seam | dims the screen, never the file | view brightness and saved pixels read back |
-| the book | the guide, 8 pages | chips counted |
+| the book | the guide: a card per room (6), feedback and the build at its foot | 6 cards, no text pages |
+| a room's card | opens to one line and its numbered steps; tag "guide · new room" or "index · what is here" | lede under 110 characters, 7 steps in the chamber, every step title 4 words or fewer |
+| take the tour | walks the room's real controls: the dark closes round one at a time, a card says what it does (back, next / done, end) | every room: each step lights its control, the card on screen and off the control, no step skipped |
+| done / skip · make it an index | the card turns into an index, remembered on the phone | tags read back, also after a reload; "replay the tour" offered |
+| a step tapped in the card | lights only that control, "got it" goes back to the book; a control not on the screen says so | title read back; mode is the guide after |
+| the tour's back / end | steps back; leaves the tour, back in the book | step index read back; mode read back |
+| the pen room / the strings room | borrow pen mode and the glow pen, give them back | pen mode and the pen in hand read back after |
+| the glow pen example | draws itself once when the chamber card opens; a tap plays it again | dash offset 0 after it has played |
+| on black / on teal (shadow vs eraser example) | the two look the same on black, apart on teal | the dark band's colours read back |
 | the build page | the readout (fps, touch to light, touch points, layer ceiling, storage, last save) | text read; on-screen readout toggles |
 | the feedback box | keeps what he types across a reload | text read back; copy is **his hands** |
 | closing the app mid-piece | it reopens where he left it | pixel hash after reload; the home-screen app is **his hands** |
-| the finger / pen switch (top right) | pen mode on / off, remembered; the word under it for a moment | mode read back, after a reload too |
+| the finger / pen switch (α0.3: on the basin's right wall, high) | pen mode on / off, remembered; the word above it for a moment | mode read back, after a reload too |
 | pen mode, a palm-size contact | nothing: no line, lamps stay on, menus stay open | ops unchanged; chrome opacity 1 |
 | pen mode, a line begun by a hand (or reading as one on lift) | taken back | ops unchanged, no live line |
 | pen mode, hold a pen | steady joins its strings, at 0 | 5 strings on the glow pen |
@@ -46,3 +54,7 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | save → key colour | the piece on black, bare ground in the key; green / blue / magenta, one suggested | corner pixel is the key; lit pixels equal on black; ffmpeg key leaves no green haze (4:4:4 and 4:2:0) |
 | feedback "done" | puts the keyboard away from above the box | focus leaves the box |
 | pen mode on his phone | the palm, the waves at each steady value, the lag with the pen | **his hands** |
+| the basin (α0.3) | the pens on its slope, the rim up the walls, its seam above every lamp's reach; holds at 375, 390, 402 and 440 wide | real-shape overlaps none; the drawn seam at least 6 points above every touch box; nothing off screen |
+| the strings, the colours open | the rim goes out and cannot be pressed | rim opacity 0, no rim hits |
+| REAL LUX (α0.3) | black behind the drawing; the floor carries the pen's colour and relights; the ceiling in the deep teal; satin lamps; smoked menus | frame pixels black with nothing drawn; floor pixel hue follows the pen; four stops per lamp; grain and lit edge on menus and strings |
+| a press on a rim lamp that wanders off | no tap; in pen mode it is a line | (the slide hand-off is the shelf's, tested there) |
