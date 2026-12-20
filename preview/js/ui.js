@@ -1,0 +1,1024 @@
+/* The chamber: every control is a lamp lit by the one light, the Core (DESIGN.md). */
+
+import { DB, FEEL } from './db.js';
+import { Steady, isPalm } from './pen.js';
+import { Guide } from './guide.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+const W = DB.story.w;
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] !== null && attrs[k] !== undefined) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function h(tag, cls, parent, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+/* the chrome never shows white, even when the pen is white */
+export function lampOf(c) {
+  c = full(c);
+  const v = [1, 3, 5].map(i => Math.min(228, parseInt(c.slice(i, i + 2), 16)));
+  return '#' + v.map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function full(x) { return x.length === 4 ? '#' + x[1] + x[1] + x[2] + x[2] + x[3] + x[3] : x; }
+export function mix(a, b, t) {
+  a = full(a); b = full(b);
+  const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16));
+  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+/* black → the colour → white, seven steps; the teal keeps the ramp measured off his crop */
+export function rampOf(c) {
+  const own = DB.own.find(o => o.c === c);
+  if (own && own.ramp) return own.ramp;
+  return [mix('#000000', c, 0.2), mix('#000000', c, 0.45), mix('#000000', c, 0.72), c, mix(c, '#ffffff', 0.3), mix(c, '#ffffff', 0.55), mix(c, '#ffffff', 0.8)];
+}
+
+export class UI {
+  constructor(app, opts) {
+    this.app = app;
+    this.opts = opts;
+    this.tone = opts.tone;
+    this.mode = 'rest';          /* rest | strings | colours | ramp | layers | save | guide | picture */
+    this.rampBase = null;
+    this.showReadout = opts.getSetting('readout', false);
+    this.pen = !!opts.getSetting('pen', false);   /* pen mode (α0.2): remembered on this phone; never guessed */
+    this.svg = document.getElementById('chrome');
+    this.panel = document.getElementById('panel');
+    this.canvas = document.getElementById('art');
+    this.readoutEl = document.getElementById('readout');
+    this.app.r.bright = opts.getSetting('bright', 1);
+    this.applyTone();
+    this.layout();
+    window.addEventListener('resize', () => { this.layout(); this.render(); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { this.layout(); this.render(); });
+    this.guide = new Guide(this);
+    this.page = null;            /* inside the book: null is the rooms; feedback or build opens that page */
+    this.bindCanvas();
+    ['touchstart', 'touchmove'].forEach(t => this.svg.addEventListener(t, e => e.preventDefault(), { passive: false }));
+    this.render();
+  }
+
+  /* ---------- where everything sits ---------- */
+  layout() {
+    const probe = document.getElementById('safe');
+    const cs = getComputedStyle(probe);
+    const st = parseFloat(cs.paddingTop) || 0, sb = parseFloat(cs.paddingBottom) || 0;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    this.vw = vw; this.vh = vh;
+    this.vt = st; this.vb = vh - sb;
+    const viewH = this.vb - this.vt;
+    let fh = viewH, fw = fh * 9 / 16;
+    if (fw > vw) { fw = vw; fh = fw * 16 / 9; }
+    this.frame = { x: (vw - fw) / 2, y: this.vt + (viewH - fh) / 2, w: fw, h: fh };
+    Object.assign(this.canvas.style, { left: this.frame.x + 'px', top: this.frame.y + 'px', width: fw + 'px', height: fh + 'px' });
+    this.svg.setAttribute('width', vw); this.svg.setAttribute('height', vh);
+    this.svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+    this.core = { x: vw / 2, y: this.vb - 56 };
+    const S = DB.shelf;
+    this.tools = DB.tools.map(id => {
+      const a = S.angles[id] * Math.PI / 180;
+      return { id, x: this.core.x + S.rx * Math.cos(a), y: this.core.y - S.ry * Math.sin(a) };
+    });
+    this.layoutRim();
+  }
+
+  /* the basin (α0.3): the rim lamps up its two walls, and the seam that runs round all of it. The seam is an arc
+     round the Core, as wide as the view, just tall enough to clear every lamp's touch reach (DB.basinClear). */
+  layoutRim() {
+    const R = DB.rim, vw = this.vw;
+    const at = (side, i) => ({ x: side === 'left' ? R.inset : vw - R.inset, y: this.vb - (i ? R.high : R.low) });
+    this.rim = [...R.left.map((id, i) => ({ id, ...at('left', i) })), ...R.right.map((id, i) => ({ id, ...at('right', i) }))];
+    /* wider than the view (DB.basinWide), so the seam still clears the wall lamps' outer corners where it meets the walls */
+    const rx = vw * DB.basinWide, half = DB.shelf.target / 2, reach = half + DB.basinClear;
+    let ry = 0;
+    for (const t of [...this.tools, ...this.rim, this.core]) {
+      for (const x of [t.x - half, t.x + half]) {
+        const k = Math.min(0.999, Math.abs(x - this.core.x) / rx);
+        ry = Math.max(ry, (this.core.y - (t.y - reach)) / Math.sqrt(1 - k * k));
+      }
+    }
+    this.basin = { rx, ry, x: this.core.x, y: this.core.y };
+  }
+
+  /* the basin's seam at a given x: the highest point a touch can be and still reach a lamp below it */
+  basinY(x) {
+    const B = this.basin, k = Math.min(1, Math.abs(x - B.x) / B.rx);
+    return B.y - B.ry * Math.sqrt(1 - k * k);
+  }
+
+  applyTone() {
+    const T = DB.tones[this.tone];
+    const r = document.documentElement.style;
+    r.setProperty('--face', T.face); r.setProperty('--alpha', T.alpha);
+    r.setProperty('--edge', T.edge); r.setProperty('--text', T.text); r.setProperty('--head', T.head);
+    r.setProperty('--face-rgba', hexA(T.face, T.alpha));
+    r.setProperty('--face-lift', hexA(mix(T.face, T.edge, 0.18), T.alpha));
+  }
+  T() { return DB.tones[this.tone]; }
+
+  setMode(m, extra) {
+    this.mode = m;
+    if (extra) Object.assign(this, extra);
+    this.render();
+  }
+
+  /* ---------- the canvas: the finger, or the pen ---------- */
+  /* Finger mode is untouched since α0.1.2. Pen mode (α0.2) adds three things on top: a resting hand never draws,
+     a line begun by a contact that turns out to be a hand is taken back, and steady (if raised) calms the touch grid's waves. */
+  bindCanvas() {
+    const c = this.canvas, app = this.app;
+    const map = e => {
+      const r = c.getBoundingClientRect(), k = W / r.width;
+      const off = this.pen ? DB.pen.offset : [0, 0];
+      return [(e.clientX + off[0] - r.left) * k, (e.clientY + off[1] - r.top) * k];
+    };
+    const stop = e => e.preventDefault();
+    ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'contextmenu', 'selectstart'].forEach(t => c.addEventListener(t, stop, { passive: false }));
+    document.addEventListener('gesturestart', stop, { passive: false });
+    this.map = map;
+    c.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (this.pen && isPalm(e)) return;          /* a resting hand: nothing happens, the lamps stay on */
+      if (this.mode === 'scoop') { this.scoopDown(e, map); return; }
+      if (this.mode !== 'rest') { this.setMode('rest'); return; }
+      this.beginLine(e);
+    });
+    c.addEventListener('pointermove', e => {
+      if (this.scooping === e.pointerId) { e.preventDefault(); this.scoopMove(e, map); return; }
+      if (e.pointerId !== this.pid) return;
+      e.preventDefault();
+      if (this.pen && isPalm(e)) { this.takeBack(); return; }   /* the contact grew into a hand: the line it began goes */
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ev of (evs.length ? evs : [e])) { const [x, y] = map(ev); this.lay(x, y, ev.timeStamp); }
+      if (!app.lastEventTime) app.lastEventTime = (evs[0] || e).timeStamp;
+      app.request();
+    });
+    const end = lifted => e => {
+      if (this.scooping === e.pointerId) { this.scoopUp(e, lifted); return; }
+      if (e.pointerId !== this.pid) return;
+      if (lifted && this.pen && isPalm(e)) { this.takeBack(); return; }   /* it read as a hand only as it lifted */
+      if (lifted) { const [x, y] = map(e); this.lay(x, y, e.timeStamp); }
+      if (this.calm) for (const q of this.calm.flush()) app.addPoint(q[0], q[1], q[2]);
+      this.calm = null;
+      this.pid = undefined;
+      app.endStroke(lifted);
+      document.body.classList.remove('drawing');
+    };
+    c.addEventListener('pointerup', end(true));
+    c.addEventListener('pointercancel', end(false));
+    c.addEventListener('lostpointercapture', e => { if (this.scooping === e.pointerId) this.scoopUp(e, false); else if (e.pointerId === this.pid) end(false)(e); });
+  }
+
+  /* a line begins under the pointer: from the canvas, or handed over from a lamp the pen slid off (pen mode) */
+  beginLine(e) {
+    const c = this.canvas, app = this.app;
+    if (this.pid !== undefined) return;
+    this.pid = e.pointerId;
+    try { c.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
+    const [x, y] = this.map(e);
+    this.calm = this.steadyFor(app.piece.tool);
+    const first = this.calm ? this.calm.push(x, y, e.timeStamp)[0] : [x, y, e.timeStamp];
+    app.startStroke(first[0], first[1], first[2]);
+    app.lastEventTime = e.timeStamp;
+    document.body.classList.add('drawing');
+    app.request();
+  }
+
+  /* steady for this stroke: only in pen mode, only when raised above zero; null means every point goes straight through */
+  steadyFor(tool) {
+    if (!this.pen) return null;
+    const v = (this.app.settings(tool).steady) || 0;
+    if (v <= 0) return null;
+    return new Steady(v, W / this.frame.w);
+  }
+
+  /* one point of the line: straight to the stroke, or through steady first */
+  lay(x, y, t) {
+    const pts = this.calm ? this.calm.push(x, y, t) : [[x, y, t]];
+    for (const q of pts) this.app.addPoint(q[0], q[1], q[2]);
+    if (this.calm) this.waitForPause();
+  }
+
+  /* the pen stops but stays down: what steady was holding back lands at the tip, so he always sees what he drew */
+  waitForPause() {
+    clearTimeout(this.pauseT);
+    this.pauseT = setTimeout(() => this.catchUp(), FEEL.steadyPauseMs);
+  }
+  catchUp() {
+    if (!this.calm || this.pid === undefined) return;
+    for (const q of this.calm.flush()) this.app.addPoint(q[0], q[1], q[2]);
+    this.app.request();
+  }
+
+  /* a line begun by a hand is taken back, as if it never started */
+  takeBack() {
+    const id = this.pid;
+    this.pid = undefined;            /* first, so a lost-capture event for this pointer can never lay the line after all */
+    this.calm = null;
+    try {
+      this.canvas.releasePointerCapture(id);
+    } catch (err) { /* already gone */ }
+    this.app.cancelStroke();
+    document.body.classList.remove('drawing');
+  }
+
+  /* the short word under the switch goes again */
+  clearNote() {
+    this.note = null;
+    this.render();
+  }
+
+  /* pen mode on or off: remembered on this phone; a short word says which, then goes */
+  togglePen() {
+    this.pen = !this.pen;
+    this.opts.setSetting('pen', this.pen);
+    this.showNote(this.pen ? 'pen mode' : 'finger mode', 'switch');
+  }
+
+  /* ---------- the colour scoop: touch the picture, the drop above your finger shows the colour, lift to take it ---------- */
+  scoopDown(e, map) {
+    if (this.scooping !== undefined) return;
+    this.scooping = e.pointerId;
+    try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
+    this.app.scoopBegin();     /* nothing changes the picture while scooping: put it together once */
+    this.scoopMove(e, map);
+  }
+  scoopMove(e, map) {
+    const [x, y] = map(e), r = this.svg.getBoundingClientRect();
+    this.scoopPt = { x: e.clientX - r.left, y: e.clientY - r.top, c: this.app.scoop(x, y) };
+    this.soon();
+  }
+  scoopUp(e, lifted) {
+    this.scooping = undefined;
+    const pt = this.scoopPt; this.scoopPt = null;
+    if (lifted && pt) { this.app.piece.color = pt.c; this.scooped = pt.c; this.app.scheduleSave(); }
+    this.setMode('rest');
+    this.app.request();
+  }
+  scoopLayer() {
+    const pt = this.scoopPt, T = this.T();
+    if (!pt) {
+      const t = el('text', { x: this.vw / 2, y: this.vt + 92, 'font-size': 13, fill: T.text, 'text-anchor': 'middle' }, this.svg);
+      t.textContent = 'touch the colour you want';
+      return;
+    }
+    const g = el('g', { 'pointer-events': 'none' }, this.svg);
+    const lift = 74, R = 30, x = pt.x, y = Math.max(this.vt + lift + R + 8, pt.y) - lift;
+    const ring = lampOf(mix(pt.c === '#000000' ? DB.lamp.catch : pt.c, '#ffffff', 0.35));
+    /* the drop hangs over the finger, its point aimed at the spot it reads */
+    const d = `M${x} ${y + R + 26} C${x - 10} ${y + R + 12} ${x - R} ${y + R * 0.7} ${x - R} ${y} A${R} ${R} 0 1 1 ${x + R} ${y} C${x + R} ${y + R * 0.7} ${x + 10} ${y + R + 12} ${x} ${y + R + 26}Z`;
+    el('path', { d, fill: '#000', 'fill-opacity': 0.6, transform: 'translate(0 3)', filter: 'url(#gWide)' }, g);
+    el('path', { d, fill: pt.c, stroke: ring, 'stroke-width': 1.6, filter: 'url(#gTight)' }, g);
+    el('circle', { cx: pt.x, cy: pt.y, r: 7, fill: 'none', stroke: DB.lamp.catch, 'stroke-width': 1.4, filter: 'url(#gSoft)' }, g);
+  }
+
+  /* a drag that survives the chamber being redrawn under it */
+  drag(e, onMove, onEnd) {
+    e.preventDefault(); e.stopPropagation();
+    if (this.pid !== undefined) return;
+    const id = e.pointerId;
+    const mv = ev => { if (ev.pointerId === id) { ev.preventDefault(); onMove(ev); } };
+    const up = ev => {
+      if (ev.pointerId !== id) return;
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (onEnd) onEnd(ev);
+    };
+    window.addEventListener('pointermove', mv, { passive: false });
+    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    onMove(e);
+  }
+
+  /* a press that tells a tap from a hold. handOff (the shelf's lamps, pen mode): a press that slides more than a tap
+     would is a line, not a tap. It is handed to the canvas from where it began, so writing over the shelf draws
+     instead of silently switching the pen (his test, 19 Dec 2026). */
+  press(node, onTap, onHold, handOff) {
+    let timer = 0, held = false, down = false;
+    node.style.pointerEvents = 'all';
+    node.addEventListener('pointerdown', e => {
+      e.stopPropagation(); e.preventDefault();
+      if (this.pid !== undefined) return;     /* a second finger or a palm while drawing touches nothing */
+      if (this.pen && isPalm(e)) return;      /* a resting hand never presses a lamp */
+      held = false; down = true;
+      if (onHold) timer = setTimeout(() => {
+        held = true;
+        /* the lift that ends a hold is not a tap, wherever it lands after the chamber is redrawn */
+        const id = e.pointerId;
+        const eat = ev => { if (ev.pointerId === id) { ev.stopPropagation(); ev.preventDefault(); window.removeEventListener('pointerup', eat, true); } };
+        window.addEventListener('pointerup', eat, true);
+        onHold(e);
+      }, FEEL.holdMs);
+      if (handOff && this.pen && this.mode === 'rest') this.watchSlide(e, () => { clearTimeout(timer); down = false; });
+    });
+    node.addEventListener('pointerup', e => {
+      e.stopPropagation(); e.preventDefault();
+      clearTimeout(timer);
+      if (down && !held && onTap) onTap(e);
+      down = false;
+    });
+    node.addEventListener('pointerleave', () => clearTimeout(timer));
+    node.addEventListener('pointercancel', () => clearTimeout(timer));
+  }
+
+  /* a press on a lamp that slides past a tap's reach becomes a line from where the press began */
+  watchSlide(down, cancelPress) {
+    const id = down.pointerId, x0 = down.clientX, y0 = down.clientY;
+    const stopWatching = () => {
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', stopWatching, true);
+      window.removeEventListener('pointercancel', stopWatching, true);
+    };
+    const move = ev => {
+      if (ev.pointerId !== id || Math.hypot(ev.clientX - x0, ev.clientY - y0) <= FEEL.tapSlop) return;
+      stopWatching();
+      cancelPress();
+      this.beginLine(down);
+      const [x, y] = this.map(ev);
+      this.lay(x, y, ev.timeStamp);
+      this.app.request();
+    };
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', stopWatching, true);
+    window.addEventListener('pointercancel', stopWatching, true);
+  }
+
+  /* a short word that says what just changed, then goes: under the switch, or above the Core for the pens */
+  showNote(text, at) {
+    this.note = { text, at };
+    clearTimeout(this.noteT);
+    this.noteT = setTimeout(() => this.clearNote(), FEEL.noteMs);
+    this.render();
+  }
+
+  /* ---------- drawing the chamber ---------- */
+  render() {
+    const svg = this.svg;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    this.gid = 0;
+    this.defs = el('defs', {}, svg);
+    this.glow('gTight', 2.2, 0.9); this.glow('gWide', 7, 0.55); this.glow('gSoft', 1.2, 0.6);
+    this.grainFilter();
+    const app = this.app, p = app.piece, c = p.color;
+    const penLamp = c === '#000000' ? DB.lamp.catch : lampOf(c);
+    document.documentElement.style.setProperty('--pen', penLamp);
+    document.documentElement.style.setProperty('--pen-text', lampOf(mix(penLamp, '#ffffff', 0.45)));
+    this.shade();
+    this.top();
+    const m = this.mode;
+    const shelfOp = m === 'rest' ? 1 : m === 'strings' ? 0.35 : m === 'colours' ? 0.18 : m === 'ramp' ? 0.12 : m === 'scoop' ? 0.1 : 0.25;
+    const shelf = el('g', { opacity: shelfOp }, svg);
+    for (const t of this.tools) this.tool(t, t.id === p.tool, c, shelf, m === 'rest' || m === 'layers' || m === 'save' || m === 'guide');
+    this.shelfEdge(c, m);
+    this.rimLamps(m);
+    if (m === 'colours' || m === 'ramp') this.colours();
+    this.drawCore(c, m === 'colours' || m === 'ramp');
+    if (this.note && this.note.at === 'shelf' && m === 'rest') this.shelfNote();
+    if (m === 'strings') this.strings();
+    if (m === 'scoop') this.scoopLayer();
+    this.panels();
+  }
+
+  /* the fine grain in a membrane's face: noise turned into specks of the teal, kept faint (REAL LUX, α0.3) */
+  grainFilter() {
+    const f = el('filter', { id: 'grain', x: 0, y: 0, width: 1, height: 1 }, this.defs);
+    el('feTurbulence', { type: 'fractalNoise', baseFrequency: 0.9, numOctaves: 2, seed: 7, stitchTiles: 'stitch', result: 'n' }, f);
+    el('feColorMatrix', { in: 'n', type: 'matrix', values: '0 0 0 0 0.39  0 0 0 0 0.72  0 0 0 0 0.75  0 0 0 1.6 -0.75', result: 'g' }, f);
+    el('feComposite', { in: 'g', in2: 'SourceGraphic', operator: 'in' }, f);
+  }
+
+  soon() { if (!this.soonT) this.soonT = requestAnimationFrame(() => { this.soonT = 0; this.render(); }); }
+
+  glow(id, sd, op) {
+    const f = el('filter', { id, filterUnits: 'userSpaceOnUse', x: -100, y: -100, width: this.vw + 200, height: this.vh + 200 }, this.defs);
+    el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: sd, result: 'b' }, f);
+    const t = el('feComponentTransfer', { in: 'b', result: 'b2' }, f);
+    el('feFuncA', { type: 'linear', slope: op }, t);
+    const mg = el('feMerge', {}, f);
+    el('feMergeNode', { in: 'b2' }, mg); el('feMergeNode', { in: 'SourceGraphic' }, mg);
+  }
+
+  /* Shadow pools where the lamps sit (DESIGN.md rule 5), and REAL LUX's depth (α0.3, rule 15): outside the drawing,
+     the floor under the basin falls away from the Core, tinted by the pen's colour at its very lowest, and the ceiling
+     over the top row falls away in the deep teal. Both fade to nothing at the canvas's edge, so the drawing keeps its
+     pure black, and the chamber relights when the colour changes. */
+  shade() {
+    const fl = el('linearGradient', { id: 'floor', x1: 0, y1: 0, x2: 0, y2: 1 }, this.defs);
+    el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0 }, fl);
+    el('stop', { offset: 0.55, 'stop-color': '#000', 'stop-opacity': 0.72 }, fl);
+    el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0.9 }, fl);
+    el('rect', { x: 0, y: this.vb - 210, width: this.vw, height: this.vh - (this.vb - 210), fill: 'url(#floor)', 'pointer-events': 'none' }, this.svg);
+    const tp = el('linearGradient', { id: 'ceil', x1: 0, y1: 1, x2: 0, y2: 0 }, this.defs);
+    el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0 }, tp);
+    el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0.8 }, tp);
+    el('rect', { x: 0, y: this.vt - 10, width: this.vw, height: 86, fill: 'url(#ceil)', 'pointer-events': 'none' }, this.svg);
+    this.depth();
+  }
+
+  /* the two bands outside the story frame: the basin's floor and the chamber's ceiling */
+  depth() {
+    const X = DB.realLux, f = this.frame, c = this.app.piece.color;
+    const tint = c === '#000000' ? DB.lamp.dim : lampOf(c);
+    const lowY = f.y + f.h;
+    if (this.vh - lowY > 2) {
+      const g = el('radialGradient', { id: 'basinFloor', gradientUnits: 'userSpaceOnUse', cx: this.core.x, cy: this.vh, r: this.vw * 0.62 }, this.defs);
+      el('stop', { offset: 0, 'stop-color': tint, 'stop-opacity': X.floor }, g);
+      el('stop', { offset: 0.45, 'stop-color': mix(tint, X.deep, 0.6), 'stop-opacity': X.floor * 0.45 }, g);
+      el('stop', { offset: 1, 'stop-color': X.deep, 'stop-opacity': 0 }, g);
+      const fade = el('linearGradient', { id: 'floorFade', x1: 0, y1: 0, x2: 0, y2: 1 }, this.defs);
+      el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0 }, fade);
+      el('stop', { offset: 0.5, 'stop-color': '#000', 'stop-opacity': 1 }, fade);
+      const m = el('mask', { id: 'floorMask', maskContentUnits: 'userSpaceOnUse', style: 'mask-type: alpha' }, this.defs);
+      el('rect', { x: 0, y: lowY, width: this.vw, height: this.vh - lowY, fill: 'url(#floorFade)' }, m);
+      el('rect', { x: 0, y: lowY, width: this.vw, height: this.vh - lowY, fill: 'url(#basinFloor)', mask: 'url(#floorMask)', 'pointer-events': 'none', 'data-lux': 'floor' }, this.svg);
+    }
+    if (f.y > 2) {
+      const g = el('linearGradient', { id: 'luxCeil', x1: 0, y1: 0, x2: 0, y2: 1 }, this.defs);
+      el('stop', { offset: 0, 'stop-color': X.deep, 'stop-opacity': X.ceiling }, g);
+      el('stop', { offset: 1, 'stop-color': X.deep, 'stop-opacity': 0 }, g);
+      el('rect', { x: 0, y: 0, width: this.vw, height: f.y, fill: 'url(#luxCeil)', 'pointer-events': 'none', 'data-lux': 'ceiling' }, this.svg);
+    }
+  }
+
+  /* the shelf's edge (α0.2), now the basin's seam (α0.3): an arc round the Core, lit by it at its middle and cooling
+     toward the walls, so he can always tell where the lamps' ground begins. A tap below it reaches a lamp; in pen mode a
+     line that starts on a lamp and slides is still a line. */
+  shelfEdge(c, m) {
+    const B = this.basin, lampC = c === '#000000' ? DB.lamp.dim : lampOf(c);
+    const x0 = 6, x1 = this.vw - 6, top = this.basinY(B.x);
+    const id = 'edge' + (this.gid++);
+    const g = el('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: x0, y1: top, x2: x1, y2: top }, this.defs);
+    el('stop', { offset: 0, 'stop-color': DB.lamp.off, 'stop-opacity': 0 }, g);
+    el('stop', { offset: 0.5, 'stop-color': mix(lampC, DB.lamp.off, 0.55) }, g);
+    el('stop', { offset: 1, 'stop-color': DB.lamp.off, 'stop-opacity': 0 }, g);
+    const op = m === 'rest' || m === 'strings' ? 0.9 : 0.35;
+    const d = `M${x0} ${this.basinY(x0)} A${B.rx} ${B.ry} 0 0 1 ${x1} ${this.basinY(x1)}`;
+    el('path', { d, stroke: `url(#${id})`, 'stroke-width': 1, fill: 'none', 'stroke-opacity': op, filter: 'url(#gSoft)', 'data-edge': '1' }, this.svg);
+  }
+
+  /* where the basin's seam is highest: straight above the Core */
+  edgeY() {
+    return Math.round(this.basinY(this.core.x));
+  }
+
+  /* the pen just picked, named for a moment above the Core */
+  shelfNote() {
+    const t = el('text', { x: this.core.x, y: this.edgeY() - 12, 'font-size': 12, fill: DB.lamp.catch, 'text-anchor': 'middle', 'pointer-events': 'none' }, this.svg);
+    t.textContent = this.note.text;
+  }
+
+  /* REAL LUX (α0.3): a lamp is black glass with a satin face. Its body is matte, and the side facing the Core
+     carries one sharp catch of its light: the paint stays the body's colour across the far side, then turns to the
+     catch over a short step (DB.realLux.catchFrom → catchTo of the way across, toward the Core). */
+  coreLit(x, y, base, lit) {
+    const id = 'cl' + (this.gid++), X = DB.realLux;
+    const dx = this.core.x - x, dy = this.core.y - y, L = Math.hypot(dx, dy) || 1;
+    const g = el('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: x - dx / L * 14, y1: y - dy / L * 14, x2: x + dx / L * 14, y2: y + dy / L * 14 }, this.defs);
+    el('stop', { offset: 0, 'stop-color': mix(base, '#000000', 0.25) }, g);
+    el('stop', { offset: X.catchFrom, 'stop-color': base }, g);
+    el('stop', { offset: X.catchTo, 'stop-color': lit }, g);
+    el('stop', { offset: 1, 'stop-color': lit }, g);
+    return `url(#${id})`;
+  }
+
+  drawCore(c, big) {
+    const g = el('g', {}, this.svg);
+    const r = big ? 12 : 9, x = this.core.x, y = this.core.y;
+    const lampC = c === '#000000' ? DB.lamp.dim : lampOf(c);
+    c = c === '#000000' ? c : lampC;
+    el('circle', { cx: x, cy: y, r: r + 9, fill: 'none', stroke: lampC, 'stroke-opacity': 0.22, 'stroke-width': 1, filter: 'url(#gSoft)' }, g);
+    el('circle', { cx: x, cy: y, r: r + 2, fill: lampC, 'fill-opacity': 0.35, filter: 'url(#gWide)' }, g);
+    el('circle', { cx: x, cy: y, r, fill: c, stroke: c === '#000000' ? DB.lamp.dim : 'none', filter: 'url(#gTight)' }, g);
+    el('circle', { cx: x, cy: y, r: r * 0.45, fill: c === '#000000' ? '#000000' : lampOf(mix(c, '#ffffff', 0.62)) }, g);
+    const hit = el('circle', { cx: x, cy: y, r: 24, fill: 'transparent', 'data-hit': 'core' }, g);
+    this.press(hit, () => this.setMode(this.mode === 'colours' || this.mode === 'ramp' ? 'rest' : 'colours'), null, true);
+  }
+
+  tool(t, active, c, parent, live) {
+    const g = el('g', { transform: `translate(${t.x} ${t.y}) scale(${DB.shelf.scale}) translate(${-t.x} ${-t.y})` }, parent);
+    const lampC = c === '#000000' ? DB.lamp.catch : lampOf(c);
+    const base = active ? mix(lampC, '#000000', 0.25) : DB.lamp.off;
+    const lit = active ? lampOf(mix(lampC, '#ffffff', 0.35)) : DB.lamp.catch;
+    const paint = this.coreLit(t.x, t.y, base, lit);
+    const f = active ? 'url(#gTight)' : 'url(#gSoft)';
+    const x = t.x, y = t.y;
+    if (t.id === 'pencil') {
+      el('path', { d: `M${x - 9} ${y + 9} L${x + 7} ${y - 7} L${x + 10} ${y - 4} L${x - 6} ${y + 12} Z`, fill: paint, filter: f }, g);
+    } else if (t.id === 'glow') {
+      el('path', { d: `M${x - 10} ${y + 10} L${x + 10} ${y - 10}`, stroke: paint, 'stroke-width': 3, 'stroke-linecap': 'round', filter: active ? 'url(#gWide)' : 'url(#gSoft)' }, g);
+      el('path', { d: `M${x - 10} ${y + 10} L${x + 10} ${y - 10}`, stroke: active ? lampOf(mix(lampC, '#ffffff', 0.6)) : DB.lamp.dim, 'stroke-width': 1, 'stroke-linecap': 'round' }, g);
+    } else if (t.id === 'mesh') {
+      const d = [];
+      for (let i = -2; i <= 2; i++) d.push(`M${x - 11} ${y + i * 4 - 3} Q${x} ${y + i * 4 + 4} ${x + 11} ${y + i * 4 - 2}`);
+      for (let i = -2; i <= 2; i++) d.push(`M${x + i * 4 - 2} ${y - 11} Q${x + i * 4 + 3} ${y} ${x + i * 4 - 1} ${y + 11}`);
+      el('path', { d: d.join(' '), stroke: paint, 'stroke-width': 1.1, fill: 'none', filter: f }, g);
+    } else if (t.id === 'shadow') {
+      el('circle', { cx: x, cy: y, r: 10, fill: 'none', stroke: paint, 'stroke-width': 2, filter: f }, g);
+      el('circle', { cx: x + 4, cy: y - 3, r: 9, fill: '#000' }, g);
+    } else {
+      el('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: paint, 'stroke-width': 1.4, 'stroke-dasharray': '2.5 3', filter: f }, g);
+    }
+    if (live) {
+      const hit = el('circle', { cx: x, cy: y, r: DB.shelf.target / 2 / DB.shelf.scale, fill: 'transparent', 'data-hit': 'tool-' + t.id }, g);
+      this.press(hit,
+        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.mode = 'rest'; this.showNote(DB.toolNames[t.id], 'shelf'); },
+        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.setMode('strings'); },
+        true);
+    }
+  }
+
+  icon(d, x, y, colour, opts = {}, parent = this.svg) {
+    el('path', Object.assign({ d, stroke: colour, 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#gSoft)' }, opts), parent);
+  }
+
+  /* the top row (α0.3): only what is rare stays up here: the guide, the menu tone, save */
+  top() {
+    const ty = this.vt + 30, vw = this.vw, off = DB.lamp.dim;
+    const b = { x: 30, y: ty }, M = { x: vw / 2, y: ty }, S = { x: vw - 30, y: ty };
+    /* the book: the guide and the feedback box */
+    this.icon(`M${b.x} ${b.y - 6} V${b.y + 8} M${b.x} ${b.y - 6} Q${b.x - 5} ${b.y - 9} ${b.x - 10} ${b.y - 7} V${b.y + 7} Q${b.x - 5} ${b.y + 5} ${b.x} ${b.y + 8} M${b.x} ${b.y - 6} Q${b.x + 5} ${b.y - 9} ${b.x + 10} ${b.y - 7} V${b.y + 7} Q${b.x + 5} ${b.y + 5} ${b.x} ${b.y + 8}`, 0, 0, this.mode === 'guide' ? DB.lamp.catch : off);
+    /* the half moon: menu tone */
+    el('circle', { cx: M.x, cy: M.y, r: 8, fill: 'none', stroke: off, 'stroke-width': 1.4 }, this.svg);
+    el('path', { d: `M${M.x} ${M.y - 8} A8 8 0 0 ${this.tone === 'dusk' ? 0 : 1} ${M.x} ${M.y + 8} Z`, fill: this.T().edge, 'fill-opacity': 0.9 }, this.svg);
+    this.icon(`M${S.x} ${S.y - 9} V${S.y + 3} M${S.x - 5} ${S.y - 2} L${S.x} ${S.y + 3} L${S.x + 5} ${S.y - 2} M${S.x - 9} ${S.y + 9} H${S.x + 9}`, 0, 0, this.mode === 'save' ? DB.lamp.catch : off);
+    const hits = [
+      [b, 'guide', () => { this.page = null; this.setMode(this.mode === 'guide' ? 'rest' : 'guide'); }],
+      [M, 'tone', () => { this.tone = this.tone === 'deep' ? 'dusk' : 'deep'; this.opts.setSetting('tone', this.tone); this.applyTone(); this.render(); }],
+      [S, 'save', () => this.openSave()]
+    ];
+    for (const [pt, name, fn] of hits) {
+      const hit = el('rect', { x: pt.x - 22, y: pt.y - 22, width: 44, height: 44, fill: 'transparent', 'data-hit': name }, this.svg);
+      this.press(hit, fn);
+    }
+    /* view brightness: one seam on the left edge, dims his screen and never the file */
+    const viewH = this.vb - this.vt;
+    const bx = 9, b1 = this.vt + viewH * 0.36, b2 = this.vt + viewH * 0.56;
+    const bv = b2 - (b2 - b1) * ((this.app.r.bright - 0.25) / 0.75);
+    el('path', { d: `M${bx} ${b1} V${b2}`, stroke: DB.lamp.off, 'stroke-width': 1.5, 'stroke-linecap': 'round' }, this.svg);
+    el('path', { d: `M${bx} ${bv} V${b2}`, stroke: DB.lamp.dim, 'stroke-width': 1.5, 'stroke-linecap': 'round' }, this.svg);
+    el('circle', { cx: bx, cy: bv, r: 3, fill: DB.lamp.catch, 'fill-opacity': 0.8, filter: 'url(#gSoft)' }, this.svg);
+    const seam = el('rect', { x: 0, y: b1 - 14, width: 24, height: b2 - b1 + 28, fill: 'transparent', 'data-hit': 'brightness' }, this.svg);
+    seam.style.pointerEvents = 'all';
+    const set = e => {
+      const v = Math.max(0, Math.min(1, (b2 - e.clientY) / (b2 - b1)));
+      this.app.r.bright = 0.25 + 0.75 * v;
+      this.app.changed(false);
+    };
+    seam.addEventListener('pointerdown', e => this.drag(e, set, () => { this.opts.setSetting('bright', this.app.r.bright); this.render(); }));
+  }
+
+  /* the basin's rim (α0.3): undo and redo up the left wall, layers and the finger / pen switch up the right wall.
+     They stand furthest from the Core, so they catch the least of its light; what is in use catches more. */
+  rimLamps(m) {
+    const p = this.app.piece, live = m === 'rest' || m === 'layers' || m === 'save' || m === 'guide';
+    const shown = live ? 1 : 0;
+    const g = el('g', { opacity: shown, 'data-rim': '1' }, this.svg);
+    const far = mix(DB.lamp.catch, DB.lamp.off, 0.38);
+    const paint = (t, on) => this.coreLit(t.x, t.y, on ? DB.lamp.dim : DB.lamp.off, on ? DB.lamp.catch : far);
+    const fns = {
+      undo: t => this.icon(`M${t.x + 7} ${t.y + 6} A8 8 0 1 0 ${t.x - 7} ${t.y + 2} M${t.x - 11} ${t.y - 3} L${t.x - 7} ${t.y + 2} L${t.x - 2} ${t.y - 2}`, 0, 0, paint(t, false), { 'stroke-opacity': p.ops.length ? 1 : 0.4 }, g),
+      redo: t => this.icon(`M${t.x - 7} ${t.y + 6} A8 8 0 1 1 ${t.x + 7} ${t.y + 2} M${t.x + 11} ${t.y - 3} L${t.x + 7} ${t.y + 2} L${t.x + 2} ${t.y - 2}`, 0, 0, paint(t, false), { 'stroke-opacity': p.redo.length ? 1 : 0.4 }, g),
+      layers: t => this.layersLamp(t, paint(t, m === 'layers'), g),
+      pen: t => this.penLamp(t, paint(t, this.pen), g)
+    };
+    const taps = {
+      undo: () => { this.app.undo(); this.render(); },
+      redo: () => { this.app.redo(); this.render(); },
+      layers: () => this.setMode(m === 'layers' ? 'rest' : 'layers'),
+      pen: () => this.togglePen()
+    };
+    for (const t of this.rim) {
+      fns[t.id](t);
+      if (!live) continue;
+      const hit = el('rect', { x: t.x - 22, y: t.y - 22, width: 44, height: 44, fill: 'transparent', 'data-hit': t.id }, g);
+      this.press(hit, taps[t.id]);
+    }
+  }
+
+  /* the layers lamp: three sheets, the middle one in the pen's colour, the count just above it */
+  layersLamp(L, paint, g) {
+    const p = this.app.piece;
+    [-6, 0, 6].forEach((dy, i) => this.icon(`M${L.x - 10 + i * 2} ${L.y + dy} H${L.x + 10 - i * 2}`, 0, 0,
+      i === 1 ? mix(p.color === '#000000' ? DB.lamp.dim : lampOf(p.color), '#000000', 0.15) : paint, {}, g));
+    const cnt = el('text', { x: L.x, y: L.y - 12, 'font-size': 11, fill: DB.lamp.dim, 'text-anchor': 'middle', 'font-variant-numeric': 'tabular-nums' }, g);
+    cnt.textContent = String(p.layers.length);
+  }
+
+  /* the finger / pen switch (α0.2): a fingertip in finger mode, a nib in pen mode, lit by the Core like every lamp;
+     sits top right with the other things set once and left (the top row keeps what is rare) */
+  penLamp(N, lit, g) {
+    const x = N.x, y = N.y;
+    if (this.pen) {
+      this.icon(`M${x - 3} ${y - 10} L${x + 3} ${y - 10} L${x + 3} ${y + 2} L${x} ${y + 10} L${x - 3} ${y + 2} Z M${x} ${y + 2} V${y + 6}`, 0, 0, lit, {}, g);
+    } else {
+      this.icon(`M${x - 5} ${y + 10} V${y - 4} A5 5 0 0 1 ${x + 5} ${y - 4} V${y + 10} M${x - 2.5} ${y - 4} A2.5 2.5 0 0 1 ${x + 2.5} ${y - 4}`, 0, 0, lit, {}, g);
+    }
+    if (this.note && this.note.at === 'switch') {
+      const t = el('text', { x: x + 16, y: y - 28, 'font-size': 11, fill: DB.lamp.catch, 'text-anchor': 'end' }, g);
+      t.textContent = this.note.text;
+    }
+  }
+
+  /* REAL LUX (α0.3): a smoked membrane drawn in the chamber. A real shadow under it, a face that smokes denser
+     toward its foot, a fine grain in it, and its edge lit on the left and top: from the pen's colour where it faces
+     the Core, cooling into the teal. Used by the pen strings and the colour ramp. */
+  membrane(x, y, w, hh, lampC) {
+    const T = this.T(), id = 'mf' + (this.gid++), ed = 'me' + (this.gid++);
+    const face = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, this.defs);
+    el('stop', { offset: 0, 'stop-color': mix(T.face, T.edge, 0.18), 'stop-opacity': T.alpha }, face);
+    el('stop', { offset: 1, 'stop-color': T.face, 'stop-opacity': Math.min(0.96, T.alpha + 0.06) }, face);
+    const edge = el('linearGradient', { id: ed, gradientUnits: 'userSpaceOnUse', x1: x, y1: y + hh, x2: x + w, y2: y }, this.defs);
+    el('stop', { offset: 0, 'stop-color': mix(lampC, T.edge, 0.5) }, edge);
+    el('stop', { offset: 0.45, 'stop-color': T.edge }, edge);
+    el('stop', { offset: 1, 'stop-color': T.edge, 'stop-opacity': 0 }, edge);
+    el('rect', { x: x + 2, y: y + 8, width: w, height: hh, rx: 14, fill: '#000', 'fill-opacity': 0.55, filter: 'url(#gWide)' }, this.svg);
+    el('rect', { x, y, width: w, height: hh, rx: 14, fill: `url(#${id})` }, this.svg);
+    el('rect', { x, y, width: w, height: hh, rx: 14, fill: '#000', filter: 'url(#grain)', opacity: DB.realLux.grain }, this.svg);
+    el('path', { d: `M${x + 0.5} ${y + hh - 14} V${y + 14} A13.5 13.5 0 0 1 ${x + 14} ${y + 0.5} H${x + w - 14}`, stroke: `url(#${ed})`, 'stroke-width': 1, fill: 'none' }, this.svg);
+  }
+
+  /* ---------- pen strings ---------- */
+  strings() {
+    const app = this.app, tool = app.piece.tool, s = app.settings(tool), c = app.piece.color;
+    const lampC = (tool === 'shadow' || tool === 'eraser' || c === '#000000') ? DB.lamp.catch : lampOf(c);
+    const names = this.pen ? DB.strings[tool].concat(['steady']) : DB.strings[tool];
+    const t = this.tools.find(x => x.id === tool);
+    const left = DB.lux.includes(tool);
+    const gap = 62, n = names.length, panelW = gap * (n - 1) + 64;
+    const x0 = left ? 18 : this.vw - 18 - panelW;
+    const y0 = t.y - 46, y1 = Math.max(this.vt + 120, t.y - 300);
+    const T = this.T();
+    this.membrane(x0, y1 - 36, panelW, (y0 - y1) + 46, lampC);
+    names.forEach((name, i) => {
+      const x = x0 + 32 + i * gap;
+      const key = name === 'softness' ? 'softness' : name;
+      const v = s[key];
+      const yv = y0 + (y1 - y0) * v;
+      el('path', { d: `M${t.x} ${t.y - 18} C${t.x} ${y0 + 4} ${x} ${y0 + 20} ${x} ${y0}`, stroke: DB.lamp.dim, 'stroke-width': 1, fill: 'none', 'stroke-opacity': 0.7 }, this.svg);
+      el('path', { d: `M${x} ${y0} V${y1}`, stroke: DB.lamp.off, 'stroke-width': 2, 'stroke-linecap': 'round' }, this.svg);
+      const sg = 'sg' + (this.gid++);
+      const gr = el('linearGradient', { id: sg, gradientUnits: 'userSpaceOnUse', x1: x, y1: y0, x2: x, y2: y1 }, this.defs);
+      el('stop', { offset: 0, 'stop-color': lampC }, gr);
+      el('stop', { offset: 1, 'stop-color': mix(lampC, DB.realLux.deep, 0.55) }, gr);
+      el('path', { d: `M${x} ${y0} V${yv}`, stroke: `url(#${sg})`, 'stroke-width': 2, 'stroke-linecap': 'round', filter: 'url(#gSoft)' }, this.svg);
+      el('circle', { cx: x, cy: yv, r: 8, fill: '#000', stroke: lampC, 'stroke-width': 1.6, filter: 'url(#gTight)' }, this.svg);
+      el('circle', { cx: x, cy: yv, r: 2.8, fill: lampOf(mix(lampC, '#ffffff', 0.6)) }, this.svg);
+      const lab = el('text', { x, y: y1 - 14, 'font-size': 12, fill: lampOf(mix(lampC, '#ffffff', 0.35)), 'text-anchor': 'middle' }, this.svg);
+      lab.textContent = name;
+      const hit = el('rect', { x: x - 22, y: y1 - 10, width: 44, height: (y0 - y1) + 20, fill: 'transparent', 'data-hit': 'string-' + name }, this.svg);
+      hit.style.pointerEvents = 'all';
+      const set = e => {
+        const r = this.svg.getBoundingClientRect();
+        const yy = e.clientY - r.top;
+        s[key] = Math.round(Math.max(0, Math.min(1, (y0 - yy) / (y0 - y1))) * 100) / 100;
+      };
+      hit.addEventListener('pointerdown', e => this.drag(e, ev => { set(ev); this.soon(); }, () => { this.render(); app.scheduleSave(); }));
+    });
+    /* the dab: what this pen lays right now, at its real size on the screen */
+    const dabC = lampOf(c);
+    const scale = this.frame.w / W;
+    const svgRoot = this.svg;
+    this.svg = el('g', { 'data-tour': 'dab' }, svgRoot);
+    const rad = Math.min(30, Math.max(0.5, DB.sizeRange[0] * Math.pow(DB.sizeRange[1] / DB.sizeRange[0], s.size) * scale));
+    const dx = left ? x0 + panelW + 40 : x0 - 40, dy = y1 + 30;
+    if (tool === 'glow') {
+      /* neon: faint halo, the colour edge with its tight glow, the white tube */
+      el('circle', { cx: dx, cy: dy, r: rad + 3 + 6 * s.softness, fill: dabC, 'fill-opacity': 0.22 * s.opacity, filter: 'url(#gWide)' }, this.svg);
+      el('circle', { cx: dx, cy: dy, r: rad, fill: dabC, 'fill-opacity': s.opacity, filter: 'url(#gTight)' }, this.svg);
+      el('circle', { cx: dx, cy: dy, r: Math.max(0.4, rad - Math.max(0.6, Math.min(2.5, rad * 0.14))), fill: lampOf(mix(dabC, '#ffffff', 0.85)), 'fill-opacity': s.opacity }, this.svg);
+    } else if (tool === 'shadow' || tool === 'eraser') {
+      el('circle', { cx: dx, cy: dy, r: rad, fill: 'none', stroke: DB.lamp.catch, 'stroke-width': 1, 'stroke-dasharray': tool === 'eraser' ? '3 3' : null }, this.svg);
+    } else if (tool === 'mesh') {
+      /* a little web: strands of uneven weight across the band, see-through by the opacity */
+      const R = Math.max(6, rad), sc = c === '#000000' ? DB.lamp.dim : dabC;
+      const lines = [[-0.9, -0.3, 0.8, 0.5, 1.6], [-0.7, 0.6, 0.9, -0.4, 0.8], [-0.2, -0.95, 0.3, 0.9, 2.4], [-0.95, 0.1, 0.6, -0.8, 0.6], [0.1, 0.95, 0.85, -0.2, 1.2], [-0.6, -0.8, 0.95, 0.15, 0.7]];
+      for (const [x0, y0, x1, y1, w] of lines) el('path', { d: `M${dx + x0 * R} ${dy + y0 * R} Q${dx + (x0 + x1) * R * 0.6} ${dy + (y0 + y1) * R * 0.2} ${dx + x1 * R} ${dy + y1 * R}`, stroke: sc, 'stroke-width': w, 'stroke-opacity': Math.max(0.25, s.opacity), fill: 'none', 'stroke-linecap': 'round' }, this.svg);
+    } else {
+      el('circle', { cx: dx, cy: dy, r: rad, fill: dabC, 'fill-opacity': s.opacity, stroke: c === '#000000' ? DB.lamp.dim : 'none' }, this.svg);
+    }
+    /* the dab's touch-free frame, so the guide's tour can light it at any size */
+    el('circle', { cx: dx, cy: dy, r: 16, fill: 'none', stroke: 'none' }, this.svg);
+    this.svg = svgRoot;
+  }
+
+  /* ---------- colours: yours inside, Instagram's nine outside, a ramp on hold ---------- */
+  arc(n, r, a0, a1) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const a = (a0 + (a1 - a0) * (n === 1 ? 0.5 : i / (n - 1))) * Math.PI / 180;
+      out.push({ x: this.core.x + r * Math.cos(a), y: this.core.y - r * Math.sin(a) });
+    }
+    return out;
+  }
+
+  dot(p, c, sel, r, onTap, onHold, name) {
+    const g = el('g', {}, this.svg);
+    const black = c === '#000000';
+    c = lampOf(c);
+    el('circle', { cx: p.x, cy: p.y, r: r + 1, fill: c, 'fill-opacity': black ? 1 : 0.28, filter: black ? null : 'url(#gWide)' }, g);
+    el('circle', { cx: p.x, cy: p.y, r, fill: c, stroke: black ? DB.lamp.dim : 'none', 'stroke-width': 1 }, g);
+    if (sel) el('circle', { cx: p.x, cy: p.y, r: r + 5, fill: 'none', stroke: lampOf(mix(black ? DB.lamp.dim : c, '#ffffff', 0.3)), 'stroke-width': 1.4, filter: 'url(#gSoft)' }, g);
+    const hit = el('circle', { cx: p.x, cy: p.y, r: 22, fill: 'transparent', 'data-hit': name }, g);
+    this.press(hit, onTap, onHold);
+    return g;
+  }
+
+  colours() {
+    const T = this.T(), p = this.app.piece;
+    const pool = el('radialGradient', { id: 'pool' }, this.defs);
+    el('stop', { offset: 0.72, 'stop-color': T.face, 'stop-opacity': Math.min(0.9, T.alpha + 0.12) }, pool);
+    el('stop', { offset: 1, 'stop-color': T.face, 'stop-opacity': 0 }, pool);
+    el('circle', { cx: this.core.x, cy: this.core.y, r: 232, fill: 'url(#pool)', 'pointer-events': 'none' }, this.svg);
+    const pick = c => () => { p.color = c; this.app.scheduleSave(); this.setMode('rest'); };
+    const ramp = c => () => this.setMode('ramp', { rampBase: c });
+    const dim = this.mode === 'ramp';
+    this.arc(DB.own.length, 118, 168, 12).forEach((pt, i) => {
+      const c = DB.own[i].c;
+      const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 13, pick(c), ramp(c), 'own-' + i);
+      if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
+    });
+    this.arc(DB.igNine.length, 182, 166, 14).forEach((pt, i) => {
+      const c = DB.igNine[i];
+      const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 12, pick(c), ramp(c), 'ig-' + i);
+      if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
+    });
+    this.scoopDrop(dim);
+    if (this.mode === 'ramp') {
+      const steps = rampOf(this.rampBase);
+      const sy = this.core.y - 272, sx0 = 46, sx1 = this.vw - 46;
+      this.membrane(sx0 - 30, sy - 34, sx1 - sx0 + 60, 82, lampOf(this.rampBase === '#000000' ? DB.lamp.catch : this.rampBase));
+      el('path', { d: `M${sx0} ${sy} H${sx1}`, stroke: '#263c40', 'stroke-width': 1 }, this.svg);
+      steps.forEach((c, i) => {
+        const pt = { x: sx0 + (sx1 - sx0) * i / (steps.length - 1), y: sy };
+        this.dot(pt, c, p.color === c, i === 3 ? 16 : 13, pick(c), null, 'ramp-' + i);
+      });
+      const lab = (x, t, col) => { const e = el('text', { x, y: sy + 36, 'font-size': 11, fill: col, 'text-anchor': 'middle' }, this.svg); e.textContent = t; };
+      lab(sx0, 'black', T.text); lab(sx1, 'white', T.text);
+    }
+  }
+
+  /* the scoop: a drop sitting in the pool, holding the last colour it scooped */
+  scoopDrop(dim) {
+    const x = this.core.x, y = this.core.y - 64, held = this.scooped || null;
+    const g = el('g', { opacity: dim ? 0.25 : 1 }, this.svg);
+    const d = `M${x} ${y + 15} C${x - 4} ${y + 9} ${x - 10} ${y + 5} ${x - 10} ${y - 1} A10 10 0 1 1 ${x + 10} ${y - 1} C${x + 10} ${y + 5} ${x + 4} ${y + 9} ${x} ${y + 15}Z`;
+    el('path', { d, fill: held ? lampOf(held) : '#000', 'fill-opacity': held ? 0.9 : 0.6, stroke: DB.lamp.catch, 'stroke-width': 1.3, filter: 'url(#gSoft)' }, g);
+    el('circle', { cx: x - 3, cy: y - 4, r: 2.2, fill: lampOf(mix(DB.lamp.catch, '#ffffff', 0.5)), 'fill-opacity': 0.8 }, g);
+    const hit = el('circle', { cx: x, cy: y, r: 22, fill: 'transparent', 'data-hit': 'scoop' }, g);
+    this.press(hit, () => { if (!dim) this.setMode('scoop'); });
+  }
+
+  /* ---------- the membranes: layers, save, guide ---------- */
+  panels() {
+    const P = this.panel;
+    P.innerHTML = '';
+    P.className = 'mode-' + this.mode;
+    /* the layers rise from their lamp on the basin's rim (α0.3); save and the guide hang from the top row */
+    const fromRim = this.mode === 'layers';
+    const pl = this.vw - 12 - 204, seam = Math.min(this.basinY(pl), this.basinY(this.vw - 12)) - 10;
+    P.style.top = fromRim ? 'auto' : (this.vt + 62) + 'px';
+    P.style.bottom = fromRim ? (this.vh - seam) + 'px' : 'auto';
+    P.style.maxHeight = (fromRim ? seam - this.vt - 62 : this.edgeY() - 12 - this.vt - 62) + 'px';
+    if (this.mode === 'layers') this.layersPanel(P);
+    else if (this.mode === 'save') this.savePanel(P);
+    else if (this.mode === 'guide') this.guidePanel(P);
+  }
+
+  layersPanel(P) {
+    const app = this.app, p = app.piece;
+    h('div', 'count', P, `${p.layers.length} of ${app.ceiling} layers`);
+    const rows = [...p.layers].reverse();
+    for (const L of rows) {
+      const row = h('div', 'mem row' + (L.id === p.active ? ' on' : '') + (L.sketch ? ' sketch' : ''), P);
+      row.dataset.hit = 'layer-' + L.id;
+      const th = h('canvas', 'thumb', row);
+      th.width = 36; th.height = 64;
+      app.r.compose(p.layers, null, { only: L.id, ignoreVisibility: true });
+      const px = app.r.thumb(36, 64);
+      th.getContext('2d').putImageData(new ImageData(px, 36, 64), 0, 0);
+      const nm = h('div', 'name', row);
+      h('span', null, nm, L.name);
+      if (L.sketch) h('small', null, nm, 'never in the piece');
+      const eye = h('button', 'eye' + (L.visible ? '' : ' off'), row);
+      eye.setAttribute('aria-label', L.visible ? 'hide ' + L.name : 'show ' + L.name);
+      eye.innerHTML = '<svg width="22" height="14" viewBox="0 0 22 14"><ellipse cx="11" cy="7" rx="9" ry="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="11" cy="7" r="2.4" fill="currentColor"/></svg>';
+      eye.addEventListener('click', e => { e.stopPropagation(); app.toggleVisible(L.id); this.render(); });
+      const rm = h('button', 'remove', row, 'remove');
+      rm.addEventListener('click', e => { e.stopPropagation(); app.removeLayer(L.id); this.render(); });
+      let timer = 0, held = false;
+      row.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; held = false; timer = setTimeout(() => { held = true; row.classList.add('arm'); }, 500); });
+      row.addEventListener('pointerup', e => { clearTimeout(timer); if (e.target.closest('button')) return; if (!held) { app.setActive(L.id); this.render(); } });
+      row.addEventListener('pointerleave', () => clearTimeout(timer));
+    }
+    app.changed(false);
+    const full = p.layers.length >= app.ceiling;
+    const adds = h('div', 'mem adds', P);
+    const add = h('button', 'add', adds, full ? `full at ${app.ceiling}` : '+  new layer');
+    add.dataset.hit = 'new-layer';
+    add.disabled = full;
+    add.addEventListener('click', () => { if (app.addLayer(false)) this.render(); });
+    if (!p.layers.some(l => l.sketch) && !full) {
+      const sk = h('button', 'add', adds, '+  new sketch layer');
+      sk.dataset.hit = 'new-sketch';
+      sk.addEventListener('click', () => { if (app.addLayer(true)) this.render(); });
+    }
+    const bg = h('div', 'mem bg', P);
+    bg.dataset.tour = 'background';
+    h('div', 'head', bg, 'background');
+    const sw = h('div', 'swatches', bg);
+    for (const b of DB.backgrounds) {
+      const s = h('button', 'sw' + (p.bg === b.id ? ' on' : '') + (b.c ? '' : ' none'), sw);
+      s.dataset.hit = 'bg-' + b.id;
+      s.setAttribute('aria-label', 'background ' + b.id);
+      if (b.c) s.style.background = b.c;
+      s.addEventListener('click', () => { app.setBackground(b.id); this.render(); });
+    }
+  }
+
+  savePanel(P) {
+    const app = this.app, hasSketch = app.piece.layers.some(l => l.sketch);
+    this.saveWhat = this.saveWhat || 'whole piece';
+    this.saveBg = this.saveBg || 'as drawn';
+    if (this.saveWhat === 'sketch layer' && !hasSketch) this.saveWhat = 'whole piece';
+    const group = (title, opts, key) => {
+      const g = h('div', 'mem group', P);
+      g.dataset.tour = title;
+      h('div', 'head', g, title);
+      for (const o of opts) {
+        const b = h('button', 'opt' + (this[key] === o ? ' on' : ''), g);
+        h('i', null, b); h('span', null, b, o);
+        b.dataset.hit = 'save-' + o.replace(/\s/g, '-');
+        b.addEventListener('click', () => { this[key] = o; this.render(); });
+      }
+    };
+    group('what', hasSketch ? ['whole piece', 'this layer', 'sketch layer'] : ['whole piece', 'this layer'], 'saveWhat');
+    group('background', ['as drawn', 'see-through', 'on black', 'key colour'], 'saveBg');
+    if (this.saveBg === 'key colour') this.keyGroup(P);
+    const sz = h('div', 'mem group', P);
+    h('div', 'head', sz, 'size');
+    const one = h('div', 'opt on', sz); h('i', null, one); h('span', null, one, 'story 9:16');
+    const go = h('button', 'go', P);
+    go.dataset.hit = 'save-go';
+    h('span', null, go, 'save to photos');
+    go.addEventListener('click', () => this.savePicture());
+    /* the picture is made now, so the tap only has to open the share sheet (Safari allows that only straight from a tap) */
+    const key = [this.saveWhat, this.saveBg, this.keyId(), this.app.piece.ops.length, this.app.piece.bg, this.app.piece.active, this.app.piece.layers.map(l => l.id + (l.visible ? 'v' : 'h')).join('.')].join('|');
+    if (this.prepared !== key) { this.prepared = key; this.preparePicture(); }
+  }
+
+  /* the key colour in use: his pick if he made one, otherwise the one furthest from the piece's colours */
+  keyId() { return this.saveKey || this.app.proposeKey(); }
+
+  /* key colour (α0.2): green, blue or magenta, each a swatch of its own colour; the suggested one is named */
+  keyGroup(P) {
+    const g = h('div', 'mem group keys', P);
+    h('div', 'head', g, 'key');
+    const pick = this.keyId(), sugg = this.app.proposeKey();
+    h('div', 'hint', g, `${sugg} is furthest from your colours`);
+    for (const k of DB.keys) {
+      const b = h('button', 'opt' + (pick === k.id ? ' on' : ''), g);
+      const dot = h('i', 'key', b);
+      dot.style.setProperty('--key', k.c);
+      h('span', null, b, k.id);
+      b.dataset.hit = 'key-' + k.id;
+      b.addEventListener('click', () => this.pickKey(k.id));
+    }
+  }
+
+  /* the save opens with the key suggested afresh: his pick holds only while that save is open */
+  openSave() {
+    if (this.mode !== 'save') this.saveKey = null;
+    this.setMode(this.mode === 'save' ? 'rest' : 'save');
+  }
+
+  /* his own key colour pick, kept for this save */
+  pickKey(id) {
+    this.saveKey = id;
+    this.render();
+  }
+
+  preparePicture() {
+    const c = this.app.picture(this.saveWhat, this.saveBg, this.keyId());
+    if (!c) { this.ready = null; return; }
+    const url = c.toDataURL('image/png');
+    const name = 'CuL-ExU-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.png';
+    const bin = atob(url.split(',')[1]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    this.ready = { url, name, file: new File([bytes], name, { type: 'image/png' }) };
+  }
+
+  savePicture() {
+    if (!this.ready) this.preparePicture();
+    if (!this.ready) return;
+    const { file } = this.ready;
+    this.lastPicture = this.ready;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] }).catch(err => { if (!err || err.name !== 'AbortError') this.showPicture(); });
+    } else this.showPicture();
+  }
+
+  /* the fallback: the picture itself, so a long press saves it */
+  showPicture() {
+    const P = this.panel;
+    this.mode = 'picture';
+    this.render();
+    P.className = 'mode-picture';
+    const wrap = h('div', 'mem picture', P);
+    h('div', 'head', wrap, 'press and hold the picture to save it');
+    const img = h('img', null, wrap);
+    img.src = this.lastPicture.url;
+    img.alt = 'your piece';
+    const a = h('a', 'opt', wrap, 'or download it');
+    a.href = this.lastPicture.url; a.download = this.lastPicture.name;
+  }
+
+  /* the book (α0.3): the guide's rooms, and from its foot the feedback box and the build page */
+  guidePanel(P) {
+    if (!this.page) { this.guide.panel(P); return; }
+    const nav = h('div', 'pages', P);
+    const back = h('button', 'chip', nav, '‹ the guide');
+    back.dataset.hit = 'guide-back';
+    back.addEventListener('click', () => { this.page = null; this.render(); });
+    for (const [id, title] of [['feedback', 'feedback'], ['build', 'the build']]) {
+      const c = h('button', 'chip' + (this.page === id ? ' on' : ''), nav, title);
+      c.addEventListener('click', () => { this.page = id; this.render(); });
+    }
+    const pg = guidePages(this.app, this.opts.version).find(x => x.id === this.page);
+    const body = h('div', 'mem page', P);
+    h('div', 'head', body, pg.title);
+    for (const para of pg.body) h('p', null, body, para);
+    if (pg.id === 'build') {
+      const lab = h('label', 'toggle', body);
+      const cb = h('input', null, lab); cb.type = 'checkbox'; cb.checked = this.showReadout;
+      h('span', null, lab, 'show the readout on the screen');
+      cb.addEventListener('change', () => { this.showReadout = cb.checked; this.opts.setSetting('readout', cb.checked); this.readout(); });
+      const pre = h('div', 'stats', body);
+      pre.id = 'buildstats';
+      this.readout();
+    }
+    if (pg.id === 'feedback') {
+      /* the keyboard can be put away from above the box, where the keyboard never covers it (his rule for typing on iOS) */
+      const done = h('button', 'done', body, 'done');
+      done.dataset.hit = 'feedback-done';
+      const ta = h('textarea', null, body);
+      done.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        ta.blur();
+      });
+      ta.addEventListener('focus', () => done.classList.add('up'));
+      ta.addEventListener('blur', () => done.classList.remove('up'));
+      ta.placeholder = 'the glow is too wide at the shining end';
+      ta.value = this.opts.getSetting('feedback', '');
+      ta.addEventListener('input', () => this.opts.setSetting('feedback', ta.value));
+      const cp = h('button', 'go', body);
+      h('span', null, cp, 'copy it for Claude');
+      cp.addEventListener('click', async () => {
+        const text = `Crudus Lux <> Ex Umbra ${this.opts.version} · ${new Date().toLocaleString()}\n${ta.value}`;
+        try { await navigator.clipboard.writeText(text); cp.firstChild.textContent = 'copied'; }
+        catch (e) { ta.select(); cp.firstChild.textContent = 'selected: copy it from the box'; }
+      });
+    }
+  }
+
+  readout() {
+    const s = this.app.stats;
+    const line = `${s.fps || '–'} fps · ${s.delay || '–'} ms`;
+    this.readoutEl.textContent = this.showReadout ? line : '';
+    this.readoutEl.style.top = (this.vt + 46) + 'px';
+    const b = document.getElementById('buildstats');
+    if (b) {
+      b.textContent = [
+        `frames a second while drawing: ${s.fps || 'draw a line'}`,
+        `from touch to light on the screen: ${s.delay ? s.delay + ' ms' : 'draw a line'}`,
+        `every touch point arrives: ${s.coalesced ? 'yes' : 'no, one per screen refresh'}`,
+        `layers this phone holds: ${this.app.ceiling}`,
+        `storage kept by the phone: ${s.persisted ? 'yes' : 'not promised'}`,
+        `last saved: ${s.saved ? s.saved.toLocaleTimeString() : 'not yet'}${s.saveError ? ' · ' + s.saveError : ''}`
+      ].join('\n');
+    }
+  }
+}
+
+function hexA(hex, a) {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+}
+
+/* the two pages that stay in the book beside the guide's rooms (the old eight-page text guide went in α0.3) */
+function guidePages(app, version) {
+  return [
+    { id: 'build', title: 'the build', body: [
+      `Crudus Lux <> Ex Umbra ${version}. Designed and directed by Nate; built by Claude.`,
+      `These numbers come from this phone, while you draw. It holds ${app.ceiling} layers, measured here.`
+    ] },
+    { id: 'feedback', title: 'feedback', body: [
+      'Anything that felt off while drawing. It stays on this phone until you copy it into the chat.'
+    ] }
+  ];
+}
