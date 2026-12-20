@@ -1,6 +1,6 @@
 PASS the home comes up on open
 PASS the home moves while it waits (its own loop is running)
-PASS the home loop keeps its frames (this machine, no graphics card)  · 60 fps, worst frame 17 ms
+PASS the home loop keeps its frames (this machine, no graphics card)  · 58 fps, worst frame 33 ms
 /home/claude/crudus_lux_ex_umbra/tools/check.py:472: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
   px = list(shot.getdata())
 PASS the home draws the diamond (lit pixels)  · 59078 lit
@@ -30,16 +30,16 @@ PASS neon at max size: the colour lives at the edge, not inside  · edge saturat
 PASS neon at max size: the glow stays close (reach under one tube width)  · glow reaches 63 px past a 240 px tube
 PASS neon at default size: white core, colour edge  · core [245, 240, 242]
 PASS mesh: light in the gaps is as bright as bare light  · brightest gap 100% of bare
-PASS mesh: under a strand the light drops  · darkest strand 1% of bare
-PASS mesh: the web spreads across the band (not one line)  · 51% of the band under strands
-PASS mesh: strands stack darker where they cross (more than one depth of dark)  · darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
-PASS mesh: the strands are kept on the stroke  · 235 strands
+PASS mesh: under a strand the light drops  · darkest strand 2% of bare
+PASS mesh: the web spreads across the band (not one line)  · 46% of the band under strands
+PASS mesh: strands stack darker where they cross (more than one depth of dark)  · darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
+PASS mesh: the strands are kept on the stroke  · 234 strands
 PASS mesh: undo then redo draws the very same web
-PASS mesh: more passes let less light through  · 168 → 119
-PASS mesh: strands snap onto lines on another visible layer  · 53 strands end on the pencil line
+PASS mesh: more passes let less light through  · 171 → 122
+PASS mesh: strands snap onto lines on another visible layer  · 56 strands end on the pencil line
 PASS mesh: a hidden layer is not snapped to  · 0
-PASS mesh: a stroke saved before the web gets its web when it is drawn again  · 218 strands
-PASS mesh catch: strand edges catch the light they lie across  · 183 → 206
+PASS mesh: a stroke saved before the web gets its web when it is drawn again  · 237 strands
+PASS mesh catch: strand edges catch the light they lie across  · 179 → 201
 PASS tap the scoop: it waits for a touch on the picture
 PASS scoop: lifting takes the colour under the finger  · #f0f3f5 vs [240, 243, 245]
 PASS scoop: the drop closes and the pen is ready to draw
@@ -49,7 +49,7 @@ PASS shadow: the defined end is a hard edge  · edge 2 px wide
 PASS shadow: the muted end is a slow fade  · edge 44 px wide
 PASS pure black reads against the dark-colour background  · black 0 vs background 56
 PASS undo: the picture equals, pixel for pixel, the picture at that stroke  · 658543139 / 658543139
-PASS redo brings it back the same  · 4172983912 / 4172983912
+PASS redo brings it back the same  · 3396098590 / 3396098590
 PASS undo all the way back is an empty canvas
 PASS a new layer is added and becomes the one drawn on
 PASS the eye hides a layer (the picture returns to without it)

@@ -9,6 +9,8 @@ export const PATCHES = [
       'Lines go device to device, never through a server; the PC redraws every line with the same engine.',
       'Everything follows: lines as you draw them, undo and redo, layers, colours, pens, background.',
       'The phone shows the drawing or is a pad; held sideways, the PC turns the picture with you.',
+      'Sideways has its own layout: the piece lies across the screen, the lamps on their own seats.',
+      'The light pen: the glow pen gets a core colour. A dark core still gives off the pen\'s glow, like Instagram\'s.',
       'A dropped link comes back by itself; the phone keeps the whole piece, so no line is lost.',
       'This page: every version and what it brought.'
     ]

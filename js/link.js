@@ -309,6 +309,7 @@ export class PhoneLink {
     if (!this.linked) return;
     const spec = { layer: s.layer, tool: s.tool, color: s.color, size: s.size, softness: s.softness, opacity: s.opacity };
     Object.assign(spec, { taper: s.taper, seed: s.seed, catch: s.catch });
+    if (s.core) spec.core = s.core;
     this.wire.send({ k: 'live0', spec, x: s.pts[0], y: s.pts[1], t: performance.timeOrigin + t });
   }
 
@@ -345,7 +346,15 @@ export class PhoneLink {
     window.addEventListener('devicemotion', e => {
       const g = e.accelerationIncludingGravity;
       if (!g || this.state === 'off') return;
-      this.setTurn(turnOf(g.x || 0, g.y || 0, this.turn));
+      /* sideways with rotation unlocked, the screen itself says how the phone is held (ui.layout sends it); motion is only
+         for rotation locked */
+      if (this.app.ui && this.app.ui.land) return;
+      const x = g.x || 0, y = g.y || 0;
+      /* browsers disagree on gravity's sign; he holds the phone upright to scan the PC's code, so the first upright reading
+         sets which way is up (the cold review, 20 Dec 2026) */
+      if (!this.sign && Math.abs(y) > 6 && Math.abs(x) < 3) this.sign = y < 0 ? 1 : -1;
+      if (!this.sign) return;
+      this.setTurn(turnOf(this.sign * x, this.sign * y, this.turn));
     });
   }
 

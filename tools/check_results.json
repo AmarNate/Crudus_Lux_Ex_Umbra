@@ -13,7 +13,7 @@
   [
    "the home loop keeps its frames (this machine, no graphics card)",
    "PASS",
-   "60 fps, worst frame 17 ms"
+   "58 fps, worst frame 33 ms"
   ],
   [
    "the home draws the diamond (lit pixels)",
@@ -143,22 +143,22 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 1% of bare"
+   "darkest strand 2% of bare"
   ],
   [
    "mesh: the web spreads across the band (not one line)",
    "PASS",
-   "51% of the band under strands"
+   "46% of the band under strands"
   ],
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
    "PASS",
-   "darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+   "darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
   ],
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "235 strands"
+   "234 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,12 +168,12 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "168 → 119"
+   "171 → 122"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
    "PASS",
-   "53 strands end on the pencil line"
+   "56 strands end on the pencil line"
   ],
   [
    "mesh: a hidden layer is not snapped to",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "218 strands"
+   "237 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "183 → 206"
+   "179 → 201"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "4172983912 / 4172983912"
+   "3396098590 / 3396098590"
   ],
   [
    "undo all the way back is an empty canvas",

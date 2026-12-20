@@ -70,3 +70,5 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | unlink | the phone carries on alone, the PC keeps the last picture | state read back |
 | opened from the PC's code by the phone's own camera | the link membrane waits for one tap (the camera needs it) | **his hands** |
 | the build page's versions (α0.4) | every version and what it brought, newest first; tap one to open it | the versions read back |
+| the phone held sideways, rotation unlocked (α0.4) | the piece lies across the screen, the HUD on its sideways seats, every touch lands under the finger | land check at three sizes; **his hands** on the phone |
+| the glow pen's core chip (α0.4) | the colours fan out for the core; the pick becomes the core; white puts the neon back | land check: core read back, the dark core and its glow measured |

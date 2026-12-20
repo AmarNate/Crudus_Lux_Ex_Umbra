@@ -35,3 +35,5 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 20 Dec 2026 | Pairing: the app scans the PC's code itself, first ("First, but both could be great"); the PC's own way (its microphone) is for later. | the link membrane's scan; the probe's report |
 | 20 Dec 2026 | Held sideways: "in my mind it's the same cause i flip 16:9 draw save and then flip"; the PC's view turns with the phone, the piece stays as it is. | link check: the turn |
 | 20 Dec 2026 | Versions live in the app, not on git: the version with what it brought and the versions before it. No git tags. | the build page's versions; no tags pushed |
+| 20 Dec 2026 | Sideways: "Need special hud layout for 16:9 cause refer to pic, canvas stays 9:16 and hud is discombobulating"; picked: the piece lies across the screen. | `tools/land_check.py`: turned piece, line under the finger, lamps and menus on screen |
+| 20 Dec 2026 | The light pen: "A pen like IG's"; picked: the glow pen gets a core colour, the shelf stays five pens. | land check: dark core with the coloured glow; white puts the neon back |

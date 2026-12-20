@@ -15,14 +15,18 @@ What was done:
 - **The phone shows** the drawing or a pad (the drawing goes dark on the phone, every touch still draws). **Held sideways**, the PC's frame turns with the phone; the piece stays as it is.
 - **The versions** on the build page: every version and what it brought, newest first (his ruling: versions live in the app, not on git).
 - **The guide** has a room for the link.
+- **Sideways** (his test, 20 Dec: "16:9 a.k.a phone is weird", "when switching to 16:9 you can draw anywhere and nothing drawn shows"; his picks: the piece lies across the screen, its own HUD). Held sideways, the 9:16 piece turns to fill the screen toward the side the phone's top points to; every touch is turned back into the piece, so the line lands under the finger. The basin flattens along the bottom with the pens spread wider, the rim stands on the side walls, the top row keeps inside the safe sides, menus reach down to the seam where they stand. The PC turns with it.
+- **The light pen** (his pick: "A pen like IG's", the glow pen gets a core colour). The glow pen's strings carry a core chip; tap it, pick from the colours, and the core takes that colour. A dark core covers what is under it and still gives off the pen's coloured edge and glow. White is the neon as before. A room step in the guide's strings.
 
 Beyond the ask: none.
 
-Found by the cold reviewer and fixed (each with its own check line where the test browser can see it): a slow first try could open late and take the PC's wire; a half line could stay on the PC after a drop; unlinking and linking again in a hurry left a second peer; a peer the helper ended left the phone stuck; the PC did not start again after a helper error; the scanner's camera could stay on if a frame failed to read. Named, not changed: a touchscreen Windows laptop opens the phone layout (add `?pc` to the address).
+Found by the cold reviewer and fixed (each with its own check line where the test browser can see it): a slow first try could open late and take the PC's wire; a half line could stay on the PC after a drop; unlinking and linking again in a hurry left a second peer; a peer the helper ended left the phone stuck; the PC did not start again after a helper error; the scanner's camera could stay on if a frame failed to read. Found by the second cold reviewer (sideways and the light pen) and fixed: the pen strings slid under the notch when sideways (they now keep inside the safe sides); the PC's turn came from both the screen and the motion sensor and they could disagree (sideways with rotation unlocked the screen decides; the motion sensor only works with rotation locked, and takes "up" from how the phone is held to scan). Named, not changed: a touchscreen Windows laptop opens the phone layout (add `?pc` to the address).
 
 Not touched: finger mode and pen mode when not linked (`tools/finger_identity.py`), the pens, the neon, the web, saving, the home.
 
-Needs his hands: the scan with the camera; the link on his real Wi-Fi and its numbers; the phone held sideways (its motion sensor, asked once on the scan tap); the home-screen app's link.
+Checks: 167 pass, 0 fail, 7 his hands (α0.3's 167 kept, the guide's lines widened to the link room and the core step); link checks 38 of 38; sideways and light-pen checks 38 of 38; finger identity pixel-identical to α0.3; ESLint and Stylelint clean on every line this build wrote.
+
+Needs his hands: sideways on the phone itself (which way the phone's top points comes from the screen's turn; the safe sides in landscape); the light pen's feel; the scan with the camera; the link on his real Wi-Fi and its numbers; the phone held sideways (its motion sensor, asked once on the scan tap); the home-screen app's link.
 
 ## α0.3 · the basin, the guide, REAL LUX · 20 Dec 2026
 
