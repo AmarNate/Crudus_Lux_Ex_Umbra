@@ -22,7 +22,7 @@ export const DB = {
   /* REAL LUX (α0.3, DESIGN.md rule 15): obsidian and one light. floor / ceiling: how strongly the two bands outside the
      drawing carry the pen's tint and the deep teal; catchFrom → catchTo: where across a lamp its satin face turns into
      the sharp catch facing the Core; grain: how much of the teal grain shows in a membrane's face */
-  realLux: { deep: '#0c1718', floor: 0.3, ceiling: 0.85, catchFrom: 0.52, catchTo: 0.64, grain: 0.3 },
+  realLux: { deep: '#0c1718', floor: 0.3, ceiling: 0.85, catchFrom: 0.52, catchTo: 0.64, grain: 0.22 },
   /* which strings each pen carries (DESIGN.md: pen settings) */
   strings: {
     pencil: ['size', 'opacity', 'taper'],
