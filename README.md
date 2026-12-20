@@ -2,7 +2,7 @@
 
 A phone app for drawing with light, in the dark. Designed and directed by Nate (Nenad Trubarac); built by Claude. Nate didn't write a line of the code.
 
-Where it stands: **α0.1.2** (7 Dec 2026): α0.1.1 (neon, the web, the scoop) plus its home, the diamond drawing itself out of the Core on every open.
+Where it stands: **α0.3** (20 Dec 2026): the basin (the lower screen gets used), the guide rebuilt like the Prism Directive's, and the app's own REAL LUX, obsidian and one light. Before it: α0.2 (pen mode, key colour), α0.1.2 (the home), α0.1.1 (neon, the web, the scoop).
 
 The app itself is `index.html` with `css/`, `js/`, `icons/` and `manifest.webmanifest`. Open it on the iPhone, then Share → Add to Home Screen for the home-screen app.
 

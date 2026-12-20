@@ -1,5 +1,26 @@
 # Changelog
 
+## α0.3 · the basin, the guide, REAL LUX · 20 Dec 2026
+
+What was asked (his five points, 20 Dec): sleekness, the app's own REAL LUX ("sleekness? Im not seeing it here"); the guide rebuilt like the Prism Directive's ("no blocks of text"); the shadow tool unchanged (the background options show the difference); the phone as a drawing tablet with the PC as the big screen; HXA apart. Carried from the plan: the lower screen (his 9 Dec note). His ruling on the card, 20 Dec: split the round. α0.3 is the phone (the basin, the guide, REAL LUX); α0.4 is the link (the phone as a pad, the PC as the big screen, PeerJS as the handshake helper; his PC is on cable, the phone on Wi-Fi, same router; his screen at 120 Hz); the frame moves to α0.5.
+
+What the test before touching showed: α0.2 untouched, 137 pass, 0 fail, 7 his hands.
+
+What was done:
+- **The basin (the lower screen).** The bottom is a basin round the Core, its lamps at three depths: the Core on its floor, the five pens on its slope (a smaller ellipse, still Lux on the left, Umbra on the right), and on its rim, up the walls, what he reaches for mid-drawing: undo and redo on the left wall, layers and the finger / pen switch on the right. The rim catches less of the Core's light than the pens; what is in use catches more. The shelf's straight edge became the basin's curved seam: it clears every lamp's touch reach by 6 points at that lamp, gives the sides back to the canvas and takes 14 points over the Core. The top row keeps only the guide, the moon and save. The layers rise from their lamp and stop above the seam, opened at the end nearest the lamp. On a narrower phone the pens draw in just enough that no touch areas overlap.
+- **The guide.** The 8 text pages went. The book opens a card per room (the chamber, a pen's strings, the colours, layers, save, pen mode): one line saying what the room is for, numbered steps that light their real control when tapped, and the tour, which opens what each step needs and closes the dark round one control at a time with a small card (back, next, end). Toured, a card turns into an index, remembered on the phone. Two live examples: a glow pen line drawing itself, and the shadow tool beside the eraser with an on black / on teal switch. Feedback and the build page sit at its foot.
+- **REAL LUX: obsidian and one light** (sketch shown on the real screen, his yes). Lamps are black glass with a satin face and one sharp catch facing the Core. Outside the drawing only, the floor under the basin glows with the pen's colour at its very lowest and the ceiling falls away in the deep teal; behind the drawing stays pure black. Menus are smoked: a real shadow, a fine teal grain, an edge lit from the pen's colour into the teal; the pen strings and the colour ramp wear the same membrane. Every lit line runs the pen's colour into the teal. Change the colour and all of it relights. Nothing moves at rest; no font change (one type scale, tabular numbers).
+
+Beyond the ask: the rim lamps ignore a press that wanders off before lifting (a slide over undo no longer undoes); every chip and menu option is now 44 points tall (two were 36 and 40).
+
+Found by the cold reviewer and fixed (each with its own check line where a check can see it): "remove" on a layer row pushed out of its corner by the new membrane rule; the strings tour left him on the glow pen; a menu that scrolls hid what the tour lit; a rim square reached 0.7 points into the pencil's circle (8 to 14 on narrower phones), missed because the old test treated every box as a circle; the rim lamps did not hand a slide to the canvas in pen mode; the tour's light did not follow a redraw or a resize; a tapped step whose control was missing closed the book; back could leave the tour out of step; the white check looked at a closed menu; the seam check used the formula instead of the drawn line; a tour could skip a step unnoticed; guide chips were 36 tall; the neon replayed on every redraw; crowded lines.
+
+Not touched: finger mode (pixel-identical to α0.2 on recorded strokes, `tools/finger_identity.py`), the five pens, the neon, the web, the shadow tool and the eraser, saving, pen mode's palm and steady, the home (only "draw"'s seam now runs pink into teal).
+
+Named, not done: the link (α0.4); the safe areas of the home-screen app and Chrome's toolbar can't be set in the test browser, so the basin is checked at four widths and needs his eyes in both renderings; "remove" on a layer row is still a small target (from α0.1).
+
+Checks: 167 pass, 0 fail, 7 his hands; finger identity pass; ESLint and Stylelint clean on every line this build wrote.
+
 ## α0.2 · pen mode · 19–20 Dec 2026
 
 What was asked: the pen arrived. Add pen mode beside finger mode and leave finger drawing untouched, both ship (his ruling, 18 Dec). Plan: "Plan: Crudus Lux and HXA, the REAL LUX round" (Fable, 18 Dec), session 1, segment 1: the pen proof, pen mode, a key-colour export. Rulings of 19 Dec: no speed string (the width is what he sets); steady only if the proof shows the wobble needs it, starting at zero; where the controls sit is Claude's call; no font change.

@@ -184,11 +184,10 @@ def pen_lines(pg, P, ready):
     line('steady, at every value: corners of 90° and sharper stay within half a point', g['sharp'] <= 0.5, f"worst cut {g['sharp']:.2f} pt")
     line('steady, at every value: a fast zigzag keeps every corner (turns of 60°, within one point)', g['fast60'] <= 1.0, f"worst cut {g['fast60']:.2f} pt")
     # (his test, 19 Dec) the bottom: where the shelf begins is drawn, a picked pen is named, and in pen mode writing over a lamp draws
-    # (α0.3) the shelf's edge is the basin's seam, an arc: at every lamp's own x it runs above that lamp's touch reach
-    edge = pg.evaluate("""(() => { const e = document.querySelector('#chrome [data-edge]'); if (!e) return null;
-      const ui = __app.ui, hits = Array.from(document.querySelectorAll('#chrome [data-hit^="tool-"], #chrome [data-hit="core"], #chrome [data-rim] [data-hit]'));
-      return Math.min(...hits.map(h => { const b = h.getBoundingClientRect(); return Math.min(b.top - ui.basinY(b.left), b.top - ui.basinY(b.right)); })); })()""")
-    line("the basin's seam runs above every lamp's touch reach, at that lamp", edge is not None and edge > 0, f'closest {edge:.1f} pt' if edge is not None else 'no seam')
+    # (α0.3) the shelf's edge is the basin's seam, an arc: sampled along its drawn path, it runs at least DB.basinClear above
+    # every lamp's touch box beneath it
+    seam = pg.evaluate(SEAM_JS)
+    line("the basin's seam runs above every lamp's touch reach, at that lamp", seam is not None and seam >= 5.5, f'closest {seam:.1f} pt' if seam is not None else 'no seam')
     a.ev("__app.piece.tool = 'pencil'")
     tx, ty = a.hit('tool-eraser'); touch(pg, cdp, 'touchStart', [(tx, ty, 12, 8)]); pg.wait_for_timeout(40); touch(pg, cdp, 'touchEnd', [(tx, ty, 12, 8)]); pg.wait_for_timeout(80)
     named = pg.locator('#chrome text', has_text='eraser').count()
@@ -271,6 +270,53 @@ def key_lines(pg, P, ready):
         tinted = int((gx(keyed)[ring] - gx(ref)[ring] > 16).sum())
         line(f'key colour: cut out with a standard key ({label}), no green haze round the glow', tinted == 0, f'{int(ring.sum())} pixels round the glow, {tinted} tinted green')
 
+# every touch target in the chrome by its real shape (a circle or a square), and every pair that overlaps (α0.3, after the
+# cold review: the old test treated every box as a circle and missed a rim square reaching into a pen's circle)
+OVERLAP_JS = """(() => {
+  const shapes = Array.from(document.querySelectorAll('#chrome [data-hit]')).filter(e => e.dataset.hit !== 'brightness').map(e => {
+    const b = e.getBoundingClientRect();
+    return { n: e.dataset.hit, c: e.tagName === 'circle', x: b.left + b.width / 2, y: b.top + b.height / 2, hw: b.width / 2, hh: b.height / 2 }; });
+  const hit = (p, q) => {
+    if (p.c && q.c) return Math.hypot(p.x - q.x, p.y - q.y) < p.hw + q.hw - 0.5;
+    if (!p.c && !q.c) return Math.abs(p.x - q.x) < p.hw + q.hw - 0.5 && Math.abs(p.y - q.y) < p.hh + q.hh - 0.5;
+    const c = p.c ? p : q, r = p.c ? q : p;
+    return Math.hypot(Math.max(0, Math.abs(c.x - r.x) - r.hw), Math.max(0, Math.abs(c.y - r.y) - r.hh)) < c.hw - 0.5; };
+  const out = [];
+  shapes.forEach((p, i) => shapes.slice(i + 1).forEach(q => { if (hit(p, q)) out.push(p.n + '/' + q.n); }));
+  return out; })()"""
+
+WHITE_JS = """(() => { const out = [];
+  const isWhite = c => { const m = (c || '').match(/rgba?\\(([^)]+)\\)/g) || []; return m.some(x => { const v = x.match(/[\\d.]+/g).map(Number);
+    return v.length >= 3 && Math.min(v[0], v[1], v[2]) > 242 && (v.length < 4 || v[3] > 0.05); }); };
+  document.querySelectorAll('#panel, #panel *, #tour, #tour *').forEach(e => { const cs = getComputedStyle(e);
+    for (const k of ['color', 'backgroundColor', 'borderTopColor', 'boxShadow', 'backgroundImage']) if (isWhite(cs[k])) out.push(e.className + ' ' + k); });
+  return out; })()"""
+
+# the drawn seam itself, sampled along its path, against every lamp's touch box under it
+SEAM_JS = """(() => {
+  const e = document.querySelector('#chrome [data-edge]'); if (!e) return null;
+  const L = e.getTotalLength(), pts = []; for (let i = 0; i <= 400; i++) pts.push(e.getPointAtLength(L * i / 400));
+  const hits = Array.from(document.querySelectorAll('#chrome [data-hit^="tool-"], #chrome [data-hit="core"], #chrome [data-rim] [data-hit]'));
+  let worst = 1e9;
+  for (const h of hits) { const b = h.getBoundingClientRect();
+    for (const p of pts) if (p.x >= b.left && p.x <= b.right) worst = Math.min(worst, b.top - p.y); }
+  return worst; })()"""
+
+
+# the basin at other phone widths: Display Zoom (375), the plain 16 (390), the Pro Max (440)
+def width_lines(pg, P):
+    a = P(pg); a.ev("__app.ui.setMode('rest')")
+    notes, ok = [], True
+    for w, h in ((375, 812), (390, 844), (440, 956), (402, 874)):
+        pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(150)
+        a.ev("__app.ui.layout(); __app.ui.render()")
+        over = pg.evaluate(OVERLAP_JS); seam = pg.evaluate(SEAM_JS)
+        off = pg.evaluate("Array.from(document.querySelectorAll('#chrome [data-hit]')).map(e => e.getBoundingClientRect()).filter(b => b.left < -0.5 || b.right > innerWidth + 0.5 || b.bottom > innerHeight + 0.5).length")
+        if over or seam is None or seam < 5.5 or off: ok = False
+        notes.append(f'{w}: overlaps {len(over)}, seam {seam:.1f}, off-screen {off}')
+    line('the basin holds at 375, 390, 440 and 402 wide: no touch areas overlap, the seam clears them, nothing off screen', ok, '; '.join(notes))
+
+
 # ---------- the lower screen (α0.3): the basin, its rim, the top row ----------
 def rim_lines(pg, P):
     a = P(pg); a.ev("__app.ui.setMode('rest')")
@@ -290,9 +336,46 @@ def rim_lines(pg, P):
     a.ev("__app.ui.setMode('rest')"); a.tap('layers')
     gap = pg.evaluate("(() => { const ui = __app.ui, p = document.getElementById('panel').getBoundingClientRect(); return [p.bottom, ui.basinY(p.right), ui.basinY(p.left), p.top]; })()")
     line('the layers rise from their lamp and stop above the seam', gap[0] <= min(gap[1], gap[2]) and gap[3] >= 60, f'bottom {gap[0]:.0f}, seam {min(gap[1], gap[2]):.0f}')
+    whites = []
+    for setup in ("__app.ui.setMode('layers')", "__app.ui.setMode('save')", "__app.ui.page = null; __app.ui.guide.opened = 'layers'; __app.ui.setMode('guide')",
+                  "__app.ui.guide.start(ROOMS_LAYERS(), 1, false)"):
+        a.ev("window.ROOMS_LAYERS = () => __app.ui.guide.constructor.rooms.find(r => r.id === 'layers')")
+        a.ev(setup); pg.wait_for_timeout(120)
+        whites += pg.evaluate(WHITE_JS)
+        a.ev("__app.ui.guide.tour && __app.ui.guide.end(false); __app.ui.setMode('rest')")
+    line('no white in the menus, the guide or the tour (words, faces, edges)', not whites, ', '.join(whites[:4]))
+
+
+# ---------- REAL LUX (α0.3, DESIGN.md rule 15): obsidian and one light ----------
+def lux_lines(pg, P, ready):
+    a = P(pg); a.clean(); pg.reload(); ready(pg); a = P(pg)
+    a.ev("__app.piece.color = '#d12d69'; __app.ui.setMode('rest')"); pg.wait_for_timeout(120)
+    f = a.ev('__app.ui.frame'); top = a.ev('__app.ui.edgeY()'); vw = a.ev('innerWidth'); vh = a.ev('innerHeight')
+    img = Image.open(io.BytesIO(pg.screenshot())).convert('RGB'); k = img.width / vw
+    worst = 0
+    for yy in range(int(f['y'] + 3), int(top - 6), 6):
+        for xx in range(30, int(vw - 4), 6):
+            worst = max(worst, max(img.getpixel((int(xx * k), int(yy * k)))))
+    line('behind the drawing it stays pure black (nothing drawn: the story frame above the seam)', worst <= 2, f'brightest {worst}')
+    def floor(): im = Image.open(io.BytesIO(pg.screenshot())).convert('RGB'); return im.getpixel((int(vw / 2 * k), int((vh - 4) * k)))
+    def ceil(): im = Image.open(io.BytesIO(pg.screenshot())).convert('RGB'); return im.getpixel((int(vw / 2 * k), int(3 * k)))
+    pink = floor()
+    a.ev("__app.piece.color = '#63b8be'; __app.ui.render()"); pg.wait_for_timeout(80); teal = floor()
+    line('the floor carries the pen\'s colour at its lowest, and relights when it changes', pink[0] > pink[2] > pink[1] and teal[2] > teal[0] and teal[1] > teal[0] and max(pink) < 90, f'{pink} → {teal}')
+    c = ceil()
+    line('the ceiling falls away in the deep teal', c[1] >= c[0] and c[2] >= c[0] and 0 < max(c) < 40, str(c))
+    stops = a.ev("""Array.from(document.querySelectorAll('#chrome [data-hit^="tool-"]')).map(h => { const p = h.parentNode.querySelector('[fill^="url(#cl"],[stroke^="url(#cl"]');
+      const id = (p.getAttribute('fill') || '').startsWith('url') ? p.getAttribute('fill') : p.getAttribute('stroke'); return document.querySelector(id.slice(4, -1)).querySelectorAll('stop').length; })""")
+    line('every lamp wears its satin face and one sharp catch (four stops)', stops and all(n == 4 for n in stops), str(stops))
+    a.ev("__app.piece.tool = 'glow'; __app.ui.setMode('strings')")
+    mem = a.ev("[document.querySelectorAll('#chrome rect[filter=\"url(#grain)\"]').length, document.querySelectorAll('#chrome path[stroke^=\"url(#me\"]').length, document.querySelectorAll('#chrome path[stroke^=\"url(#sg\"]').length]")
+    line('the strings stand in a smoked membrane with grain and a lit edge, each string running colour into teal', mem[0] == 1 and mem[1] == 1 and mem[2] == 4, str(mem))
+    a.ev("__app.ui.setMode('rest')")
     a.tap('layers')
-    vis = pg.evaluate("Array.from(document.querySelectorAll('#panel, #panel *, #tour, #tour *')).map(e => getComputedStyle(e).color).filter(c => { const m = c.match(/\\d+/g); return m && Math.min(+m[0], +m[1], +m[2]) > 242; })")
-    line('no white in the menus either', not vis, ', '.join(vis[:4]))
+    css = a.ev("(() => { const m = document.querySelector('#panel .mem'), cs = getComputedStyle(m), b = getComputedStyle(m, '::before'); return [cs.backgroundImage.includes('svg'), cs.boxShadow.includes('22px'), b.backgroundImage.includes('gradient')]; })()")
+    line('the menus are smoked: grain, a real shadow, an edge lit from the pen into the teal', all(css), str(css))
+    a.tap('layers')
+    a.ev("__app.piece.color = '#d12d69'; __app.ui.render()")
 
 
 # ---------- the guide (α0.3): a card per room, steps that light their control, the tour ----------
@@ -305,6 +388,7 @@ def guide_lines(pg, P, ready):
     line('a room opens to one line and its numbered steps', len(lede) < 110 and steps == 7, f'{len(lede)} chars, {steps} steps')
     long = pg.evaluate("Array.from(document.querySelectorAll('.room.open .steps button span')).map(e => e.textContent).filter(t => t.split(' ').length > 4)")
     line('every step title is short', not long, ', '.join(long))
+    a.ev("__app.piece.tool = 'pencil'"); tool_before = 'pencil'
     rooms_ok, notes = True, []
     for rid in ('chamber', 'strings', 'colours', 'layers', 'save', 'pen'):
         a.ev("__app.ui.guide.opened = null; __app.ui.page = null; __app.ui.setMode('guide')")
@@ -323,8 +407,9 @@ def guide_lines(pg, P, ready):
             if not (r['on'] and r['card'] and not r['cover']): rooms_ok = False; notes.append(f"{rid} {r['i']}: {r}")
             pg.locator('[data-hit="tour-next"]').click(); pg.wait_for_timeout(330)
         if pg.locator('#tour').count(): rooms_ok = False; notes.append(f'{rid}: tour never ended')
-        if seen < n_steps - 1: rooms_ok = False; notes.append(f'{rid}: lit {seen} of {n_steps}')
+        if seen != n_steps: rooms_ok = False; notes.append(f'{rid}: lit {seen} of {n_steps}')
     line('every room\'s tour lights each real control, its card on screen and off the control', rooms_ok, '; '.join(notes)[:300])
+    line('the tours give back the pen in hand', a.ev('__app.piece.tool') == tool_before, f"{tool_before} → {a.ev('__app.piece.tool')}")
     toured = a.ev("JSON.stringify(Object.keys(__app.ui.opts.getSetting('toured', {})).sort())")
     line('a finished tour turns its card into an index', toured == '["chamber","colours","layers","pen","save","strings"]', toured)
     line('the pen room puts pen mode back as it was', a.ev('__app.ui.pen') is False)
@@ -346,7 +431,17 @@ def guide_lines(pg, P, ready):
     pg.locator('[data-hit="tour-next"]').click(); pg.wait_for_timeout(330); i1 = a.ev('__app.ui.guide.tour.i')
     pg.locator('[data-hit="tour-back"]').click(); pg.wait_for_timeout(330); i0 = a.ev('__app.ui.guide.tour.i')
     pg.locator('[data-hit="tour-end"]').click(); pg.wait_for_timeout(120)
+    small = pg.evaluate("Array.from(document.querySelectorAll('#tour button')).filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).map(b => b.textContent)")
     line('back steps back, end leaves the tour', i1 == 1 and i0 == 0 and not pg.locator('#tour').count() and a.ev('__app.ui.mode') == 'guide')
+    line('every button of the tour card is at least 44 tall', not small, ', '.join(small))
+    a.ev("__app.ui.guide.opened = 'layers'; __app.ui.setMode('guide')")
+    small = pg.evaluate("Array.from(document.querySelectorAll('#panel button')).filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).map(b => b.textContent.slice(0, 20))")
+    line('every button in the guide is at least 44 tall', not small, ', '.join(small))
+    # a step whose control is not on the screen says so, and "got it" leaves him in the book
+    a.ev("__app.ui.guide.start(__app.ui.guide.constructor.rooms.find(r => r.id === 'colours'), 3, true)"); pg.wait_for_timeout(120)
+    miss = pg.evaluate("document.querySelector('.tc-step').textContent")
+    pg.locator('[data-hit="tour-next"]').click(); pg.wait_for_timeout(120)
+    line('a look at a step always ends back in the book', a.ev('__app.ui.mode') == 'guide', miss)
     # the live examples: the neon draws itself; the shadow and the eraser differ on teal and match on black
     a.ev("__app.ui.guide.opened = 'chamber'; __app.ui.setMode('guide')"); pg.wait_for_timeout(1400)
     off = a.ev("parseFloat(getComputedStyle(document.querySelector('.ex-draw')).strokeDashoffset)")
@@ -769,10 +864,7 @@ with sync_playwright() as pw:
     boxes = pg.evaluate("""Array.from(document.querySelectorAll('#chrome [data-hit]')).map(e => { const b = e.getBoundingClientRect(); return [e.dataset.hit, b.x, b.y, b.width, b.height]; })""")
     small = [bq[0] for bq in boxes if min(bq[3], bq[4]) < 43.5 and not bq[0].startswith('string') and bq[0] != 'brightness']
     line('every touch target is at least 44 x 44', not small, ', '.join(small))
-    def ov(p, q):
-        cx1, cy1 = p[1] + p[3] / 2, p[2] + p[4] / 2; cx2, cy2 = q[1] + q[3] / 2, q[2] + q[4] / 2
-        return math.hypot(cx1 - cx2, cy1 - cy2) < (min(p[3], p[4]) + min(q[3], q[4])) / 2 - 0.5
-    over = [f'{p[0]}/{q[0]}' for i, p in enumerate(boxes) for q in boxes[i + 1:] if ov(p, q) and p[0] != 'brightness' and q[0] != 'brightness']
+    over = pg.evaluate(OVERLAP_JS)
     line('no two touch targets overlap', not over, ', '.join(over))
     cols = pg.evaluate("""(() => { const out = new Set(); document.querySelectorAll('#chrome *').forEach(e => { ['fill','stroke','stop-color'].forEach(a => { const v = e.getAttribute(a); if (v) out.add(v.toLowerCase()); }); }); return Array.from(out); })()""")
     whites = [c for c in cols if c in ('#fff', '#ffffff', 'white')]
@@ -781,6 +873,8 @@ with sync_playwright() as pw:
         return m and min(int(m.group(1)[i:i + 2], 16) for i in (0, 2, 4)) > 242
     line('no white in the chrome', not whites and not [c for c in cols if bright(c)], ', '.join(whites + [c for c in cols if bright(c)]))
     rim_lines(pg, P)
+    width_lines(pg, P)
+    lux_lines(pg, P, ready)
 
     hands('the line keeps up with his finger (no lag he notices)', 'only his hand on his phone can tell; the readout gives the number')
     hands('frames a second in the heaviest state', 'the floor is 28 on the phone; the readout gives the number')

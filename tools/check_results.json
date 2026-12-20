@@ -18,7 +18,7 @@
   [
    "the home draws the diamond (lit pixels)",
    "PASS",
-   "60834 lit"
+   "59078 lit"
   ],
   [
    "the home has no white",
@@ -28,17 +28,17 @@
   [
    "the home at 0.3 s: the Core lights first",
    "PASS",
-   "4021 lit of 60834 at rest"
+   "4021 lit of 59078 at rest"
   ],
   [
    "the home at 1.0 s: the light half is drawn",
    "PASS",
-   "20987 lit of 60834 at rest"
+   "20987 lit of 59078 at rest"
   ],
   [
    "the home at 1.9 s: the mesh weaves in",
    "PASS",
-   "51692 lit of 60834 at rest"
+   "51692 lit of 59078 at rest"
   ],
   [
    "\"draw\" takes the home away and the chamber is under the finger",
@@ -143,22 +143,22 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 2% of bare"
+   "darkest strand 3% of bare"
   ],
   [
    "mesh: the web spreads across the band (not one line)",
    "PASS",
-   "47% of the band under strands"
+   "50% of the band under strands"
   ],
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
    "PASS",
-   "darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+   "darkest 0.03; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
   ],
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "237 strands"
+   "246 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,12 +168,12 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "172 → 123"
+   "169 → 121"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
    "PASS",
-   "44 strands end on the pencil line"
+   "48 strands end on the pencil line"
   ],
   [
    "mesh: a hidden layer is not snapped to",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "234 strands"
+   "236 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "177 → 203"
+   "190 → 207"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "84108061 / 84108061"
+   "3696057779 / 3696057779"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -501,6 +501,11 @@
    ""
   ],
   [
+   "the tours give back the pen in hand",
+   "PASS",
+   "pencil → pencil"
+  ],
+  [
    "a finished tour turns its card into an index",
    "PASS",
    "[\"chamber\",\"colours\",\"layers\",\"pen\",\"save\",\"strings\"]"
@@ -534,6 +539,21 @@
    "back steps back, end leaves the tour",
    "PASS",
    ""
+  ],
+  [
+   "every button of the tour card is at least 44 tall",
+   "PASS",
+   ""
+  ],
+  [
+   "every button in the guide is at least 44 tall",
+   "PASS",
+   ""
+  ],
+  [
+   "a look at a step always ends back in the book",
+   "PASS",
+   "the colours"
   ],
   [
    "the chamber card holds a glow pen line that draws itself",
@@ -673,7 +693,7 @@
   [
    "the basin's seam runs above every lamp's touch reach, at that lamp",
    "PASS",
-   "closest 6.0 pt"
+   "closest 6.1 pt"
   ],
   [
    "a tap on a lamp picks that pen and names it above the Core",
@@ -748,7 +768,7 @@
   [
    "feedback: \"done\" shows above the box while typing and puts the keyboard away",
    "PASS",
-   "shown True, above 238 <= 238, put away True"
+   "shown True, above 246 <= 246, put away True"
   ],
   [
    "every touch target is at least 44 x 44",
@@ -796,9 +816,44 @@
    "bottom 712, seam 722"
   ],
   [
-   "no white in the menus either",
+   "no white in the menus, the guide or the tour (words, faces, edges)",
    "PASS",
    ""
+  ],
+  [
+   "the basin holds at 375, 390, 440 and 402 wide: no touch areas overlap, the seam clears them, nothing off screen",
+   "PASS",
+   "375: overlaps 0, seam 6.1, off-screen 0; 390: overlaps 0, seam 6.0, off-screen 0; 440: overlaps 0, seam 6.1, off-screen 0; 402: overlaps 0, seam 6.1, off-screen 0"
+  ],
+  [
+   "behind the drawing it stays pure black (nothing drawn: the story frame above the seam)",
+   "PASS",
+   "brightest 0"
+  ],
+  [
+   "the floor carries the pen's colour at its lowest, and relights when it changes",
+   "PASS",
+   "(61, 13, 31) → (29, 54, 55)"
+  ],
+  [
+   "the ceiling falls away in the deep teal",
+   "PASS",
+   "(10, 19, 20)"
+  ],
+  [
+   "every lamp wears its satin face and one sharp catch (four stops)",
+   "PASS",
+   "[4, 4, 4, 4, 4]"
+  ],
+  [
+   "the strings stand in a smoked membrane with grain and a lit edge, each string running colour into teal",
+   "PASS",
+   "[1, 1, 4]"
+  ],
+  [
+   "the menus are smoked: grain, a real shadow, an edge lit from the pen into the teal",
+   "PASS",
+   "[True, True, True]"
   ],
   [
    "the line keeps up with his finger (no lag he notices)",
@@ -817,7 +872,7 @@
   ]
  ],
  "totals": {
-  "PASS": 156,
+  "PASS": 167,
   "FAIL": 0,
   "NEEDS HIS HANDS": 7
  }

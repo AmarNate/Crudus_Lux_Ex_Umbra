@@ -1,6 +1,6 @@
 # Crudus Lux <> Ex Umbra · DESIGN
 
-Written 7 Dec 2026 from the step 1 boards Nate passed (sheets 1 to 7 in `boards/`). Every rule here was born from this app, not borrowed. Where a value says "measured", it was taken from his own pictures; where it says "on his phone", the real number is set there in step 2.
+Written 7 Dec 2026 from the step 1 boards Nate passed (sheets 1 to 7 in `boards/`); rules 14 to 16 added 20 Dec 2026 (α0.3). Every rule here was born from this app, not borrowed. Where a value says "measured", it was taken from his own pictures; where it says "on his phone", the real number is set there in step 2.
 
 ## The world
 
@@ -15,13 +15,13 @@ The shelf spells the name: **Lux** on the left (the light pens), **the Core** in
 3. **The lamps never out-shine the canvas.** Only the Core and the tool in use glow; everything else is a seam.
 4. **Finger down, lamps off.** Every control fades out while a finger is on the canvas and comes back on lift. Nothing moves unless he is using it.
 5. **Shadow pools where the lamps sit.** A floor of dark rises 210 px from the bottom of the view (0 → 72% → 90%) and a ceiling falls 86 px from the top (80% → 0), so the lamps read over any drawing. Darker field, never brighter chrome.
-6. **The shelf** sits on an ellipse around the Core (rx 150, ry 62): pencil 168°, glow pen 136°, mesh marker 58°, shadow tool 26°, eraser −14° (spread so no two touch targets overlap). Glyphs are drawn at 1.45×; every touch target is at least 44 × 44. The one exception is the brightness seam: a 24 px strip along the left edge, 200 px long, so it never steals a stroke that starts near the edge.
+6. **The shelf** (α0.3: the basin's slope) sits on an ellipse around the Core (rx 128, ry 70): pencil 184°, glow pen 146°, mesh marker 66°, shadow tool 32°, eraser −6°. Glyphs are drawn at 1.45×; every touch target is at least 44 × 44 and no two overlap (centres at least 44 apart). The one exception is the brightness seam: a 24 px strip along the left edge, 200 px long, so it never steals a stroke that starts near the edge.
    - pencil: a flat chisel of solid colour, hard edges
    - glow pen: a needle of light with its bloom
    - mesh marker: a knot of crossing strands
    - shadow tool: a crescent, hard edge on one side fading on the other
    - eraser: an empty, broken ring
-7. **The top row:** undo and redo top left; the menu-tone moon top centre; save and layers (with the layer count under it) top right. View brightness is one seam on the left edge, from 36% to 56% of the view height.
+7. **The top row** (α0.3) keeps only what is rare: the book (the guide) top left, the menu-tone moon top centre, save top right. View brightness is one seam on the left edge, from 36% to 56% of the view height.
 8. **The Core** is a focused lamp: a pale tinted centre, a tight glow, a wider faint halo and its seam. Its colour is the pen's. When the colours fan out, **the scoop** sits 64 px above the Core inside the inner arc: a drop holding the last colour it scooped. In scoop mode the shelf fades to 10% and the drop hangs 74 px over the finger, its point aimed at the spot it reads, so the finger never covers the colour.
 9. **Menus are membranes**, rounded 10, their edge lit on the left and top only. Two tones, both dark, switched by the half moon (half lit, half dark):
    - **deep** (the default): face `#03080a` at 88%, edge `#2c4a4e`, words `#5b8a8f`, headings `#3f6b70`
@@ -29,9 +29,18 @@ The shelf spells the name: **Lux** on the left (the light pens), **the Core** in
    The tone covers every menu: layers, save, the pen strings, the colour ramp and the pool around the Core.
 10. **Words are few and coloured.** System sans, sentence case, 11 px at the smallest, numbers in tabular figures. A selected word is lit in the pen's colour; an idle one wears the tone's word colour. Never white, never grey.
 
-11. **The shelf's edge** (α0.2): one seam just above the lamps' touch reach, lit in the pen's colour at its middle and cooling to nothing at the sides. It is where drawing stops being safe from the lamps; it never brightens the canvas and goes out with the lamps while a finger is down.
+11. **The shelf's edge** (α0.2), now **the basin's seam** (α0.3): an arc round the Core, 0.6 view-widths wide, as tall as it must be to clear every lamp's touch box by 6 points at that lamp's own x (the wall lamps' outer corners included). Lit in the pen's colour at its middle, cooling to nothing toward the walls. It is where drawing stops being safe from the lamps; it never brightens the canvas and goes out with the lamps while a finger is down. On his phone it gives the sides back to the canvas (the seam meets the walls lower than the old straight edge) and takes about 14 points over the Core.
 12. **A pen is named when it is picked** (α0.2): its name above the Core for a moment, in the catch colour. Shadow and eraser both look like black on black; the name is how he knows which he holds.
-13. **The finger / pen switch** sits in the top row beside save (set once and left): a fingertip in finger mode, a nib in pen mode, lit by the Core when it is pen mode.
+13. **The finger / pen switch**: a fingertip in finger mode, a nib in pen mode, lit by the Core when it is pen mode. Since α0.3 it stands on the basin's rim (rule 14).
+14. **The basin** (α0.3, his 9 Dec note: the lower part of the screen was under-used). The bottom is a basin round the Core, with its lamps at three depths: the Core on its floor, the five pens on its slope, and on its rim, up the two walls, what he reaches for mid-drawing: **undo** (low) and **redo** (high) on the left wall, **layers** (low, its count just above it) and **the finger / pen switch** (high) on the right wall, 30 points in from the side, 30 and 82 points up from the bottom. The rim stands furthest from the light, so it catches the least of it; what is in use catches more. The rim goes out (and cannot be pressed) while the strings, the colours, a ramp or the scoop are open. The layers rise from their lamp and stop 10 points above the seam.
+15. **REAL LUX: obsidian and one light** (α0.3, his yes 20 Dec). The chamber's own finish, from his REAL LUX words ("the gradient depth of the background and those sleek lines", lines that "flow gradient like", "shiny but matte-ish", "even though it's a 2D, it feels alive").
+   - **Depth outside the drawing.** The floor under the basin falls away from the Core, tinted by the pen's colour at its very lowest (a radial glow from the bottom centre, 0.3 at most, through the pen mixed into the deep teal `#0c1718`, to nothing); the ceiling over the top row falls away in the deep teal (0.85 at the top edge to nothing). Both live only outside the story frame and fade to nothing at its edge, so **behind the drawing it is pure black, always**.
+   - **Lamps are black glass with a satin face**: across a lamp, from its far side to the side facing the Core, the paint runs a shade under the body, the matte body, then over a short step (52% to 64% of the way) one sharp catch of the Core's light.
+   - **Menus are smoked membranes**: a real shadow under them (0 10 22 at 55%), a face that smokes denser toward its foot, a fine teal grain in it (kept faint, under the words, never over them), and an edge lit on the left and top only, running from the pen's colour where it faces the Core into the teal. The pen strings and the colour ramp wear the same membrane, drawn in the chamber.
+   - **Every lit line carries its colour along it**: the pen strings run from the pen's colour at the pen end into the teal at the bead; "save to photos", the guide's and the tour's lit words and "draw" on the home run the pen's colour at their middle into the teal at their ends; the basin's seam the same.
+   - **It relights**: change the colour and the floor, every seam, every catch and every membrane edge change with it. **Nothing moves at rest.** **No font change** (19 Dec): the type is one scale, 11 for tags and counts, 13 to 14 for what you press and read, 15 for titles, a breath of tracking on the small words, even-width numbers wherever something counts.
+16. **The guide** (α0.3, his words: "no blocks of text, i like the style of help we have in Prism directive"). The book opens a card per room: the chamber, a pen's strings, the colours, layers, save, pen mode. A card is folded to its name and tag ("guide · new room", or "index · what is here" once toured); open, it shows one line saying what the room is for, numbered steps with short titles, and "take the tour" (or "replay the tour") with "skip · make it an index". Tapping a step lights just that control with one plain sentence and "got it". The tour opens what each step needs (the strings, the colours, a menu), closes the dark round one real control at a time (its outline lit in the pen's colour) with a small membrane card (back, next / done, end), and turns the card into an index when done, remembered on the phone. Two live examples: a glow pen line drawing itself (once, on opening; a tap plays it again), and the shadow tool beside the eraser with an on black / on teal switch. Every technical word is explained in brackets or not used. The feedback box and the build page sit at the guide's foot.
+
 
 ## The states
 
@@ -86,3 +95,9 @@ These are measurable and get a script in `tools/`:
 - every menu word keeps at least 4 px from its membrane's edge, and is readable on both tones over the brightest part of the stand-in drawing
 - finger down: zero chrome pixels drawn
 - the shelf matches the angles and radii above
+- the basin's seam runs above every lamp's touch box at that lamp's own x (α0.3)
+- the top row holds only the guide, the moon and save; the rim lamps stand on their walls (α0.3)
+- behind the drawing it is pure black: with nothing drawn, every pixel of the story frame above the seam is black (α0.3)
+- the floor carries the pen's colour and relights when it changes; the ceiling carries the deep teal (α0.3)
+- every lamp's paint has its satin step; every drawn membrane has its grain and its lit edge (α0.3)
+- every room's tour lights each real control, its card on screen and off the control (α0.3)

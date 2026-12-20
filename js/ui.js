@@ -81,20 +81,38 @@ export class UI {
     this.svg.setAttribute('width', vw); this.svg.setAttribute('height', vh);
     this.svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
     this.core = { x: vw / 2, y: this.vb - 56 };
-    const S = DB.shelf;
-    this.tools = DB.tools.map(id => {
-      const a = S.angles[id] * Math.PI / 180;
-      return { id, x: this.core.x + S.rx * Math.cos(a), y: this.core.y - S.ry * Math.sin(a) };
-    });
     this.layoutRim();
+    this.layoutShelf();
+    this.layoutSeam();
   }
 
-  /* the basin (α0.3): the rim lamps up its two walls, and the seam that runs round all of it. The seam is an arc
-     round the Core, as wide as the view, just tall enough to clear every lamp's touch reach (DB.basinClear). */
+  /* the pens on the basin's slope (α0.3): the db's ellipse, drawn in just enough on a narrower phone that no pen's
+     touch circle reaches into a rim lamp's touch square or another pen's circle */
+  layoutShelf() {
+    const S = DB.shelf, half = S.target / 2;
+    const place = rx => DB.tools.map(id => {
+      const a = S.angles[id] * Math.PI / 180;
+      return { id, x: this.core.x + rx * Math.cos(a), y: this.core.y - S.ry * Math.sin(a) };
+    });
+    const clear = tools => tools.every((t, i) =>
+      this.rim.every(r => Math.hypot(Math.max(0, Math.abs(t.x - r.x) - half), Math.max(0, Math.abs(t.y - r.y) - half)) >= half) &&
+      tools.slice(i + 1).every(q => Math.hypot(t.x - q.x, t.y - q.y) >= S.target));
+    let rx = S.rx;
+    while (rx > S.rx * 0.6 && !clear(place(rx))) rx -= 1;
+    this.tools = place(rx);
+  }
+
+  /* the basin (α0.3): the rim lamps up its two walls. The seam (layoutSeam) is an arc round the Core, just tall enough
+     to clear every lamp's touch reach (DB.basinClear). */
   layoutRim() {
     const R = DB.rim, vw = this.vw;
     const at = (side, i) => ({ x: side === 'left' ? R.inset : vw - R.inset, y: this.vb - (i ? R.high : R.low) });
     this.rim = [...R.left.map((id, i) => ({ id, ...at('left', i) })), ...R.right.map((id, i) => ({ id, ...at('right', i) }))];
+  }
+
+  /* the seam round the whole basin */
+  layoutSeam() {
+    const vw = this.vw;
     /* wider than the view (DB.basinWide), so the seam still clears the wall lamps' outer corners where it meets the walls */
     const rx = vw * DB.basinWide, half = DB.shelf.target / 2, reach = half + DB.basinClear;
     let ry = 0;
@@ -295,17 +313,20 @@ export class UI {
     onMove(e);
   }
 
-  /* a press that tells a tap from a hold. handOff (the shelf's lamps, pen mode): a press that slides more than a tap
+  /* a press that tells a tap from a hold. handOff (the shelf's and the rim's lamps, pen mode): a press that slides more than a tap
      would is a line, not a tap. It is handed to the canvas from where it began, so writing over the shelf draws
      instead of silently switching the pen (his test, 19 Dec 2026). */
-  press(node, onTap, onHold, handOff) {
-    let timer = 0, held = false, down = false;
+  press(node, onTap, onHold, handOff, slop) {
+    let timer = 0, held = false, down = false, x0 = 0, y0 = 0;
     node.style.pointerEvents = 'all';
     node.addEventListener('pointerdown', e => {
       e.stopPropagation(); e.preventDefault();
       if (this.pid !== undefined) return;     /* a second finger or a palm while drawing touches nothing */
       if (this.pen && isPalm(e)) return;      /* a resting hand never presses a lamp */
-      held = false; down = true;
+      held = false;
+      down = true;
+      x0 = e.clientX;
+      y0 = e.clientY;
       if (onHold) timer = setTimeout(() => {
         held = true;
         /* the lift that ends a hold is not a tap, wherever it lands after the chamber is redrawn */
@@ -319,7 +340,9 @@ export class UI {
     node.addEventListener('pointerup', e => {
       e.stopPropagation(); e.preventDefault();
       clearTimeout(timer);
-      if (down && !held && onTap) onTap(e);
+      /* slop (the rim, α0.3): a press that wandered past a tap's reach is not a tap, wherever it lifts */
+      const strayed = slop && Math.hypot(e.clientX - x0, e.clientY - y0) > FEEL.tapSlop;
+      if (down && !held && onTap && !strayed) onTap(e);
       down = false;
     });
     node.addEventListener('pointerleave', () => clearTimeout(timer));
@@ -382,6 +405,7 @@ export class UI {
     if (m === 'strings') this.strings();
     if (m === 'scoop') this.scoopLayer();
     this.panels();
+    if (this.guide) this.guide.follow();
   }
 
   /* the fine grain in a membrane's face: noise turned into specks of the teal, kept faint (REAL LUX, α0.3) */
@@ -547,7 +571,10 @@ export class UI {
     el('path', { d: `M${M.x} ${M.y - 8} A8 8 0 0 ${this.tone === 'dusk' ? 0 : 1} ${M.x} ${M.y + 8} Z`, fill: this.T().edge, 'fill-opacity': 0.9 }, this.svg);
     this.icon(`M${S.x} ${S.y - 9} V${S.y + 3} M${S.x - 5} ${S.y - 2} L${S.x} ${S.y + 3} L${S.x + 5} ${S.y - 2} M${S.x - 9} ${S.y + 9} H${S.x + 9}`, 0, 0, this.mode === 'save' ? DB.lamp.catch : off);
     const hits = [
-      [b, 'guide', () => { this.page = null; this.setMode(this.mode === 'guide' ? 'rest' : 'guide'); }],
+      [b, 'guide', () => {
+        this.page = null;
+        this.setMode(this.mode === 'guide' ? 'rest' : 'guide');
+      }],
       [M, 'tone', () => { this.tone = this.tone === 'deep' ? 'dusk' : 'deep'; this.opts.setSetting('tone', this.tone); this.applyTone(); this.render(); }],
       [S, 'save', () => this.openSave()]
     ];
@@ -581,14 +608,20 @@ export class UI {
     const far = mix(DB.lamp.catch, DB.lamp.off, 0.38);
     const paint = (t, on) => this.coreLit(t.x, t.y, on ? DB.lamp.dim : DB.lamp.off, on ? DB.lamp.catch : far);
     const fns = {
-      undo: t => this.icon(`M${t.x + 7} ${t.y + 6} A8 8 0 1 0 ${t.x - 7} ${t.y + 2} M${t.x - 11} ${t.y - 3} L${t.x - 7} ${t.y + 2} L${t.x - 2} ${t.y - 2}`, 0, 0, paint(t, false), { 'stroke-opacity': p.ops.length ? 1 : 0.4 }, g),
-      redo: t => this.icon(`M${t.x - 7} ${t.y + 6} A8 8 0 1 1 ${t.x + 7} ${t.y + 2} M${t.x + 11} ${t.y - 3} L${t.x + 7} ${t.y + 2} L${t.x + 2} ${t.y - 2}`, 0, 0, paint(t, false), { 'stroke-opacity': p.redo.length ? 1 : 0.4 }, g),
+      undo: t => this.icon(arrow(t, -1), 0, 0, paint(t, false), { 'stroke-opacity': p.ops.length ? 1 : 0.4 }, g),
+      redo: t => this.icon(arrow(t, 1), 0, 0, paint(t, false), { 'stroke-opacity': p.redo.length ? 1 : 0.4 }, g),
       layers: t => this.layersLamp(t, paint(t, m === 'layers'), g),
       pen: t => this.penLamp(t, paint(t, this.pen), g)
     };
     const taps = {
-      undo: () => { this.app.undo(); this.render(); },
-      redo: () => { this.app.redo(); this.render(); },
+      undo: () => {
+        this.app.undo();
+        this.render();
+      },
+      redo: () => {
+        this.app.redo();
+        this.render();
+      },
       layers: () => this.setMode(m === 'layers' ? 'rest' : 'layers'),
       pen: () => this.togglePen()
     };
@@ -596,7 +629,7 @@ export class UI {
       fns[t.id](t);
       if (!live) continue;
       const hit = el('rect', { x: t.x - 22, y: t.y - 22, width: 44, height: 44, fill: 'transparent', 'data-hit': t.id }, g);
-      this.press(hit, taps[t.id]);
+      this.press(hit, taps[t.id], null, true, true);
     }
   }
 
@@ -787,6 +820,7 @@ export class UI {
     if (this.mode === 'layers') this.layersPanel(P);
     else if (this.mode === 'save') this.savePanel(P);
     else if (this.mode === 'guide') this.guidePanel(P);
+    if (fromRim) P.scrollTop = P.scrollHeight;   /* the layers open at the end nearest their lamp: new layer, background */
   }
 
   layersPanel(P) {
@@ -940,14 +974,23 @@ export class UI {
 
   /* the book (α0.3): the guide's rooms, and from its foot the feedback box and the build page */
   guidePanel(P) {
-    if (!this.page) { this.guide.panel(P); return; }
+    if (!this.page) {
+      this.guide.panel(P);
+      return;
+    }
     const nav = h('div', 'pages', P);
     const back = h('button', 'chip', nav, '‹ the guide');
     back.dataset.hit = 'guide-back';
-    back.addEventListener('click', () => { this.page = null; this.render(); });
+    back.addEventListener('click', () => {
+      this.page = null;
+      this.render();
+    });
     for (const [id, title] of [['feedback', 'feedback'], ['build', 'the build']]) {
       const c = h('button', 'chip' + (this.page === id ? ' on' : ''), nav, title);
-      c.addEventListener('click', () => { this.page = id; this.render(); });
+      c.addEventListener('click', () => {
+        this.page = id;
+        this.render();
+      });
     }
     const pg = guidePages(this.app, this.opts.version).find(x => x.id === this.page);
     const body = h('div', 'mem page', P);
@@ -1003,6 +1046,12 @@ export class UI {
       ].join('\n');
     }
   }
+}
+
+/* undo's arrow (d -1) and redo's (d 1): an arc turning back on itself, its head at the open end */
+function arrow(t, d) {
+  const x = t.x, y = t.y, sw = d > 0 ? 1 : 0;
+  return `M${x - 7 * d} ${y + 6} A8 8 0 1 ${sw} ${x + 7 * d} ${y + 2} M${x + 11 * d} ${y - 3} L${x + 7 * d} ${y + 2} L${x + 2 * d} ${y - 2}`;
 }
 
 function hexA(hex, a) {
