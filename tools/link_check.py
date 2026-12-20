@@ -67,10 +67,19 @@ def linking(pc, ph):
     ph.goto(BASE + Q)
     ph.wait_for_selector('body[data-ready]')
     ph.evaluate('window.__home && __home.dismiss(true)')
+    # a piece with many lines already on the phone before linking: it goes over in parts (found on his phone, 20 Dec:
+    # parts that packed past PeerJS's 16300-byte limit were dropped without a word)
+    for k in range(36):
+        y = 160 + (k % 18) * 30
+        stroke(ph, [(60, y), (200, y + 12), (340, y - 8)], 14)
+    size = ph.evaluate('JSON.stringify(__app.piece.ops).length')
     pid = pc.evaluate('__app.pcLink.id')
     ph.evaluate(f"__app.link.start('{pid}')")
     ok = wait(ph, "__app.link.state === 'linked'") and wait(pc, "__app.pcLink.state === 'linked'")
     line('the phone links to the PC', ok)
+    line(f'a big piece ({size // 1000} KB of lines) arrives whole when linking', wait(pc, f"__app.piece.ops.length === {ph.evaluate('__app.piece.ops.length')}", 15000)
+         and size > 15000, f"{pc.evaluate('__app.piece.ops.length')} lines on the PC")
+    same(ph, pc, 'the big piece: the same picture on both')
     cfg = ph.evaluate('__app.link.peer.options.config')
     line('no relay in the config', not any('turn' in json.dumps(s) for s in cfg['iceServers']), json.dumps(cfg))
 

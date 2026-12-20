@@ -13,12 +13,22 @@
   [
    "the code holds the app and the PC's name",
    "PASS",
-   "http://127.0.0.1:8000/#link=culxemq4zf"
+   "http://127.0.0.1:8000/#link=culx2ftuxu"
   ],
   [
    "the phone links to the PC",
    "PASS",
    ""
+  ],
+  [
+   "a big piece (16 KB of lines) arrives whole when linking",
+   "PASS",
+   "36 lines on the PC"
+  ],
+  [
+   "the big piece: the same picture on both",
+   "PASS",
+   "256992479 / 256992479"
   ],
   [
    "no relay in the config",
@@ -28,12 +38,12 @@
   [
    "a glow line: the same picture on both",
    "PASS",
-   "3882938753 / 3882938753"
+   "1928039116 / 1928039116"
   ],
   [
    "a mesh line (its web and seed): the same picture",
    "PASS",
-   "1478453153 / 1478453153"
+   "2376691016 / 2376691016"
   ],
   [
    "the pen follows",
@@ -48,27 +58,27 @@
   [
    "a pencil line in sapphire: the same picture",
    "PASS",
-   "2784872999 / 2784872999"
+   "1525540595 / 1525540595"
   ],
   [
    "a tap is a dot on both",
    "PASS",
-   "2401287087 / 2401287087"
+   "1896490405 / 1896490405"
   ],
   [
    "undo twice: the same picture",
    "PASS",
-   "1478453153 / 1478453153"
+   "2376691016 / 2376691016"
   ],
   [
    "redo: the same picture",
    "PASS",
-   "2784872999 / 2784872999"
+   "1525540595 / 1525540595"
   ],
   [
    "a new layer with a line: the same picture",
    "PASS",
-   "4216449788 / 4216449788"
+   "708431600 / 708431600"
   ],
   [
    "the layers follow",
@@ -192,7 +202,7 @@
   ]
  ],
  "totals": {
-  "PASS": 38,
+  "PASS": 40,
   "FAIL": 0
  }
 }

@@ -2,7 +2,7 @@
 export default [
   {
     files: ['**/*.js'],
-    languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { window: 'readonly', document: 'readonly', performance: 'readonly', navigator: 'readonly', localStorage: 'readonly', indexedDB: 'readonly', requestAnimationFrame: 'readonly', setTimeout: 'readonly', clearTimeout: 'readonly', getComputedStyle: 'readonly', PointerEvent: 'readonly', ImageData: 'readonly', File: 'readonly', atob: 'readonly', Image: 'readonly', location: 'readonly', cancelAnimationFrame: 'readonly', setInterval: 'readonly', clearInterval: 'readonly', queueMicrotask: 'readonly', URL: 'readonly', URLSearchParams: 'readonly', matchMedia: 'readonly', history: 'readonly' } },
+    languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { window: 'readonly', document: 'readonly', performance: 'readonly', navigator: 'readonly', localStorage: 'readonly', indexedDB: 'readonly', requestAnimationFrame: 'readonly', setTimeout: 'readonly', clearTimeout: 'readonly', getComputedStyle: 'readonly', PointerEvent: 'readonly', ImageData: 'readonly', File: 'readonly', atob: 'readonly', Image: 'readonly', location: 'readonly', cancelAnimationFrame: 'readonly', setInterval: 'readonly', clearInterval: 'readonly', queueMicrotask: 'readonly', URL: 'readonly', URLSearchParams: 'readonly', matchMedia: 'readonly', history: 'readonly', TextEncoder: 'readonly' } },
     rules: {
       'max-len': ['error', { code: 140, ignoreStrings: true, ignoreTemplateLiterals: true, ignoreComments: false }],
       'max-statements-per-line': ['error', { max: 1 }],
