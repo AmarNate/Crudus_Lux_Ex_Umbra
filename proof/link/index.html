@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Crudus Lux · the link probe</title>
+<link rel="icon" href="../../icons/icon-192.png">
+<style>
+  /* The link probe (α0.4, step one): does the phone reach the PC directly, and how fast.
+     A measuring page in the chamber's own look: one light (the teal Core colour), dark everything else, no white. */
+  :root { --core: #63b8be; --catch: #8fc9ce; --lamp: #2c4a4e; --edge: #3f6b70; --word: #a9cfd3; --head: #7fb0b5;
+          --dim: #5b8a8f; --plate: #b0d9dd; --deep: #0c1718; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; overscroll-behavior: none; }
+  body { font: 15px/1.45 -apple-system, system-ui, sans-serif; color: var(--word); font-variant-numeric: tabular-nums;
+         -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  /* the ceiling falls away in the deep teal, the floor carries the light at its lowest (DESIGN rule 15) */
+  #ceil { position: fixed; left: 0; right: 0; top: 0; height: 140px; pointer-events: none;
+          background: linear-gradient(to bottom, rgba(12,23,24,.85), rgba(0,0,0,0)); }
+  #floor { position: fixed; left: 0; right: 0; bottom: 0; height: 220px; pointer-events: none;
+           background: radial-gradient(ellipse 60% 100% at 50% 100%, rgba(99,184,190,.22), rgba(12,23,24,.5) 45%, rgba(0,0,0,0) 80%); }
+  .step { font-size: 12px; letter-spacing: .06em; color: var(--dim); }
+  .say { font-size: 19px; line-height: 1.35; color: var(--head); margin-top: 6px; }
+  .say b, .line b { color: var(--core); font-weight: 600; }
+  .sub { font-size: 14px; color: var(--word); margin-top: 6px; opacity: .85; }
+  .line { font-size: 14px; margin: 4px 0; }
+  .line.bad b { color: #d67ac8; }
+  /* a membrane: smoked, its edge lit on the left and top only (DESIGN rule 9) */
+  .membrane { border-radius: 10px; background: linear-gradient(to bottom, rgba(3,8,10,.82), rgba(3,8,10,.94)); padding: 14px 16px;
+              box-shadow: inset 1px 1px 0 rgba(99,184,190,.55), 0 10px 22px rgba(0,0,0,.55); }
+  /* lamps: words lit along a seam, never boxes; every target at least 44 x 44 */
+  .lamps { display: flex; gap: 18px; justify-content: center; }
+  .lamp { min-width: 44px; min-height: 44px; padding: 10px 16px 12px; background: none; border: 0; font: inherit; font-size: 16px;
+          color: var(--catch); position: relative; cursor: pointer; }
+  .lamp::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 6px; height: 1.5px; border-radius: 1px;
+                 background: linear-gradient(to right, rgba(99,184,190,.15), var(--core), rgba(99,184,190,.15));
+                 box-shadow: 0 0 6px rgba(99,184,190,.55); }
+  .lamp:active { color: var(--core); }
+  pre.report { white-space: pre-wrap; word-break: break-word; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--dim);
+               -webkit-user-select: text; user-select: text; margin: 10px 0 0; }
+  #toast { position: fixed; left: 0; right: 0; bottom: 96px; text-align: center; font-size: 13px; color: var(--core); opacity: 0;
+           transition: opacity .25s; pointer-events: none; }
+
+  /* ---- the PC ---- */
+  body.pc { overflow-y: auto; }
+  #pc { display: none; position: relative; max-width: 1180px; margin: 0 auto; padding: 34px 40px 120px; gap: 40px; }
+  body.pc #pc { display: grid; grid-template-columns: 360px 1fr; }
+  #qr { width: 280px; height: 280px; margin: 18px 0 10px; border-radius: 10px; display: block;
+        box-shadow: 0 0 0 1px rgba(99,184,190,.35), 0 0 26px rgba(99,184,190,.25), 0 10px 22px rgba(0,0,0,.55); }
+  #code { font-size: 26px; letter-spacing: .18em; color: var(--core); margin: 6px 0 2px; }
+  #frame { position: relative; height: min(70vh, 760px); aspect-ratio: 9 / 16; margin-top: 4px; }
+  #frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* the story frame is marked by four quiet corner ticks, never a box (DESIGN: the story frame) */
+  .tick { position: absolute; width: 14px; height: 14px; border-color: var(--edge); border-style: solid; border-width: 0; }
+  .tick.tl { left: 0; top: 0; border-left-width: 1px; border-top-width: 1px; }
+  .tick.tr { right: 0; top: 0; border-right-width: 1px; border-top-width: 1px; }
+  .tick.bl { left: 0; bottom: 0; border-left-width: 1px; border-bottom-width: 1px; }
+  .tick.br { right: 0; bottom: 0; border-right-width: 1px; border-bottom-width: 1px; }
+  #right { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: start; }
+  #pcOut { margin-top: 18px; }
+  #pcOut .lamps { justify-content: flex-start; }
+  #pcStatus { margin-top: 16px; }
+
+  /* ---- the phone ---- */
+  body.phone { overflow: hidden; touch-action: none; }
+  #phone { display: none; position: fixed; inset: 0; }
+  body.phone #phone { display: block; }
+  #pad { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #pwords { position: absolute; left: 22px; right: 22px; top: calc(env(safe-area-inset-top) + 18px); pointer-events: none; }
+  #pOut { position: absolute; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 150px);
+          bottom: calc(env(safe-area-inset-bottom) + 86px); overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+          display: none; }
+  #pLamps { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 22px); }
+  #codeBox { pointer-events: auto; margin-top: 14px; display: none; gap: 10px; align-items: center; }
+  #codeIn { font: inherit; font-size: 22px; letter-spacing: .18em; width: 9em; padding: 8px 10px; color: var(--core);
+            background: rgba(3,8,10,.9); border: 0; border-radius: 8px; box-shadow: inset 1px 1px 0 rgba(99,184,190,.55); outline: none; }
+</style>
+</head>
+<body>
+<div id="ceil"></div><div id="floor"></div>
+
+<div id="pc">
+  <div>
+    <div class="step">the link probe · the PC</div>
+    <div class="say">Scan this with the <b>phone's camera</b>.</div>
+    <canvas id="qr" width="560" height="560" aria-label="the code to scan"></canvas>
+    <div class="sub">or open this page on the phone and type</div>
+    <div id="code"></div>
+    <div id="pcStatus"></div>
+  </div>
+  <div id="right">
+    <div id="frame">
+      <canvas id="view"></canvas>
+      <i class="tick tl"></i><i class="tick tr"></i><i class="tick bl"></i><i class="tick br"></i>
+    </div>
+    <div>
+      <div class="step">what arrives from the phone</div>
+      <div id="pcLive"></div>
+      <div id="pcOut" class="membrane" hidden>
+        <div class="lamps"><button class="lamp" id="pcCopy">copy for Claude</button></div>
+        <pre class="report" id="pcReport"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="phone">
+  <canvas id="pad"></canvas>
+  <div id="pwords">
+    <div class="step" id="pStep">the link probe · the phone</div>
+    <div class="say" id="pSay"></div>
+    <div class="sub" id="pSub"></div>
+    <div id="codeBox"><input id="codeIn" maxlength="7" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">
+      <button class="lamp" id="codeGo">join</button></div>
+  </div>
+  <div id="pOut" class="membrane"><pre class="report" id="pReport"></pre></div>
+  <div id="pLamps" class="lamps"></div>
+</div>
+<div id="toast"></div>
+
+<script src="peerjs.min.js"></script>
+<script src="qrcode.js"></script>
+<script src="probe.js"></script>
+<script src="pc.js"></script>
+<script src="phone.js"></script>
+</body>
+</html>
