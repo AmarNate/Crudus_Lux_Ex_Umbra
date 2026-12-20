@@ -13,7 +13,7 @@
   [
    "the home loop keeps its frames (this machine, no graphics card)",
    "PASS",
-   "58 fps, worst frame 33 ms"
+   "56 fps, worst frame 33 ms"
   ],
   [
    "the home draws the diamond (lit pixels)",
@@ -53,7 +53,7 @@
   [
    "the build carries its own version",
    "PASS",
-   "α0.4"
+   "α0.4.1"
   ],
   [
    "the layer ceiling is measured and shown",
@@ -143,22 +143,22 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 2% of bare"
+   "darkest strand 1% of bare"
   ],
   [
    "mesh: the web spreads across the band (not one line)",
    "PASS",
-   "46% of the band under strands"
+   "45% of the band under strands"
   ],
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
    "PASS",
-   "darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+   "darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
   ],
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "234 strands"
+   "235 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,12 +168,12 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "171 → 122"
+   "172 → 123"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
    "PASS",
-   "56 strands end on the pencil line"
+   "62 strands end on the pencil line"
   ],
   [
    "mesh: a hidden layer is not snapped to",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "237 strands"
+   "224 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "179 → 201"
+   "176 → 202"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "3396098590 / 3396098590"
+   "4035974525 / 4035974525"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -277,6 +277,41 @@
   ],
   [
    "tapping a row makes it the layer drawn on",
+   "PASS",
+   ""
+  ],
+  [
+   "the layer drawn on says drawing here",
+   "PASS",
+   ""
+  ],
+  [
+   "the lock: a locked layer stays in sight, the other is still drawn on",
+   "PASS",
+   ""
+  ],
+  [
+   "the lock: a tap on a locked row does not pick it",
+   "PASS",
+   ""
+  ],
+  [
+   "the lock: the last open layer cannot be locked",
+   "PASS",
+   ""
+  ],
+  [
+   "the lock: the mesh catches no line on a locked layer",
+   "PASS",
+   "anchors locked 9, unlocked 18"
+  ],
+  [
+   "the lock: locking the layer drawn on moves the pen to the nearest open one",
+   "PASS",
+   ""
+  ],
+  [
+   "the lock: a locked layer brought back by undo does not take the pen",
    "PASS",
    ""
   ],
@@ -421,7 +456,7 @@
    ""
   ],
   [
-   "the pencil carries 3 strings",
+   "the pencil carries 4 strings",
    "PASS",
    ""
   ],
@@ -439,6 +474,11 @@
    "the eraser carries 3 strings",
    "PASS",
    ""
+  ],
+  [
+   "the pencil's softness: a soft line feathers past where a hard one ends",
+   "PASS",
+   "1.5 radius out: hard 0, soft 21"
   ],
   [
    "tap the Core: the colours fan out (17)",
@@ -872,7 +912,7 @@
   ]
  ],
  "totals": {
-  "PASS": 167,
+  "PASS": 175,
   "FAIL": 0,
   "NEEDS HIS HANDS": 7
  }

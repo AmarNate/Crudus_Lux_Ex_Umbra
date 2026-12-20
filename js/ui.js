@@ -930,7 +930,7 @@ export class UI {
     h('div', 'count', P, `${p.layers.length} of ${app.ceiling} layers`);
     const rows = [...p.layers].reverse();
     for (const L of rows) {
-      const row = h('div', 'mem row' + (L.id === p.active ? ' on' : '') + (L.sketch ? ' sketch' : ''), P);
+      const row = h('div', 'mem row' + (L.id === p.active ? ' on' : '') + (L.sketch ? ' sketch' : '') + (L.locked ? ' locked' : ''), P);
       row.dataset.hit = 'layer-' + L.id;
       const th = h('canvas', 'thumb', row);
       th.width = 36; th.height = 64;
@@ -940,16 +940,44 @@ export class UI {
       const nm = h('div', 'name', row);
       h('span', null, nm, L.name);
       if (L.sketch) h('small', null, nm, 'never in the piece');
-      const eye = h('button', 'eye' + (L.visible ? '' : ' off'), row);
+      /* which sheet the pen lands on, said in words (α0.4.1: he could not tell which layer he was drawing on) */
+      if (L.id === p.active) h('small', 'here', nm, 'drawing here');
+      else if (L.locked) h('small', null, nm, 'locked');
+      const acts = h('div', 'acts', row);   /* the eye over the lock, so the name keeps its room */
+      const eye = h('button', 'eye' + (L.visible ? '' : ' off'), acts);
       eye.setAttribute('aria-label', L.visible ? 'hide ' + L.name : 'show ' + L.name);
       eye.innerHTML = '<svg width="22" height="14" viewBox="0 0 22 14"><ellipse cx="11" cy="7" rx="9" ry="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="11" cy="7" r="2.4" fill="currentColor"/></svg>';
       eye.addEventListener('click', e => { e.stopPropagation(); app.toggleVisible(L.id); this.render(); });
+      const lock = h('button', 'lock' + (L.locked ? ' on' : ''), acts);
+      lock.dataset.hit = 'lock-' + L.id;
+      lock.setAttribute('aria-label', (L.locked ? 'unlock ' : 'lock ') + L.name);
+      lock.innerHTML = L.locked
+        ? '<svg width="14" height="16" viewBox="0 0 14 16"><path d="M3.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="1.5" y="7" width="11" height="8" rx="1.6" fill="currentColor"/></svg>'
+        : '<svg width="14" height="16" viewBox="0 0 14 16"><path d="M3.5 7V5a3.5 3.5 0 0 1 6.6-1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="1.5" y="7" width="11" height="8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+      if (!L.locked && !p.layers.some(l => !l.locked && l.id !== L.id)) lock.disabled = true;   /* the last open sheet stays open */
+      lock.addEventListener('click', e => {
+        e.stopPropagation();
+        app.toggleLocked(L.id);
+        this.render();
+      });
       const rm = h('button', 'remove', row, 'remove');
       rm.addEventListener('click', e => { e.stopPropagation(); app.removeLayer(L.id); this.render(); });
       let timer = 0, held = false;
       row.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; held = false; timer = setTimeout(() => { held = true; row.classList.add('arm'); }, 500); });
-      row.addEventListener('pointerup', e => { clearTimeout(timer); if (e.target.closest('button')) return; if (!held) { app.setActive(L.id); this.render(); } });
+      /* a tap picks the sheet (α0.4.1: on a click, which a finger that slides a hair still gives; a lifted pointerup
+         could be taken by the list's scroll); a hold arms remove instead */
+      row.addEventListener('pointerup', () => clearTimeout(timer));
+      row.addEventListener('pointercancel', () => clearTimeout(timer));
       row.addEventListener('pointerleave', () => clearTimeout(timer));
+      row.addEventListener('click', e => {
+        if (e.target.closest('button') || held) return;
+        if (app.setActive(L.id)) this.render();
+        else { /* a locked row: its lock lights for a beat, so he sees why the pen stayed */
+          lock.classList.remove('nudge');
+          void lock.offsetWidth;
+          lock.classList.add('nudge');
+        }
+      });
     }
     app.changed(false);
     const full = p.layers.length >= app.ceiling;

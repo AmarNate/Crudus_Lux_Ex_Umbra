@@ -37,3 +37,6 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 20 Dec 2026 | Versions live in the app, not on git: the version with what it brought and the versions before it. No git tags. | the build page's versions; no tags pushed |
 | 20 Dec 2026 | Sideways: "Need special hud layout for 16:9 cause refer to pic, canvas stays 9:16 and hud is discombobulating"; picked: the piece lies across the screen. | `tools/land_check.py`: turned piece, line under the finger, lamps and menus on screen |
 | 20 Dec 2026 | The light pen: "A pen like IG's"; picked: the glow pen gets a core colour, the shelf stays five pens. | land check: dark core with the coloured glow; white puts the neon back |
+| 20 Dec 2026 | "leave layers visible but disabled, so i can draw without affecting them": the lock; a locked layer is seen, never drawn on, never caught by the mesh. | check: lock lines |
+| 20 Dec 2026 | "i think that regular pen should have softness": the pencil's softness string, zero by default. | check: the pencil carries 4 strings; soft line feathers past the hard one |
+| 20 Dec 2026 | "i cant drraw an arch": nothing may run under the pen that stalls the line (no save while a line is down, the menus vanish at once). | check: lock-free save line in the quick test; his hands on the phone |

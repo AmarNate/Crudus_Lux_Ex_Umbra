@@ -23,7 +23,10 @@ html, body {
 #chrome text { font-family: inherit; user-select: none; }
 
 /* finger down: every lamp goes out */
-body.drawing #chrome, body.drawing #panel, body.drawing #readout { opacity: 0; pointer-events: none; }
+body.drawing #chrome, body.drawing #panel, body.drawing #readout { opacity: 0; pointer-events: none; transition: none; }
+/* α0.4.1: the menus vanish at once when a line starts (no fade running under the pen), and each is its own layer for
+   the phone to fade, so the glows in them are not redrawn every frame of the fade back */
+#chrome, #panel, #readout { will-change: opacity; }
 body.drawing #chrome *, body.drawing #panel * { pointer-events: none !important; }
 
 #readout { position: fixed; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--head); font-variant-numeric: tabular-nums; pointer-events: none; transition: opacity .25s ease; }
@@ -53,10 +56,18 @@ button { font: inherit; background: none; border: 0; color: inherit; padding: 0;
 .thumb { width: 36px; height: 64px; border-radius: 5px; background: #000; flex: none; }
 .name { flex: 1; display: flex; flex-direction: column; font-size: 13px; min-width: 0; }
 .name small { font-size: 10px; color: var(--head); margin-top: 3px; }
-.eye { color: var(--text); width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
+.acts { display: flex; flex-direction: column; gap: 4px; flex: none; }
+.lock.nudge { animation: nudge .7s ease; }
+@keyframes nudge { 0%, 100% { color: var(--text); } 35% { color: var(--pen-text, #e07aa0); transform: scale(1.25); } }
+.eye, .lock { color: var(--text); width: 44px; height: 32px; display: grid; place-items: center; flex: none; }
+.lock { color: var(--head); }
+.lock.on { color: var(--text); }
+.lock:disabled { opacity: .3; cursor: default; }
+.row.locked .thumb { opacity: .55; }
+.name small.here { color: var(--pen-text, #e07aa0); }
 .eye.off { opacity: .35; }
 .row.on .eye { color: var(--pen, #d12d69); }
-.remove { display: none; position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: #eb4856; padding: 4px 6px; }
+.remove { display: none; position: absolute; right: 56px; bottom: 6px; background: rgba(8, 14, 16, .92); border-radius: 6px; font-size: 11px; color: #eb4856; padding: 4px 6px; }
 .row.arm .remove { display: block; }
 
 .add { display: block; width: 100%; text-align: left; font-size: 13px; color: var(--text); padding: 10px 12px; min-height: 44px; }

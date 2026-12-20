@@ -3,6 +3,15 @@
 
 export const PATCHES = [
   {
+    v: 'α0.4.1', date: '20 Dec 2026', title: 'clean curves, the lock',
+    lines: [
+      'Arches and circles stay round: the phone no longer pauses mid-line to save, and the menus vanish at once when a line starts.',
+      'The lock: a layer stays in sight but no line lands on it, and the mesh never catches its lines.',
+      'The layer you draw on says drawing here; a tap on a row picks it.',
+      'The pencil gets softness.'
+    ]
+  },
+  {
     v: 'α0.4', date: '20 Dec 2026', title: 'the link',
     lines: [
       'The phone as a drawing tablet, the PC as the big screen: open the app on the PC, scan its code from the link lamp.',

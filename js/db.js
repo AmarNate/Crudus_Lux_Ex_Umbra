@@ -1,7 +1,7 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.4';
+export const VERSION = 'α0.4.1';
 
 export const DB = {
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
@@ -25,7 +25,7 @@ export const DB = {
   realLux: { deep: '#0c1718', floor: 0.3, ceiling: 0.85, catchFrom: 0.52, catchTo: 0.64, grain: 0.22 },
   /* which strings each pen carries (DESIGN.md: pen settings) */
   strings: {
-    pencil: ['size', 'opacity', 'taper'],
+    pencil: ['size', 'softness', 'opacity', 'taper'],
     glow: ['size', 'softness', 'opacity', 'taper'],
     mesh: ['size', 'opacity', 'catch', 'taper'],
     shadow: ['size', 'softness', 'opacity'],

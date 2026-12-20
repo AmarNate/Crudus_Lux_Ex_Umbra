@@ -70,11 +70,48 @@ export const app = {
     if (at < 0) return false;
     const [L] = p.layers.splice(at, 1);
     this.r.free(L.t); L.t = null;
-    if (p.active === id) p.active = p.layers[Math.min(at, p.layers.length - 1)].id;
+    if (p.active === id) p.active = this.openNear(Math.min(at, p.layers.length - 1)).id;
     this.push({ k: 'removeLayer', layer: meta(L), at });
     return true;
   },
-  setActive(id) { this.piece.active = id; this.changed(true); },
+  setActive(id) {
+    const L = this.layer(id);
+    if (!L || L.locked) return false;
+    this.piece.active = id;
+    this.changed(true);
+    return true;
+  },
+  /* the lock (α0.4.1, his ask: "leave layers visible but disabled, so i can draw without affecting them"): a locked
+     layer is seen but never drawn on, and the mesh does not snap onto its lines. Locking the layer drawn on moves the
+     drawing to the nearest unlocked one; the last unlocked layer cannot be locked, so there is always somewhere to draw. */
+  toggleLocked(id) {
+    const p = this.piece, L = this.layer(id);
+    if (!L) return false;
+    if (!L.locked) {
+      const open = p.layers.filter(l => !l.locked && l.id !== id);
+      if (!open.length) return false;
+      L.locked = true;
+      if (p.active === id) {
+        const at = p.layers.indexOf(L);
+        const far = l => Math.abs(p.layers.indexOf(l) - at);
+        open.sort((a, b) => far(a) - far(b) || p.layers.indexOf(b) - p.layers.indexOf(a));
+        p.active = open[0].id;
+      }
+    } else L.locked = false;
+    this.changed(true);
+    return true;
+  },
+  /* the nearest layer that can be drawn on, from a place in the stack; if every layer left is locked, that one opens
+     (α0.4.1: there is always somewhere to draw) */
+  openNear(at) {
+    const ls = this.piece.layers;
+    const open = ls.filter(l => !l.locked);
+    if (!open.length) {
+      ls[at].locked = false;
+      return ls[at];
+    }
+    return open.sort((a, b) => Math.abs(ls.indexOf(a) - at) - Math.abs(ls.indexOf(b) - at))[0];
+  },
   toggleVisible(id) { const L = this.layer(id); if (L) { L.visible = !L.visible; this.changed(true); } },
   setBackground(id) { this.piece.bg = id; this.changed(true); },
 
@@ -83,7 +120,7 @@ export const app = {
     this.piece.ops.push(op);
     this.piece.redo = [];
     this.changed(false);
-    this.scheduleSave(120);
+    this.scheduleSave(600);   /* α0.4.1: a beat after the line, and never while the next one is being drawn */
   },
   undo() {
     const p = this.piece, op = p.ops.pop();
@@ -93,13 +130,13 @@ export const app = {
     else if (op.k === 'addLayer') {
       const at = p.layers.findIndex(l => l.id === op.layer.id);
       if (at >= 0) { this.r.free(p.layers[at].t); p.layers.splice(at, 1); }
-      if (!this.layer(p.active)) p.active = p.layers[p.layers.length - 1].id;
+      if (!this.layer(p.active)) p.active = this.openNear(p.layers.length - 1).id;
     } else if (op.k === 'removeLayer') {
       const L = Object.assign({}, op.layer);
       this.allocate(L);
       p.layers.splice(op.at, 0, L);
       this.rebuild(L);
-      p.active = L.id;
+      p.active = L.locked ? this.openNear(op.at).id : L.id;   /* a layer back from removal, still locked, is seen, not drawn on */
     }
     this.changed(true);
   },
@@ -112,11 +149,11 @@ export const app = {
       const L = Object.assign({}, op.layer);
       this.allocate(L);
       p.layers.splice(op.at, 0, L);
-      p.active = L.id;
+      p.active = L.locked ? this.openNear(op.at).id : L.id;
     } else if (op.k === 'removeLayer') {
       const at = p.layers.findIndex(l => l.id === op.layer.id);
       if (at >= 0) { this.r.free(p.layers[at].t); p.layers.splice(at, 1); }
-      if (!this.layer(p.active)) p.active = p.layers[p.layers.length - 1].id;
+      if (!this.layer(p.active)) p.active = this.openNear(p.layers.length - 1).id;
     }
     this.changed(true);
   },
@@ -128,7 +165,7 @@ export const app = {
     const spec = {
       layer: this.activeLayer().id, tool,
       color: tool === 'shadow' || tool === 'eraser' ? '#000000' : this.piece.color,
-      size: s.size, softness: tool === 'pencil' || tool === 'mesh' ? 0 : s.softness, opacity: s.opacity,
+      size: s.size, softness: tool === 'mesh' ? 0 : (s.softness || 0), opacity: s.opacity,   /* pencil softness: α0.4.1 */
       taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0
     };
     if (tool === 'glow' && s.core) spec.core = s.core;     /* the light pen (α0.4): his own core colour */
@@ -168,6 +205,7 @@ export const app = {
     const L = this.layer(op.layer);
     if (L) { this.r.beginStroke(); this.r.drawSegments(op, 0); this.r.drawStrands(op, 0); this.r.bake(op, L.t); }
     this.push(op);
+    if (document.hidden) this.saveNow(true);   /* the app is already going away: this line is saved now, not after it sleeps */
   },
 
   /* a line taken back before it was ever laid (pen mode: it was begun by a resting hand); nothing is kept */
@@ -223,8 +261,15 @@ export const app = {
     clearTimeout(this.saveT);
     this.saveT = setTimeout(() => this.saveNow(), ms || 400);
   },
-  async saveNow() {
+  async saveNow(now) {
     clearTimeout(this.saveT);
+    /* α0.4.1 (his recording, 20 Dec): a save landing while a line is drawn froze the phone mid-line, so it got only
+       a few points and joined them straight (an arch came out a box). A save waits for the pen to lift. Closing the
+       app saves at once. */
+    if (this.live && !now) {
+      this.scheduleSave(500);
+      return;
+    }
     if (this.loadFailed) return;            /* the stored piece could not be read: never save over it */
     if (this.mirror) return;                /* the PC only shows the phone's piece; the phone keeps it (α0.4) */
     const p = this.piece;
@@ -334,7 +379,7 @@ function ensureWeb(r, op) {
   if (op.catch === undefined) op.catch = 0;
 }
 
-function meta(L) { return { id: L.id, name: L.name, sketch: L.sketch, visible: L.visible }; }
+function meta(L) { return { id: L.id, name: L.name, sketch: L.sketch, visible: L.visible, locked: !!L.locked }; }
 
 /* a lift while still moving thins the tail, over a length set by the taper string; never rounds a corner */
 function taperWidths(s, lifted) {
@@ -405,6 +450,9 @@ async function start() {
   app.piece = saved && saved.v === 1 ? Object.assign(newPiece(), saved) : newPiece();
   if (!app.piece.tools) app.piece.tools = JSON.parse(JSON.stringify(FEEL.defaults));
   for (const t of DB.tools) app.piece.tools[t] = Object.assign({}, FEEL.defaults[t], app.piece.tools[t]);
+  /* the pen never opens on a locked layer (α0.4.1) */
+  const onOpen = app.piece.layers.find(l => l.id === app.piece.active);
+  if (!onOpen || onOpen.locked) app.piece.active = app.openNear(app.piece.layers.length - 1).id;
   try { for (const L of app.piece.layers) { app.allocate(L); app.rebuild(L); } }
   catch (e) { window.__home.dismiss(true); const f = document.getElementById('fail'); f.textContent = String(e.message || e); f.hidden = false; return; }
   if (!app.layer(app.piece.active)) app.piece.active = app.piece.layers[app.piece.layers.length - 1].id;
@@ -420,11 +468,11 @@ async function start() {
     history.replaceState(null, '', location.pathname + location.search);
     app.ui.setMode('link');
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) app.saveNow(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) app.saveNow(true); });
   /* iOS can take the light away when the app sleeps; the piece is safe in its strokes, so it simply reopens */
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); app.saveNow(); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); app.saveNow(true); });
   canvas.addEventListener('webglcontextrestored', () => location.reload());
-  window.addEventListener('pagehide', () => app.saveNow());
+  window.addEventListener('pagehide', () => app.saveNow(true));
   window.__app = app;
   document.title = 'Crudus Lux <> Ex Umbra';
   document.body.dataset.ready = '1';

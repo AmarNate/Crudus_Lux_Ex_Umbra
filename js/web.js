@@ -25,7 +25,7 @@ export function reach(R) { return 2.4 * R + 20; }
 
 /* a grid of points on the lines already there, to snap onto */
 export function anchorsFrom(ops, layers, skipIdx) {
-  const vis = new Set(layers.filter(l => l.visible).map(l => l.id));
+  const vis = new Set(layers.filter(l => l.visible && !l.locked).map(l => l.id));   /* a locked layer is seen, never caught (α0.4.1) */
   const grid = new Map();
   ops.forEach((op, i) => {
     if (i === skipIdx || op.k !== 'stroke' || !vis.has(op.layer)) return;

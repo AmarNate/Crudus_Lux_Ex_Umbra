@@ -1,5 +1,22 @@
 # Changelog
 
+## α0.4.1 · clean curves, the lock · 20 Dec 2026
+
+What was asked (his recording, 20 Dec, 10:04): "i cant drraw an arch"; "regular pen should have softness"; the eye socket light's lines behaving weird; the mesh "just follows its own way", the face coming out squarish. And: "are we able to leave layers visible but disabled, so i can draw without affecting them"; "you can't select which one you want to draw on … You can disable the first one, but then I don't see where the socket's supposed to go."
+
+What the test before touching showed: steady is not the cause (at steady 0 his round blobs still came out as rounded boxes; a slow wavy arch through steady at 1 stays within 3.6 story px of the true arch). His readout dropped to 39, 20, 11 and 6 frames a second while he drew, at the moments the boxes were drawn: the phone then hands over a few points of the line and they are joined straight. Two things ran under his pen: a save 0.12 s after every line, which landed inside the next quick line (the whole piece written out, its mesh strands included), and the menus fading out under the pen (their glows redrawn every frame of the fade). Layer picking was there (tap a row) but nothing said which layer was drawn on, and a touch that slid a hair could lose the tap to the list's scroll.
+
+What was done:
+- **Clean curves.** A save never runs while a line is down; it waits for the lift (600 ms after a line, and again 500 ms later if another line has started). Closing or hiding the app still saves at once, a line ended as the app goes away included. The menus vanish at once when a line starts and fade back after it; each is its own layer for the phone to fade.
+- **The lock.** A padlock under the eye on every layer row. A locked layer stays in sight, no line lands on it, and the mesh never catches its lines. Locking the layer drawn on moves the pen to the nearest open one; the last open layer cannot be locked. Kept with the piece.
+- **Drawing here.** The row of the layer drawn on says so; a tap picks a row (on a click, which a finger that slides a hair still gives); a tap on a locked row lights its lock for a beat.
+- **Pencil softness.** The pencil gets the softness string the other pens have, at zero by default; at zero the line is exactly what it was.
+- The guide's layers room has a step for the lock.
+
+Found by the cold reviewer and fixed: a locked layer brought back by undo took the pen (it now goes to the nearest open layer; check line). Also tightened: the eye and the lock sit 4 px apart; the armed remove has its own backing so it never sits on a label; a line ended as the app goes away is saved at once.
+
+Not touched: every pen's look at its current values (finger identity), steady, the link, sideways.
+
 ## α0.4 · the link · 20 Dec 2026
 
 What was asked: the phone as a drawing tablet, the PC as the big screen (his point 4 of 20 Dec). His rulings on the card, 20 Dec: PeerJS's free public helper for the handshake ("the recommended one"), its address in the db so it can be swapped for his own; the PC on cable, the phone on Wi-Fi, same router; his screen at 120 Hz; the one-device rule waived for this if it gets in the way. After the probe: the app scans the PC's code itself, first ("First, but both could be great tbh"); held sideways, the PC's view follows ("i flip 16:9 draw save and then flip"); the palm's stray lines named (pen mode already drops them before they are sent).

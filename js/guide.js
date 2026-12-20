@@ -85,8 +85,9 @@ export const ROOMS = [
         title: 'the layers lamp', sel: '[data-hit="layers"]',
         text: 'Bottom right: opens your layers. The number beside it is how many you have.'
       },
-      { title: 'a layer', sel: '#panel .row.on', text: 'Tap a row to draw on it. Hold it to remove it; undo brings it back.' },
+      { title: 'a layer', sel: '#panel .row.on', text: 'Tap a row to draw on it; it says drawing here. Hold it to remove it; undo brings it back.' },
       { title: 'the eye', sel: '#panel .row.on .eye', text: 'Hides or shows that layer.' },
+      { title: 'the lock', sel: '#panel .row.on .lock', text: 'Keeps a layer in sight but out of reach: no line lands on it, and the mesh never catches its lines.' },
       { title: 'new layer', sel: '[data-hit="new-layer"]', text: 'Adds a sheet on top.' },
       {
         title: 'the sketch layer', sel: '[data-hit="new-sketch"], #panel .row.sketch',

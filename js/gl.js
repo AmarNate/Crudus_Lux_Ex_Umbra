@@ -159,7 +159,7 @@ void main() {
       o = vec4(light, 0.0);
     }
   } else if (uTool == 0) {
-    float a = uOp * s.r;
+    float a = uOp * mix(s.r, s.g, uSoft);   /* softness (α0.4.1); at zero it is the hard edge exactly as before */
     o = vec4(uColor * a, a);
   } else if (uTool == 2) {
     /* every strand is see-through by the opacity; where strands cross they stack darker */

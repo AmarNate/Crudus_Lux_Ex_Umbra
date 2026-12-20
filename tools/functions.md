@@ -10,7 +10,7 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | lifting the finger while moving (taper above zero) | the tail thins out | the last width is under half of the first |
 | a second finger or a palm while drawing | nothing | undo pressed mid-stroke changes nothing |
 | tap a pen on the shelf | that pen is in use | one line per pen (pencil, glow, mesh, shadow, eraser) |
-| hold a pen | its strings rise (glow 4, mesh 4 with catch, the rest 3) | strings counted; they stay open after the lift |
+| hold a pen | its strings rise (glow 4, mesh 4 with catch, pencil 4 with softness since α0.4.1, the rest 3) | strings counted; they stay open after the lift |
 | slide a string | sets that value | opacity moves to the middle |
 | tap the Core | the colours fan out: 8 of his inside, Instagram's 9 outside | 17 dots |
 | tap a colour | the pen takes it, the fan closes | colour read back |
@@ -24,6 +24,8 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | layers lamp (α0.3: on the basin's right wall, its count above it) | the layers rise from it and stop above the seam | rows, new layer, background; the menu's foot above the seam |
 | tap a row | that layer is drawn on | active layer read back |
 | the eye on a row | hides / shows the layer | picture equals the picture without it, then with it |
+| the lock on a row (α0.4.1) | the layer stays in sight, nothing lands on it, the mesh never catches its lines; locking the layer drawn on moves the pen to the nearest open one; the last open layer cannot be locked | check: lock lines (picture unchanged, active layer read back, mesh anchors counted, lock kept after reopening) |
+| drawing here (α0.4.1) | the row of the layer drawn on says so | check: the label on the active row |
 | hold a row, then remove | the layer goes; undo brings it back with its strokes | pixel hash |
 | new layer / new sketch layer | adds one; the sketch layer never goes into the piece but saves alone | saved piece and saved sketch read back |
 | at the ceiling | "full at N" | text read |

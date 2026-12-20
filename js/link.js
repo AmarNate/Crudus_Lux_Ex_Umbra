@@ -127,7 +127,7 @@ function waitOpen(peer, conn) {
 }
 
 /* the plain layer list, as it travels */
-const meta = L => ({ id: L.id, name: L.name, sketch: L.sketch, visible: L.visible });
+const meta = L => ({ id: L.id, name: L.name, sketch: L.sketch, visible: L.visible, locked: !!L.locked });
 
 /* asks the iPhone for its motion, to know how it is held; must be called straight from a tap */
 export function askMotion() {
