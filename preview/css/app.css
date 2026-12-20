@@ -15,9 +15,9 @@ html, body {
   font-family: system-ui, -apple-system, Inter, sans-serif; -webkit-font-smoothing: antialiased;
 }
 
-#safe { position: fixed; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); visibility: hidden; pointer-events: none; }
+#safe { position: fixed; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); visibility: hidden; pointer-events: none; }
 
-#art { position: fixed; touch-action: none; display: block; }
+#art { position: fixed; touch-action: none; display: block; transform-origin: 50% 50%; }
 
 #chrome { position: fixed; left: 0; top: 0; pointer-events: none; touch-action: none; transition: opacity .25s ease; }
 #chrome text { font-family: inherit; user-select: none; }

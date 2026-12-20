@@ -54,7 +54,11 @@ export const ROOMS = [
         title: 'taper', sel: '[data-hit="string-taper"]',
         text: 'Lift while still moving and the end of the line thins out, like a flick. At zero it never does.'
       },
-      { title: 'the dab', sel: '[data-tour="dab"]', text: 'The dot beside the strings is exactly what the pen lays right now.' }
+      { title: 'the dab', sel: '[data-tour="dab"]', text: 'The dot beside the strings is exactly what the pen lays right now.' },
+      {
+        title: 'the core', sel: '[data-hit="core-colour"]',
+        text: 'On the glow pen: the colour of its core. White is neon; black or any colour makes a light pen, like Instagram\'s.'
+      }
     ]
   },
   {

@@ -97,6 +97,11 @@ export const DB = {
   },
   /* the PC (α0.4, statute Art. 8): a fixed 1920 x 1080 stage scaled to the window; every piece at its seat.
      frame: the story frame's height upright; wide: its width when the phone is held sideways (the frame turns with it) */
+  /* the phone held sideways (α0.4, his ruling 20 Dec: "Need special hud layout for 16:9"; the piece lies across the screen).
+     The 9:16 piece turns to fill the wide screen; the basin flattens along the bottom; the rim stands on the side walls.
+     rx, ry, angles: the pens' ellipse, spread wider so no two touch areas meet; coreUp: the Core's height over the bottom;
+     wide: the seam's width in view-widths */
+  land: { rx: 210, ry: 60, coreUp: 48, wide: 0.9, rampTop: 92, angles: { pencil: 190, glow: 150, mesh: 58, shadow: 30, eraser: -10 } },
   pc: { stage: { w: 1920, h: 1080 }, frame: 980, wide: 1100, side: 300, margin: 60 }
 };
 

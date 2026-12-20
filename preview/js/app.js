@@ -131,6 +131,7 @@ export const app = {
       size: s.size, softness: tool === 'pencil' || tool === 'mesh' ? 0 : s.softness, opacity: s.opacity,
       taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0
     };
+    if (tool === 'glow' && s.core) spec.core = s.core;     /* the light pen (α0.4): his own core colour */
     this.beginLive(spec, x, y, t);
     if (this.link) this.link.liveStart(this.live, t);
   },
@@ -162,6 +163,7 @@ export const app = {
       opacity: s.opacity, taper: s.taper, seed: s.seed,
       pts: s.pts.map(v => Math.round(v * 10) / 10), w: s.w ? s.w.map(v => Math.round(v * 1000) / 1000) : null
     };
+    if (s.core) op.core = s.core;
     if (s.tool === 'mesh') { op.catch = s.catch; op.strands = s.strands.map((v, i) => i % 8 < 6 ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000); }
     const L = this.layer(op.layer);
     if (L) { this.r.beginStroke(); this.r.drawSegments(op, 0); this.r.drawStrands(op, 0); this.r.bake(op, L.t); }
