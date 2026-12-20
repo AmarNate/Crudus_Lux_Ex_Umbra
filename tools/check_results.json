@@ -13,7 +13,7 @@
   [
    "the home loop keeps its frames (this machine, no graphics card)",
    "PASS",
-   "60 fps, worst frame 17 ms"
+   "58 fps, worst frame 33 ms"
   ],
   [
    "the home draws the diamond (lit pixels)",
@@ -53,7 +53,7 @@
   [
    "the build carries its own version",
    "PASS",
-   "α0.3"
+   "α0.4"
   ],
   [
    "the layer ceiling is measured and shown",
@@ -143,22 +143,22 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 1% of bare"
+   "darkest strand 2% of bare"
   ],
   [
    "mesh: the web spreads across the band (not one line)",
    "PASS",
-   "45% of the band under strands"
+   "46% of the band under strands"
   ],
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
    "PASS",
-   "darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+   "darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
   ],
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "237 strands"
+   "234 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,7 +168,7 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "173 → 130"
+   "171 → 122"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "215 strands"
+   "237 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "187 → 206"
+   "179 → 201"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "3153184470 / 3153184470"
+   "3396098590 / 3396098590"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -481,7 +481,7 @@
    "0.54"
   ],
   [
-   "the book shows a card per room (6) and no text pages",
+   "the book shows a card per room (7, with the link since α0.4) and no text pages",
    "PASS",
    ""
   ],
@@ -508,7 +508,7 @@
   [
    "a finished tour turns its card into an index",
    "PASS",
-   "[\"chamber\",\"colours\",\"layers\",\"pen\",\"save\",\"strings\"]"
+   "[\"chamber\",\"colours\",\"layers\",\"link\",\"pen\",\"save\",\"strings\"]"
   ],
   [
    "the pen room puts pen mode back as it was",
@@ -786,9 +786,9 @@
    ""
   ],
   [
-   "the top row keeps only what is rare: the guide, the moon, save",
+   "the top row keeps only what is rare: the guide, the moon, the link, save (α0.4)",
    "PASS",
-   "guide save tone"
+   "guide link save tone"
   ],
   [
    "undo and redo climb the left wall, layers and the switch the right",

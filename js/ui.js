@@ -3,6 +3,9 @@
 import { DB, FEEL } from './db.js';
 import { Steady, isPalm } from './pen.js';
 import { Guide } from './guide.js';
+import { askMotion } from './link.js';
+import { scanCode, unlockDirect } from './scan.js';
+import { PATCHES } from './patches.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = DB.story.w;
@@ -57,6 +60,13 @@ export class UI {
     this.applyTone();
     this.layout();
     window.addEventListener('resize', () => { this.layout(); this.render(); });
+    /* turned from one side to the other: the same size, so no resize; the piece turns the other way (α0.4) */
+    if (window.screen.orientation) {
+      window.screen.orientation.addEventListener('change', () => {
+        this.layout();
+        this.render();
+      });
+    }
     if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { this.layout(); this.render(); });
     this.guide = new Guide(this);
     this.page = null;            /* inside the book: null is the rooms; feedback or build opens that page */
@@ -73,32 +83,65 @@ export class UI {
     const vw = window.innerWidth, vh = window.innerHeight;
     this.vw = vw; this.vh = vh;
     this.vt = st; this.vb = vh - sb;
-    const viewH = this.vb - this.vt;
-    let fh = viewH, fw = fh * 9 / 16;
-    if (fw > vw) { fw = vw; fh = fw * 16 / 9; }
-    this.frame = { x: (vw - fw) / 2, y: this.vt + (viewH - fh) / 2, w: fw, h: fh };
-    Object.assign(this.canvas.style, { left: this.frame.x + 'px', top: this.frame.y + 'px', width: fw + 'px', height: fh + 'px' });
+    /* sideways (α0.4): the safe sides count, the piece lies across the screen, the basin flattens */
+    this.land = vw > vh;
+    this.sl = this.land ? parseFloat(cs.paddingLeft) || 0 : 0;
+    this.sr = this.land ? parseFloat(cs.paddingRight) || 0 : 0;
+    if (this.land) this.layoutTurned();
+    else this.layoutUpright();
     this.svg.setAttribute('width', vw); this.svg.setAttribute('height', vh);
     this.svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
-    this.core = { x: vw / 2, y: this.vb - 56 };
+    this.core = { x: vw / 2, y: this.vb - (this.land ? DB.land.coreUp : 56) };
     this.layoutRim();
     this.layoutShelf();
     this.layoutSeam();
+    if (this.app.link) this.app.link.setTurn(this.frame.turn);
+  }
+
+  /* upright: the story frame stands in the view, as before */
+  layoutUpright() {
+    const vw = this.vw, viewH = this.vb - this.vt;
+    let fh = viewH, fw = fh * 9 / 16;
+    if (fw > vw) {
+      fw = vw;
+      fh = fw * 16 / 9;
+    }
+    this.frame = { x: (vw - fw) / 2, y: this.vt + (viewH - fh) / 2, w: fw, h: fh, sw: fw, turn: 0 };
+    Object.assign(this.canvas.style, { left: this.frame.x + 'px', top: this.frame.y + 'px', width: fw + 'px', height: fh + 'px', transform: '' });
+  }
+
+  /* sideways: the 9:16 piece lies across the screen, its top toward the side the phone's top points to.
+     frame is the box it covers on the screen; sw is the piece's own width on the screen (for sizes and steady) */
+  layoutTurned() {
+    const viewW = this.vw - this.sl - this.sr, viewH = this.vb - this.vt;
+    let bw = viewW, bh = bw * 9 / 16;
+    if (bh > viewH) {
+      bh = viewH;
+      bw = bh * 16 / 9;
+    }
+    const so = window.screen.orientation;
+    const a = so && typeof so.angle === 'number' ? so.angle : window.orientation;
+    const turn = a === 90 ? -90 : 90;
+    const cx = this.sl + viewW / 2, cy = this.vt + viewH / 2;
+    this.frame = { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh, sw: bh, turn };
+    Object.assign(this.canvas.style, {
+      left: (cx - bh / 2) + 'px', top: (cy - bw / 2) + 'px', width: bh + 'px', height: bw + 'px', transform: `rotate(${turn}deg)`
+    });
   }
 
   /* the pens on the basin's slope (α0.3): the db's ellipse, drawn in just enough on a narrower phone that no pen's
      touch circle reaches into a rim lamp's touch square or another pen's circle */
   layoutShelf() {
-    const S = DB.shelf, half = S.target / 2;
+    const S = DB.shelf, half = S.target / 2, E = this.land ? DB.land : S;
     const place = rx => DB.tools.map(id => {
-      const a = S.angles[id] * Math.PI / 180;
-      return { id, x: this.core.x + rx * Math.cos(a), y: this.core.y - S.ry * Math.sin(a) };
+      const a = (E.angles || S.angles)[id] * Math.PI / 180;
+      return { id, x: this.core.x + rx * Math.cos(a), y: this.core.y - E.ry * Math.sin(a) };
     });
     const clear = tools => tools.every((t, i) =>
       this.rim.every(r => Math.hypot(Math.max(0, Math.abs(t.x - r.x) - half), Math.max(0, Math.abs(t.y - r.y) - half)) >= half) &&
       tools.slice(i + 1).every(q => Math.hypot(t.x - q.x, t.y - q.y) >= S.target));
-    let rx = S.rx;
-    while (rx > S.rx * 0.6 && !clear(place(rx))) rx -= 1;
+    let rx = E.rx;
+    while (rx > E.rx * 0.6 && !clear(place(rx))) rx -= 1;
     this.tools = place(rx);
   }
 
@@ -106,7 +149,7 @@ export class UI {
      to clear every lamp's touch reach (DB.basinClear). */
   layoutRim() {
     const R = DB.rim, vw = this.vw;
-    const at = (side, i) => ({ x: side === 'left' ? R.inset : vw - R.inset, y: this.vb - (i ? R.high : R.low) });
+    const at = (side, i) => ({ x: side === 'left' ? this.sl + R.inset : vw - this.sr - R.inset, y: this.vb - (i ? R.high : R.low) });
     this.rim = [...R.left.map((id, i) => ({ id, ...at('left', i) })), ...R.right.map((id, i) => ({ id, ...at('right', i) }))];
   }
 
@@ -114,7 +157,7 @@ export class UI {
   layoutSeam() {
     const vw = this.vw;
     /* wider than the view (DB.basinWide), so the seam still clears the wall lamps' outer corners where it meets the walls */
-    const rx = vw * DB.basinWide, half = DB.shelf.target / 2, reach = half + DB.basinClear;
+    const rx = vw * (this.land ? DB.land.wide : DB.basinWide), half = DB.shelf.target / 2, reach = half + DB.basinClear;
     let ry = 0;
     for (const t of [...this.tools, ...this.rim, this.core]) {
       for (const x of [t.x - half, t.x + half]) {
@@ -143,6 +186,7 @@ export class UI {
 
   setMode(m, extra) {
     this.mode = m;
+    if (m !== 'colours' && m !== 'ramp') this.coreMode = false;   /* the core's colours close with the fan (α0.4) */
     if (extra) Object.assign(this, extra);
     this.render();
   }
@@ -153,7 +197,9 @@ export class UI {
   bindCanvas() {
     const c = this.canvas, app = this.app;
     const map = e => {
-      const r = c.getBoundingClientRect(), k = W / r.width;
+      const r = c.getBoundingClientRect();
+      if (this.frame.turn) return this.mapTurned(e, r);
+      const k = W / r.width;
       const off = this.pen ? DB.pen.offset : [0, 0];
       return [(e.clientX + off[0] - r.left) * k, (e.clientY + off[1] - r.top) * k];
     };
@@ -194,6 +240,14 @@ export class UI {
     c.addEventListener('lostpointercapture', e => { if (this.scooping === e.pointerId) this.scoopUp(e, false); else if (e.pointerId === this.pid) end(false)(e); });
   }
 
+  /* sideways (α0.4): a touch on the turned piece, back into the piece's own upright coordinates */
+  mapTurned(e, r) {
+    const k = W / r.height, off = this.pen ? DB.pen.offset : [0, 0];
+    const cx = e.clientX + off[0], cy = e.clientY + off[1];
+    if (this.frame.turn < 0) return [(r.bottom - cy) * k, (cx - r.left) * k];
+    return [(cy - r.top) * k, (r.right - cx) * k];
+  }
+
   /* a line begins under the pointer: from the canvas, or handed over from a lamp the pen slid off (pen mode) */
   beginLine(e) {
     const c = this.canvas, app = this.app;
@@ -214,7 +268,7 @@ export class UI {
     if (!this.pen) return null;
     const v = (this.app.settings(tool).steady) || 0;
     if (v <= 0) return null;
-    return new Steady(v, W / this.frame.w);
+    return new Steady(v, W / this.frame.sw);
   }
 
   /* one point of the line: straight to the stroke, or through steady first */
@@ -406,6 +460,7 @@ export class UI {
     if (m === 'scoop') this.scoopLayer();
     this.panels();
     if (this.guide) this.guide.follow();
+    if (app.link) app.link.changed();     /* α0.4: the pen, its colour and its strings follow on the PC */
   }
 
   /* the fine grain in a membrane's face: noise turned into specks of the teal, kept faint (REAL LUX, α0.3) */
@@ -565,14 +620,17 @@ export class UI {
   /* the top row (α0.3): only what is rare stays up here: the guide, the menu tone, save */
   top() {
     const ty = this.vt + 30, vw = this.vw, off = DB.lamp.dim;
-    const b = { x: 30, y: ty }, M = { x: vw / 2, y: ty }, S = { x: vw - 30, y: ty };
+    const b = { x: this.sl + 30, y: ty }, M = { x: vw / 2, y: ty };
+    const S = { x: vw - this.sr - 30, y: ty }, K = { x: vw - this.sr - 82, y: ty };
     /* the book: the guide and the feedback box */
     this.icon(`M${b.x} ${b.y - 6} V${b.y + 8} M${b.x} ${b.y - 6} Q${b.x - 5} ${b.y - 9} ${b.x - 10} ${b.y - 7} V${b.y + 7} Q${b.x - 5} ${b.y + 5} ${b.x} ${b.y + 8} M${b.x} ${b.y - 6} Q${b.x + 5} ${b.y - 9} ${b.x + 10} ${b.y - 7} V${b.y + 7} Q${b.x + 5} ${b.y + 5} ${b.x} ${b.y + 8}`, 0, 0, this.mode === 'guide' ? DB.lamp.catch : off);
     /* the half moon: menu tone */
     el('circle', { cx: M.x, cy: M.y, r: 8, fill: 'none', stroke: off, 'stroke-width': 1.4 }, this.svg);
     el('path', { d: `M${M.x} ${M.y - 8} A8 8 0 0 ${this.tone === 'dusk' ? 0 : 1} ${M.x} ${M.y + 8} Z`, fill: this.T().edge, 'fill-opacity': 0.9 }, this.svg);
     this.icon(`M${S.x} ${S.y - 9} V${S.y + 3} M${S.x - 5} ${S.y - 2} L${S.x} ${S.y + 3} L${S.x + 5} ${S.y - 2} M${S.x - 9} ${S.y + 9} H${S.x + 9}`, 0, 0, this.mode === 'save' ? DB.lamp.catch : off);
+    this.linkLamp(K);
     const hits = [
+      [K, 'link', () => this.setMode(this.mode === 'link' ? 'rest' : 'link')],
       [b, 'guide', () => {
         this.page = null;
         this.setMode(this.mode === 'guide' ? 'rest' : 'guide');
@@ -586,12 +644,12 @@ export class UI {
     }
     /* view brightness: one seam on the left edge, dims his screen and never the file */
     const viewH = this.vb - this.vt;
-    const bx = 9, b1 = this.vt + viewH * 0.36, b2 = this.vt + viewH * 0.56;
+    const bx = this.sl + 9, b1 = this.vt + viewH * 0.36, b2 = this.vt + viewH * 0.56;
     const bv = b2 - (b2 - b1) * ((this.app.r.bright - 0.25) / 0.75);
     el('path', { d: `M${bx} ${b1} V${b2}`, stroke: DB.lamp.off, 'stroke-width': 1.5, 'stroke-linecap': 'round' }, this.svg);
     el('path', { d: `M${bx} ${bv} V${b2}`, stroke: DB.lamp.dim, 'stroke-width': 1.5, 'stroke-linecap': 'round' }, this.svg);
     el('circle', { cx: bx, cy: bv, r: 3, fill: DB.lamp.catch, 'fill-opacity': 0.8, filter: 'url(#gSoft)' }, this.svg);
-    const seam = el('rect', { x: 0, y: b1 - 14, width: 24, height: b2 - b1 + 28, fill: 'transparent', 'data-hit': 'brightness' }, this.svg);
+    const seam = el('rect', { x: this.sl, y: b1 - 14, width: 24, height: b2 - b1 + 28, fill: 'transparent', 'data-hit': 'brightness' }, this.svg);
     seam.style.pointerEvents = 'all';
     const set = e => {
       const v = Math.max(0, Math.min(1, (b2 - e.clientY) / (b2 - b1)));
@@ -685,7 +743,7 @@ export class UI {
     const t = this.tools.find(x => x.id === tool);
     const left = DB.lux.includes(tool);
     const gap = 62, n = names.length, panelW = gap * (n - 1) + 64;
-    const x0 = left ? 18 : this.vw - 18 - panelW;
+    const x0 = left ? this.sl + 18 : this.vw - this.sr - 18 - panelW;   /* the safe sides count when sideways (α0.4) */
     const y0 = t.y - 46, y1 = Math.max(this.vt + 120, t.y - 300);
     const T = this.T();
     this.membrane(x0, y1 - 36, panelW, (y0 - y1) + 46, lampC);
@@ -716,7 +774,7 @@ export class UI {
     });
     /* the dab: what this pen lays right now, at its real size on the screen */
     const dabC = lampOf(c);
-    const scale = this.frame.w / W;
+    const scale = this.frame.sw / W;
     const svgRoot = this.svg;
     this.svg = el('g', { 'data-tour': 'dab' }, svgRoot);
     const rad = Math.min(30, Math.max(0.5, DB.sizeRange[0] * Math.pow(DB.sizeRange[1] / DB.sizeRange[0], s.size) * scale));
@@ -725,7 +783,8 @@ export class UI {
       /* neon: faint halo, the colour edge with its tight glow, the white tube */
       el('circle', { cx: dx, cy: dy, r: rad + 3 + 6 * s.softness, fill: dabC, 'fill-opacity': 0.22 * s.opacity, filter: 'url(#gWide)' }, this.svg);
       el('circle', { cx: dx, cy: dy, r: rad, fill: dabC, 'fill-opacity': s.opacity, filter: 'url(#gTight)' }, this.svg);
-      el('circle', { cx: dx, cy: dy, r: Math.max(0.4, rad - Math.max(0.6, Math.min(2.5, rad * 0.14))), fill: lampOf(mix(dabC, '#ffffff', 0.85)), 'fill-opacity': s.opacity }, this.svg);
+      const coreFill = s.core ? (s.core === '#000000' ? '#000' : lampOf(s.core)) : lampOf(mix(dabC, '#ffffff', 0.85));
+      el('circle', { cx: dx, cy: dy, r: Math.max(0.4, rad - Math.max(0.6, Math.min(2.5, rad * 0.14))), fill: coreFill, 'fill-opacity': s.opacity }, this.svg);
     } else if (tool === 'shadow' || tool === 'eraser') {
       el('circle', { cx: dx, cy: dy, r: rad, fill: 'none', stroke: DB.lamp.catch, 'stroke-width': 1, 'stroke-dasharray': tool === 'eraser' ? '3 3' : null }, this.svg);
     } else if (tool === 'mesh') {
@@ -739,6 +798,20 @@ export class UI {
     /* the dab's touch-free frame, so the guide's tour can light it at any size */
     el('circle', { cx: dx, cy: dy, r: 16, fill: 'none', stroke: 'none' }, this.svg);
     this.svg = svgRoot;
+    if (tool === 'glow') this.coreChip(dx, dy + 60, s, lampC);
+  }
+
+  /* the light pen (α0.4, after Instagram's): the glow pen's core colour. White is the neon; black or any colour is a
+     light pen whose core covers and still gives off the pen's glow. Tap it and the colours pick the core */
+  coreChip(x, y, s, lampC) {
+    const g = el('g', { 'data-tour': 'core' }, this.svg);
+    const fill = s.core ? (s.core === '#000000' ? '#000' : lampOf(s.core)) : lampOf(mix(DB.lamp.catch, '#ffffff', 0.4));
+    el('circle', { cx: x, cy: y, r: 11, fill: 'none', stroke: lampC, 'stroke-width': 1.4, filter: 'url(#gSoft)' }, g);
+    el('circle', { cx: x, cy: y, r: 6.5, fill, stroke: s.core === '#000000' ? DB.lamp.dim : 'none' }, g);
+    const lab = el('text', { x, y: y + 26, 'font-size': 11, fill: this.T().text, 'text-anchor': 'middle' }, g);
+    lab.textContent = 'core';
+    const hit = el('rect', { x: x - 22, y: y - 22, width: 44, height: 44, fill: 'transparent', 'data-hit': 'core-colour' }, g);
+    this.press(hit, () => this.setMode('colours', { coreMode: true }));
   }
 
   /* ---------- colours: yours inside, Instagram's nine outside, a ramp on hold ---------- */
@@ -769,7 +842,20 @@ export class UI {
     el('stop', { offset: 0.72, 'stop-color': T.face, 'stop-opacity': Math.min(0.9, T.alpha + 0.12) }, pool);
     el('stop', { offset: 1, 'stop-color': T.face, 'stop-opacity': 0 }, pool);
     el('circle', { cx: this.core.x, cy: this.core.y, r: 232, fill: 'url(#pool)', 'pointer-events': 'none' }, this.svg);
-    const pick = c => () => { p.color = c; this.app.scheduleSave(); this.setMode('rest'); };
+    const pick = c => () => {
+      if (this.coreMode) {
+        /* the colour goes to the glow pen's core; white puts the neon back (α0.4) */
+        const g = p.tools.glow;
+        if (c === '#ffffff') delete g.core;
+        else g.core = c;
+        this.app.scheduleSave();
+        this.setMode('strings');
+        return;
+      }
+      p.color = c;
+      this.app.scheduleSave();
+      this.setMode('rest');
+    };
     const ramp = c => () => this.setMode('ramp', { rampBase: c });
     const dim = this.mode === 'ramp';
     this.arc(DB.own.length, 118, 168, 12).forEach((pt, i) => {
@@ -782,10 +868,14 @@ export class UI {
       const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 12, pick(c), ramp(c), 'ig-' + i);
       if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
     });
-    this.scoopDrop(dim);
+    if (this.coreMode) {
+      const t = el('text', { x: this.core.x, y: this.core.y - 60, 'font-size': 13, fill: T.text, 'text-anchor': 'middle', 'data-tour': 'core-pick' }, this.svg);
+      t.textContent = 'for the core';
+    } else this.scoopDrop(dim);
     if (this.mode === 'ramp') {
       const steps = rampOf(this.rampBase);
-      const sy = this.core.y - 272, sx0 = 46, sx1 = this.vw - 46;
+      const sy = this.land ? Math.max(this.vt + DB.land.rampTop, this.core.y - 272) : this.core.y - 272;
+      const sx0 = this.sl + 46, sx1 = this.vw - this.sr - 46;
       this.membrane(sx0 - 30, sy - 34, sx1 - sx0 + 60, 82, lampOf(this.rampBase === '#000000' ? DB.lamp.catch : this.rampBase));
       el('path', { d: `M${sx0} ${sy} H${sx1}`, stroke: '#263c40', 'stroke-width': 1 }, this.svg);
       steps.forEach((c, i) => {
@@ -816,12 +906,22 @@ export class UI {
     /* the layers rise from their lamp on the basin's rim (α0.3); save and the guide hang from the top row */
     const fromRim = this.mode === 'layers';
     const pl = this.vw - 12 - 204, seam = Math.min(this.basinY(pl), this.basinY(this.vw - 12)) - 10;
-    P.style.top = fromRim ? 'auto' : (this.vt + 62) + 'px';
+    P.style.top = fromRim ? 'auto' : (this.vt + (this.land ? 52 : 62)) + 'px';
+    P.style.right = this.land ? (12 + this.sr) + 'px' : '';
+    P.style.left = this.land && P.className.match(/guide|picture/) ? (12 + this.sl) + 'px' : '';
     P.style.bottom = fromRim ? (this.vh - seam) + 'px' : 'auto';
     P.style.maxHeight = (fromRim ? seam - this.vt - 62 : this.edgeY() - 12 - this.vt - 62) + 'px';
+    if (this.land) {
+      /* sideways (α0.4): a menu on the right reaches down to the seam where it stands, not the seam's top in the middle */
+      const top = this.vt + 52, x0 = this.vw - this.sr - 12 - 204, wide = /guide|picture/.test(P.className);
+      const low = Math.min(this.basinY(x0), this.basinY(this.vw - this.sr - 12)) - 10;
+      P.style.bottom = fromRim ? (this.vh - low) + 'px' : 'auto';
+      P.style.maxHeight = ((wide ? this.edgeY() - 12 : low) - top) + 'px';
+    }
     if (this.mode === 'layers') this.layersPanel(P);
     else if (this.mode === 'save') this.savePanel(P);
     else if (this.mode === 'guide') this.guidePanel(P);
+    else if (this.mode === 'link') this.linkPanel(P);
     if (fromRim) P.scrollTop = P.scrollHeight;   /* the layers open at the end nearest their lamp: new layer, background */
   }
 
@@ -1006,6 +1106,7 @@ export class UI {
       const pre = h('div', 'stats', body);
       pre.id = 'buildstats';
       this.readout();
+      this.patchesPanel(P);
     }
     if (pg.id === 'feedback') {
       /* the keyboard can be put away from above the box, where the keyboard never covers it (his rule for typing on iOS) */
@@ -1029,6 +1130,115 @@ export class UI {
         catch (e) { ta.select(); cp.firstChild.textContent = 'selected: copy it from the box'; }
       });
     }
+  }
+
+  /* the version and what it brought, then the versions before it, each folded to its name (α0.4, his ruling of 20 Dec) */
+  patchesPanel(P) {
+    const box = h('div', 'mem page patches', P);
+    box.dataset.tour = 'patches';
+    h('div', 'head', box, 'what each version brought');
+    this.patchOpen = this.patchOpen || PATCHES[0].v;
+    for (const v of PATCHES) {
+      const open = this.patchOpen === v.v, now = v.v === this.opts.version;
+      const b = h('button', 'patch' + (open ? ' open' : '') + (now ? ' now' : ''), box);
+      b.dataset.hit = 'patch-' + v.v;
+      h('span', 'pv', b, v.v);
+      h('span', 'pt', b, v.title);
+      h('span', 'pd', b, v.date);
+      b.addEventListener('click', () => {
+        this.patchOpen = open ? null : v.v;
+        this.render();
+      });
+      if (open) for (const t of v.lines) h('p', null, box, t);
+    }
+  }
+
+  /* ---------- the link (α0.4): the phone as a drawing tablet, the PC as the big screen ---------- */
+
+  /* the link lamp, top right beside save: two halves of the <> joined by a seam; lit in the pen's colour when linked */
+  linkLamp(K) {
+    const st = this.app.link ? this.app.link.state : 'off';
+    const lit = st === 'linked' ? lampOf(this.app.piece.color === '#000000' ? DB.lamp.catch : this.app.piece.color) : null;
+    const c = lit || (this.mode === 'link' || st === 'lost' || st === 'linking' ? DB.lamp.catch : DB.lamp.dim);
+    const d = `M${K.x - 11} ${K.y} L${K.x - 6} ${K.y - 5} L${K.x - 1} ${K.y} L${K.x - 6} ${K.y + 5} Z ` +
+      `M${K.x + 1} ${K.y} L${K.x + 6} ${K.y - 5} L${K.x + 11} ${K.y} L${K.x + 6} ${K.y + 5} Z M${K.x - 1} ${K.y} H${K.x + 1}`;
+    this.icon(d, 0, 0, c, lit ? { filter: 'url(#gTight)' } : {});
+  }
+
+  /* the link's membrane: scan the PC's code; once linked, what the phone shows and the round trip */
+  linkPanel(P) {
+    const link = this.app.link, st = link.state;
+    const g = h('div', 'mem group link', P);
+    g.dataset.tour = 'link';
+    h('div', 'head', g, 'the link');
+    const say = {
+      off: 'Show this piece on the PC. Open the app on the PC; it shows a code.',
+      linking: 'Finding the PC…',
+      lost: 'The link dropped. Trying again; the phone keeps the whole piece.',
+      failed: 'Could not link: ' + link.why + '.',
+      linked: 'Linked to the PC, device to device.'
+    }[st];
+    h('div', 'hint', g, say);
+    this.linkRead = null;
+    if (st === 'linked') {
+      this.linkRead = h('div', 'hint readout-line', g);
+      this.linkReadout();
+    }
+    this.linkViews(P);
+    if (st === 'off' || st === 'failed') this.linkGo(P, this.pendingLink ? 'link to this PC' : 'scan the PC\'s code', () => this.linkScan());
+    if (st !== 'off') {
+      this.linkGo(P, 'unlink', () => {
+        link.stop();
+        this.pendingLink = null;
+      });
+    }
+  }
+
+  /* the phone shows the drawing, or is a pad while he watches the PC */
+  linkViews(P) {
+    const link = this.app.link, g = h('div', 'mem group', P);
+    g.dataset.tour = 'link-view';
+    h('div', 'head', g, 'the phone shows');
+    for (const [v, word] of [['mirror', 'the drawing'], ['pad', 'a pad, the PC shows it']]) {
+      const b = h('button', 'opt' + (link.view === v ? ' on' : ''), g);
+      h('i', null, b);
+      h('span', null, b, word);
+      b.dataset.hit = 'link-' + v;
+      b.addEventListener('click', () => link.setView(v));
+    }
+  }
+
+  linkGo(P, word, fn) {
+    const go = h('button', 'go', P);
+    go.dataset.hit = 'link-' + word.split(' ')[0].replace(/'/g, '');
+    h('span', null, go, word);
+    go.addEventListener('click', fn);
+  }
+
+  linkReadout() {
+    const link = this.app.link;
+    if (this.linkRead) this.linkRead.textContent = 'round trip ' + (link.rtt === null ? '–' : Math.round(link.rtt) + ' ms');
+  }
+
+  /* the scan: motion first (it must be asked straight from the tap), then the camera reads the PC's code and links */
+  async linkScan() {
+    const link = this.app.link;
+    askMotion().then(r => {
+      if (r === 'granted') link.watchTurn();
+    });
+    if (this.pendingLink) {
+      const id = this.pendingLink;
+      try {
+        await unlockDirect();
+      } catch (e) {
+        /* without the camera the link may still form on another network */
+      }
+      link.start(id);
+      return;
+    }
+    const got = await scanCode();
+    if (got.id) link.start(got.id);
+    else if (got.why !== 'cancelled') link.set('failed', got.why);
   }
 
   readout() {

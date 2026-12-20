@@ -1,7 +1,7 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.3';
+export const VERSION = 'α0.4';
 
 export const DB = {
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
@@ -78,7 +78,32 @@ export const DB = {
   ],
   /* on a key, ground the light covers less than this (2%, about 5 of 255) is bare and becomes the key;
      everything else is the piece on black */
-  keyEdge: 0.02
+  keyEdge: 0.02,
+  /* the link (α0.4): the phone as a drawing tablet, the PC as the big screen. Lines go device to device, never through a server */
+  link: {
+    /* the handshake helper: PeerJS's free public one (his ruling, 20 Dec 2026). It introduces the two devices and sees only
+       their network addresses and the handshake, never a line. Swappable for his own (a Cloudflare Worker) before the product. */
+    helper: { host: '0.peerjs.com', port: 443, secure: true, path: '/' },
+    /* the whole connection config, so PeerJS's own default relays (TURN) never come in: from the link probe, 20 Dec 2026,
+       on his network the phone and the PC linked directly once the phone showed its real address (the camera allows that) */
+    ice: [{ urls: 'stun:stun.l.google.com:19302' }],
+    prefix: 'culx',                 /* the PC's name on the helper: this, then six letters */
+    letters: 'abcdefghjkmnpqrstuvwxyz23456789',
+    codeLen: 6,
+    connectMs: 12000,               /* how long one try to link gets */
+    retryMs: [400, 1000, 2000, 4000, 8000],   /* the waits before each try to link again after a drop, the last one repeating */
+    chunk: 15000,                   /* bytes per message at most, under PeerJS's 16300 (it drops bigger ones silently) */
+    slice: 6000,                    /* characters a part starts from; halved until the packed part fits under chunk */
+    pingMs: 1000                    /* how often the two clocks are compared */
+  },
+  /* the PC (α0.4, statute Art. 8): a fixed 1920 x 1080 stage scaled to the window; every piece at its seat.
+     frame: the story frame's height upright; wide: its width when the phone is held sideways (the frame turns with it) */
+  /* the phone held sideways (α0.4, his ruling 20 Dec: "Need special hud layout for 16:9"; the piece lies across the screen).
+     The 9:16 piece turns to fill the wide screen; the basin flattens along the bottom; the rim stands on the side walls.
+     rx, ry, angles: the pens' ellipse, spread wider so no two touch areas meet; coreUp: the Core's height over the bottom;
+     wide: the seam's width in view-widths */
+  land: { rx: 210, ry: 60, coreUp: 48, wide: 0.9, rampTop: 92, angles: { pencil: 190, glow: 150, mesh: 58, shadow: 30, eraser: -10 } },
+  pc: { stage: { w: 1920, h: 1080 }, frame: 980, wide: 1100, side: 300, margin: 60 }
 };
 
 /* Tuning: Claude's starting values, to be set by feel on Nate's phone. Each is a number between 0 and 1 unless named. */

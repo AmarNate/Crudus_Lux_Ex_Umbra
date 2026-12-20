@@ -15,9 +15,9 @@ html, body {
   font-family: system-ui, -apple-system, Inter, sans-serif; -webkit-font-smoothing: antialiased;
 }
 
-#safe { position: fixed; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); visibility: hidden; pointer-events: none; }
+#safe { position: fixed; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); visibility: hidden; pointer-events: none; }
 
-#art { position: fixed; touch-action: none; display: block; }
+#art { position: fixed; touch-action: none; display: block; transform-origin: 50% 50%; }
 
 #chrome { position: fixed; left: 0; top: 0; pointer-events: none; touch-action: none; transition: opacity .25s ease; }
 #chrome text { font-family: inherit; user-select: none; }
@@ -202,3 +202,53 @@ button.lit { color: var(--pen-text, #e07aa0); position: relative; padding-bottom
 .room-name, .tc-title { letter-spacing: .01em; }
 .tc-step, .count, .steps button b, .stats { font-variant-numeric: tabular-nums; }
 
+
+/* ---------- the big screen (α0.4): the PC's own layout on a fixed 1920 x 1080 stage (DESIGN.md rule 17) ---------- */
+body.pc #chrome, body.pc #panel, body.pc #readout { display: none; }
+.pc-stage { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; }
+body.pc #art { position: absolute; transform-origin: 50% 50%; transition: transform .35s ease; }
+/* depth only outside the drawing: the floor carries the pen's colour at its lowest, the ceiling the deep teal; behind the frame it is black */
+.pc-floor {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 50vh; pointer-events: none;
+  background: radial-gradient(ellipse 46% 100% at 50% 100%, color-mix(in srgb, var(--pen, #63b8be) 30%, transparent),
+    rgba(12, 23, 24, .5) 46%, transparent 80%);
+}
+.pc-ceil { position: fixed; left: 0; right: 0; top: 0; height: 17vh; pointer-events: none; background: linear-gradient(to bottom, rgba(12, 23, 24, .85), transparent); }
+.pc-ticks { position: absolute; pointer-events: none; transform-origin: 50% 50%; transition: transform .35s ease; }
+.pc-ticks .tick { position: absolute; width: 18px; height: 18px; border: 0 solid #3f6b70; }
+.pc-ticks .tl { left: -10px; top: -10px; border-left-width: 1px; border-top-width: 1px; }
+.pc-ticks .tr { right: -10px; top: -10px; border-right-width: 1px; border-top-width: 1px; }
+.pc-ticks .bl { left: -10px; bottom: -10px; border-left-width: 1px; border-bottom-width: 1px; }
+.pc-ticks .br { right: -10px; bottom: -10px; border-right-width: 1px; border-bottom-width: 1px; }
+.pc-side { position: absolute; top: 60px; width: 300px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+.pc-left { left: 60px; padding: 18px 20px 22px; }
+.pc-right { left: 1560px; padding: 18px 0 0; text-align: center; }
+.pc-side .tag { font-size: 14px; letter-spacing: .03em; color: var(--head); }
+.pc-side .title { font-size: 19px; color: var(--pen-text, #8fc9ce); margin: 6px 0 4px; }
+.pc-side .line { font-size: 16px; color: var(--text); margin: 6px 0; }
+.pc-qr { display: block; width: 240px; height: 240px; margin: 14px 0 10px; border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(99, 184, 190, .35), 0 0 26px rgba(99, 184, 190, .22), 0 10px 22px rgba(0, 0, 0, .55); }
+.pc-code { font-size: 26px; letter-spacing: .18em; color: var(--catch); margin: 2px 0 10px; }
+.pc-pen { display: block; width: 300px; height: 240px; }
+.pc-version { font-size: 14px; color: var(--head); margin-top: 18px; }
+/* the phone as a pad (α0.4): the drawing goes on the PC only; the phone's canvas still takes every touch */
+body.pad #art { opacity: 0; }
+.pc-qr[hidden], .pc-code[hidden] { display: none; }
+/* the scanner (α0.4): the phone's camera reads the PC's code, inside the app */
+.scan { position: fixed; inset: 0; background: #000; z-index: 30; }
+.scan video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .82; }
+.scan .aim { position: absolute; left: 50%; top: 44%; width: 236px; height: 236px; transform: translate(-50%, -50%); }
+.scan .aim i { position: absolute; width: 26px; height: 26px; border: 0 solid var(--pen, #63b8be); filter: drop-shadow(0 0 4px var(--pen, #63b8be)); }
+.scan .aim i:nth-child(1) { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; }
+.scan .aim i:nth-child(2) { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; }
+.scan .aim i:nth-child(3) { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; }
+.scan .aim i:nth-child(4) { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
+.scan .say { position: absolute; left: 24px; right: 24px; top: calc(env(safe-area-inset-top) + 28px); font-size: 15px; color: var(--catch); text-align: center; }
+.scan .go { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 28px); width: auto; }
+/* the versions on the build page (α0.4): each folded to its name, the open one shows what it brought */
+.patch { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 44px; padding: 0; font-size: 14px; color: var(--text);
+  text-align: left; flex-wrap: wrap; }
+.patch .pv { font-variant-numeric: tabular-nums; color: var(--head); min-width: 46px; }
+.patch.now .pv, .patch.open .pt { color: var(--pen-text, #e07aa0); }
+.patch .pd { font-size: 11px; color: var(--head); margin-left: auto; letter-spacing: .03em; }
+.patches p { margin: 2px 0 8px 54px; font-size: 13px; }

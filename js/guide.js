@@ -54,7 +54,11 @@ export const ROOMS = [
         title: 'taper', sel: '[data-hit="string-taper"]',
         text: 'Lift while still moving and the end of the line thins out, like a flick. At zero it never does.'
       },
-      { title: 'the dab', sel: '[data-tour="dab"]', text: 'The dot beside the strings is exactly what the pen lays right now.' }
+      { title: 'the dab', sel: '[data-tour="dab"]', text: 'The dot beside the strings is exactly what the pen lays right now.' },
+      {
+        title: 'the core', sel: '[data-hit="core-colour"]',
+        text: 'On the glow pen: the colour of its core. White is neon; black or any colour makes a light pen, like Instagram\'s.'
+      }
     ]
   },
   {
@@ -106,6 +110,25 @@ export const ROOMS = [
       {
         title: 'save to photos', sel: '[data-hit="save-go"]',
         text: 'Opens the phone\'s share sheet. If it does not, the picture opens: press and hold it to save.'
+      }
+    ]
+  },
+  {
+    id: 'link', title: 'the link', open: 'link',
+    lede: 'Draw on the phone and see it big on the PC, line for line, as you draw.',
+    steps: [
+      { title: 'the link lamp', sel: '[data-hit="link"]', text: 'Top right, beside save: opens the link. Lit in your colour while linked.' },
+      {
+        title: 'scan the code', sel: '[data-hit="link-scan"]',
+        text: 'Open the app on the PC and it shows a code; scan it here. The camera only reads the code, and allowing it lets the two link directly.'
+      },
+      {
+        title: 'the phone shows', sel: '[data-tour="link-view"]',
+        text: 'The drawing, or a pad: a dark screen you draw on while you watch the PC.'
+      },
+      {
+        title: 'held sideways', sel: '[data-tour="link"]',
+        text: 'Turn the phone for reach and the PC turns the picture with you. The piece itself stays as it is.'
       }
     ]
   },

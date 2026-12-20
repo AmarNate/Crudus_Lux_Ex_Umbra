@@ -2,7 +2,7 @@
 
 A phone app for drawing with light, in the dark. Designed and directed by Nate (Nenad Trubarac); built by Claude. Nate didn't write a line of the code.
 
-Where it stands: **α0.3** (20 Dec 2026): the basin (the lower screen gets used), the guide rebuilt like the Prism Directive's, and the app's own REAL LUX, obsidian and one light. Before it: α0.2 (pen mode, key colour), α0.1.2 (the home), α0.1.1 (neon, the web, the scoop).
+Where it stands: **α0.4** (20 Dec 2026): the link, the phone as a drawing tablet and the PC as the big screen (open the same address on the PC). Before it: α0.3 (the basin, the guide, REAL LUX), α0.2 (pen mode, key colour), α0.1.2 (the home), α0.1.1 (neon, the web, the scoop).
 
 The app itself is `index.html` with `css/`, `js/`, `icons/` and `manifest.webmanifest`. Open it on the iPhone, then Share → Add to Home Screen for the home-screen app.
 
@@ -11,6 +11,7 @@ The app itself is `index.html` with `css/`, `js/`, `icons/` and `manifest.webman
 - `icons/`: the app icon (A, the diamond) in every size the phone needs
 - `tools/settled.md`: every correction he gave, and what proves it holds
 - `tools/functions.md`: every function and how it is proven; `tools/check.py` runs them all (`tools/check_results.json` is the last run)
+- `tools/link_check.py`: the link's checks (a phone and a PC in two test browsers); `proof/link/`: the link probe run on his own devices
 - `CHANGELOG.md`
 
 The plan lives in the doc "Crudus Lux <> Ex Umbra: plan and structure".

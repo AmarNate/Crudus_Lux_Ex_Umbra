@@ -131,6 +131,8 @@ uniform sampler2D uUnder;   // the layer as it was before this stroke (what the 
 uniform float uCatch, uSpineK;
 uniform int uTool;        // 0 pencil, 1 glow, 2 mesh, 3 shadow, 4 eraser
 uniform vec3 uColor;
+uniform vec3 uCore;       // the glow pen's core colour (α0.4, the light pen); used when uCoreOn is 1
+uniform int uCoreOn;
 uniform float uOp, uSoft, uSeed, uSize, uCoreK, uHaloK, uRimK, uGlowAmp;
 uniform vec2 uRes;
 out vec4 o;
@@ -146,8 +148,16 @@ void main() {
     float wide = max(pow(max(s.g, 1e-12), 0.16) - 0.25, 0.0) / 0.75;   /* ends while the glow is still a normal half-float: no ring on phones that flush tiny values */
     float tintEdge = mix(0.6, 0.22, smoothstep(10.0, 90.0, uSize));
     vec3 white = mix(uColor, vec3(1.0), mix(tintEdge, 0.97, s.a));
-    vec3 light = uOp * (uColor * (uRimK * edge + uGlowAmp * outside * (uHaloK * s.g + 0.1 * wide)) + white * uCoreK * s.b * mix(0.8, 1.0, s.a));
-    o = vec4(light, 0.0);
+    if (uCoreOn == 1) {
+      /* the light pen (α0.4, after Instagram's): the core is his own colour and covers what lies under it, so a dark
+         core still gives off the pen's coloured edge and glow */
+      vec3 glow = uColor * (uRimK * edge + uGlowAmp * outside * (uHaloK * s.g + 0.1 * wide));
+      float cover = uOp * s.b;
+      o = vec4(uOp * glow + uCore * cover, cover);
+    } else {
+      vec3 light = uOp * (uColor * (uRimK * edge + uGlowAmp * outside * (uHaloK * s.g + 0.1 * wide)) + white * uCoreK * s.b * mix(0.8, 1.0, s.a));
+      o = vec4(light, 0.0);
+    }
   } else if (uTool == 0) {
     float a = uOp * s.r;
     o = vec4(uColor * a, a);
@@ -466,6 +476,9 @@ export class Renderer {
     gl.uniform1i(u.uTool, tools[stroke.tool]);
     const c = hex3(stroke.color);
     gl.uniform3fv(u.uColor, c);
+    const coreOn = stroke.tool === 'glow' && !!stroke.core;
+    gl.uniform1i(u.uCoreOn, coreOn ? 1 : 0);
+    gl.uniform3fv(u.uCore, coreOn ? hex3(stroke.core) : [1, 1, 1]);
     gl.uniform1f(u.uOp, stroke.opacity);
     gl.uniform1f(u.uSoft, stroke.softness);
     gl.uniform1f(u.uSeed, stroke.seed);
@@ -481,7 +494,8 @@ export class Renderer {
     gl.viewport(0, 0, W, H);
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.FUNC_ADD);
-    if (stroke.tool === 'glow') gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+    if (stroke.tool === 'glow' && stroke.core) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   /* a light pen's core covers */
+    else if (stroke.tool === 'glow') gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
     else if (stroke.tool === 'eraser') gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
     else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(this.vao);

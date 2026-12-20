@@ -1,0 +1,198 @@
+{
+ "lines": [
+  [
+   "the glow pen's strings carry the core",
+   "PASS",
+   ""
+  ],
+  [
+   "the core opens the colours for the core",
+   "PASS",
+   ""
+  ],
+  [
+   "black picked goes to the core, back to the strings",
+   "PASS",
+   "#000000"
+  ],
+  [
+   "the pen keeps its own colour",
+   "PASS",
+   ""
+  ],
+  [
+   "the line keeps its core",
+   "PASS",
+   ""
+  ],
+  [
+   "a light pen: a dark core with the pen's coloured glow around it",
+   "PASS",
+   "centre [0, 0, 0, 255] \u00b7 brightest edge [142, 84, 234, 255]"
+  ],
+  [
+   "white puts the neon back",
+   "PASS",
+   ""
+  ],
+  [
+   "no page errors (the light pen)",
+   "PASS",
+   ""
+  ],
+  [
+   "874x402: the piece lies across the screen",
+   "PASS",
+   "matrix(0, -1, 1, 0, 0, 0) [80, 0, 794, 402]"
+  ],
+  [
+   "874x402: every lamp on screen, no two touch areas overlapping",
+   "PASS",
+   "{\"n\": 14, \"over\": [], \"out\": []}"
+  ],
+  [
+   "874x402: a line across the screen lands under the finger",
+   "PASS",
+   "story [603, 600] \u2192 [245, 240, 242, 255]"
+  ],
+  [
+   "874x402: colours fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "874x402: strings fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "874x402: layers fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "874x402: save fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "874x402: link fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "874x402: guide fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "874x402: no page errors",
+   "PASS",
+   ""
+  ],
+  [
+   "852x393: the piece lies across the screen",
+   "PASS",
+   "matrix(0, -1, 1, 0, 0, 0) [77, 0, 775, 393]"
+  ],
+  [
+   "852x393: every lamp on screen, no two touch areas overlapping",
+   "PASS",
+   "{\"n\": 14, \"over\": [], \"out\": []}"
+  ],
+  [
+   "852x393: a line across the screen lands under the finger",
+   "PASS",
+   "story [603, 614] \u2192 [245, 240, 242, 255]"
+  ],
+  [
+   "852x393: colours fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "852x393: strings fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "852x393: layers fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "852x393: save fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "852x393: link fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "852x393: guide fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "852x393: no page errors",
+   "PASS",
+   ""
+  ],
+  [
+   "932x430: the piece lies across the screen",
+   "PASS",
+   "matrix(0, -1, 1, 0, 0, 0) [84, 0, 848, 430]"
+  ],
+  [
+   "932x430: every lamp on screen, no two touch areas overlapping",
+   "PASS",
+   "{\"n\": 14, \"over\": [], \"out\": []}"
+  ],
+  [
+   "932x430: a line across the screen lands under the finger",
+   "PASS",
+   "story [603, 561] \u2192 [245, 240, 242, 255]"
+  ],
+  [
+   "932x430: colours fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "932x430: strings fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "932x430: layers fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "932x430: save fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "932x430: link fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "932x430: guide fits on the screen",
+   "PASS",
+   ""
+  ],
+  [
+   "932x430: no page errors",
+   "PASS",
+   ""
+  ]
+ ],
+ "totals": {
+  "PASS": 38,
+  "FAIL": 0
+ }
+}

@@ -1,0 +1,208 @@
+{
+ "lines": [
+  [
+   "the PC opens its own layout",
+   "PASS",
+   ""
+  ],
+  [
+   "the PC shows a code to scan",
+   "PASS",
+   ""
+  ],
+  [
+   "the code holds the app and the PC's name",
+   "PASS",
+   "http://127.0.0.1:8000/#link=culx2ftuxu"
+  ],
+  [
+   "the phone links to the PC",
+   "PASS",
+   ""
+  ],
+  [
+   "a big piece (16 KB of lines) arrives whole when linking",
+   "PASS",
+   "36 lines on the PC"
+  ],
+  [
+   "the big piece: the same picture on both",
+   "PASS",
+   "256992479 / 256992479"
+  ],
+  [
+   "no relay in the config",
+   "PASS",
+   "{\"iceServers\": [{\"urls\": \"stun:stun.l.google.com:19302\"}]}"
+  ],
+  [
+   "a glow line: the same picture on both",
+   "PASS",
+   "1928039116 / 1928039116"
+  ],
+  [
+   "a mesh line (its web and seed): the same picture",
+   "PASS",
+   "2376691016 / 2376691016"
+  ],
+  [
+   "the pen follows",
+   "PASS",
+   ""
+  ],
+  [
+   "the colour follows",
+   "PASS",
+   ""
+  ],
+  [
+   "a pencil line in sapphire: the same picture",
+   "PASS",
+   "1525540595 / 1525540595"
+  ],
+  [
+   "a tap is a dot on both",
+   "PASS",
+   "1896490405 / 1896490405"
+  ],
+  [
+   "undo twice: the same picture",
+   "PASS",
+   "2376691016 / 2376691016"
+  ],
+  [
+   "redo: the same picture",
+   "PASS",
+   "1525540595 / 1525540595"
+  ],
+  [
+   "a new layer with a line: the same picture",
+   "PASS",
+   "708431600 / 708431600"
+  ],
+  [
+   "the layers follow",
+   "PASS",
+   ""
+  ],
+  [
+   "a layer hidden: the same picture",
+   "PASS",
+   "3864730517 / 3864730517"
+  ],
+  [
+   "the teal background: the same picture",
+   "PASS",
+   "2122009085 / 2122009085"
+  ],
+  [
+   "a layer removed: the same picture",
+   "PASS",
+   "2178125893 / 2178125893"
+  ],
+  [
+   "its removal undone: the same picture",
+   "PASS",
+   "2122009085 / 2122009085"
+  ],
+  [
+   "a link dropped mid-line comes back by itself",
+   "PASS",
+   ""
+  ],
+  [
+   "after the drop: no line lost, the same picture",
+   "PASS",
+   "3218224184 / 3218224184"
+  ],
+  [
+   "the phone held sideways turns the PC's frame",
+   "PASS",
+   "matrix(0, -1, 1, 0, 0, 0)"
+  ],
+  [
+   "pad: the phone hides the drawing",
+   "PASS",
+   ""
+  ],
+  [
+   "pad: the line still lands on the PC",
+   "PASS",
+   "580823481 / 580823481"
+  ],
+  [
+   "pad: the PC says so",
+   "PASS",
+   ""
+  ],
+  [
+   "the PC shows round trip and touch \u2192 light",
+   "PASS",
+   ""
+  ],
+  [
+   "a drop mid-line leaves no half line on the PC",
+   "PASS",
+   ""
+  ],
+  [
+   "unlink and link again in a hurry: one link, one peer",
+   "PASS",
+   "linked"
+  ],
+  [
+   "after linking again: the same picture",
+   "PASS",
+   "3588613215 / 3588613215"
+  ],
+  [
+   "the PC's numbers keep coming on the link in use",
+   "PASS",
+   ""
+  ],
+  [
+   "the PC starts its peer again after a fatal error",
+   "PASS",
+   ""
+  ],
+  [
+   "the PC layout at 1904x901: no overlap, nothing off screen, words at least 11 px",
+   "PASS",
+   "{\"overlap\": false, \"out\": false, \"small\": 11.67962962962963}"
+  ],
+  [
+   "the PC layout at 1729x927: no overlap, nothing off screen, words at least 11 px",
+   "PASS",
+   "{\"overlap\": false, \"out\": false, \"small\": 12.016666666666666}"
+  ],
+  [
+   "the PC layout at 2133x1012: no overlap, nothing off screen, words at least 11 px",
+   "PASS",
+   "{\"overlap\": false, \"out\": false, \"small\": 13.118518518518519}"
+  ],
+  [
+   "the PC layout at 1904x901 turned -90: no overlap, nothing off screen, words at least 11 px",
+   "PASS",
+   "{\"overlap\": false, \"out\": false, \"small\": 11.67962962962963}"
+  ],
+  [
+   "the PC layout at 1729x927 turned 90: no overlap, nothing off screen, words at least 11 px",
+   "PASS",
+   "{\"overlap\": false, \"out\": false, \"small\": 12.016666666666666}"
+  ],
+  [
+   "the PC layout at 2133x1012 turned -90: no overlap, nothing off screen, words at least 11 px",
+   "PASS",
+   "{\"overlap\": false, \"out\": false, \"small\": 13.118518518518519}"
+  ],
+  [
+   "no page errors",
+   "PASS",
+   ""
+  ]
+ ],
+ "totals": {
+  "PASS": 40,
+  "FAIL": 0
+ }
+}
