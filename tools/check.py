@@ -184,10 +184,11 @@ def pen_lines(pg, P, ready):
     line('steady, at every value: corners of 90° and sharper stay within half a point', g['sharp'] <= 0.5, f"worst cut {g['sharp']:.2f} pt")
     line('steady, at every value: a fast zigzag keeps every corner (turns of 60°, within one point)', g['fast60'] <= 1.0, f"worst cut {g['fast60']:.2f} pt")
     # (his test, 19 Dec) the bottom: where the shelf begins is drawn, a picked pen is named, and in pen mode writing over a lamp draws
-    edge = pg.evaluate("""(() => { const e = document.querySelector('#chrome [data-edge]'); if (!e) return null; const b = e.getBoundingClientRect();
-      const tops = Array.from(document.querySelectorAll('#chrome [data-hit^="tool-"], #chrome [data-hit="core"]')).map(h => h.getBoundingClientRect().top);
-      return [b.top + b.height / 2, Math.min(...tops)]; })()""")
-    line("the shelf's edge is drawn above every lamp's touch reach", bool(edge) and edge[0] < edge[1], f'edge at {edge[0]:.0f}, highest lamp reach {edge[1]:.0f}' if edge else 'no edge')
+    # (α0.3) the shelf's edge is the basin's seam, an arc: at every lamp's own x it runs above that lamp's touch reach
+    edge = pg.evaluate("""(() => { const e = document.querySelector('#chrome [data-edge]'); if (!e) return null;
+      const ui = __app.ui, hits = Array.from(document.querySelectorAll('#chrome [data-hit^="tool-"], #chrome [data-hit="core"], #chrome [data-rim] [data-hit]'));
+      return Math.min(...hits.map(h => { const b = h.getBoundingClientRect(); return Math.min(b.top - ui.basinY(b.left), b.top - ui.basinY(b.right)); })); })()""")
+    line("the basin's seam runs above every lamp's touch reach, at that lamp", edge is not None and edge > 0, f'closest {edge:.1f} pt' if edge is not None else 'no seam')
     a.ev("__app.piece.tool = 'pencil'")
     tx, ty = a.hit('tool-eraser'); touch(pg, cdp, 'touchStart', [(tx, ty, 12, 8)]); pg.wait_for_timeout(40); touch(pg, cdp, 'touchEnd', [(tx, ty, 12, 8)]); pg.wait_for_timeout(80)
     named = pg.locator('#chrome text', has_text='eraser').count()
@@ -269,6 +270,93 @@ def key_lines(pg, P, ready):
         keyed = np.array(Image.open(f'{tmp}/keyed.png').convert('RGB')).astype(float)
         tinted = int((gx(keyed)[ring] - gx(ref)[ring] > 16).sum())
         line(f'key colour: cut out with a standard key ({label}), no green haze round the glow', tinted == 0, f'{int(ring.sum())} pixels round the glow, {tinted} tinted green')
+
+# ---------- the lower screen (α0.3): the basin, its rim, the top row ----------
+def rim_lines(pg, P):
+    a = P(pg); a.ev("__app.ui.setMode('rest')")
+    top = pg.evaluate("Array.from(document.querySelectorAll('#chrome > [data-hit]')).filter(e => e.getBoundingClientRect().top < 120).map(e => e.dataset.hit).sort().join(' ')")
+    line('the top row keeps only what is rare: the guide, the moon, save', top == 'guide save tone', top)
+    rim = pg.evaluate("""(() => { const ui = __app.ui; return ui.rim.map(t => { const h = document.querySelector('[data-rim] [data-hit="' + t.id + '"]'); const b = h.getBoundingClientRect();
+      return [t.id, b.left + b.width / 2 < ui.vw / 2 ? 'left' : 'right', ui.vb - (b.top + b.height / 2)]; }); })()""")
+    want = {'undo': 'left', 'redo': 'left', 'layers': 'right', 'pen': 'right'}
+    line('undo and redo climb the left wall, layers and the switch the right', all(want[r[0]] == r[1] and r[2] < 110 for r in rim), str(rim))
+    lit = pg.evaluate("""(() => { const far = Array.from(document.querySelectorAll('[data-rim] path')).map(p => p.getAttribute('stroke')); return far.length; })()""")
+    line('the rim lamps are drawn (undo, redo, three sheets, the switch)', lit >= 6, f'{lit} strokes')
+    for m in ('strings', 'colours'):
+        if m == 'strings': a.ev("__app.piece.tool = 'glow'")
+        a.ev(f"__app.ui.setMode('{m}')")
+        st = pg.evaluate("[document.querySelector('[data-rim]').getAttribute('opacity'), document.querySelectorAll('[data-rim] [data-hit]').length]")
+        line(f'the rim goes out while the {m} are open (nothing under them can be pressed)', st[0] == '0' and st[1] == 0, str(st))
+    a.ev("__app.ui.setMode('rest')"); a.tap('layers')
+    gap = pg.evaluate("(() => { const ui = __app.ui, p = document.getElementById('panel').getBoundingClientRect(); return [p.bottom, ui.basinY(p.right), ui.basinY(p.left), p.top]; })()")
+    line('the layers rise from their lamp and stop above the seam', gap[0] <= min(gap[1], gap[2]) and gap[3] >= 60, f'bottom {gap[0]:.0f}, seam {min(gap[1], gap[2]):.0f}')
+    a.tap('layers')
+    vis = pg.evaluate("Array.from(document.querySelectorAll('#panel, #panel *, #tour, #tour *')).map(e => getComputedStyle(e).color).filter(c => { const m = c.match(/\\d+/g); return m && Math.min(+m[0], +m[1], +m[2]) > 242; })")
+    line('no white in the menus either', not vis, ', '.join(vis[:4]))
+
+
+# ---------- the guide (α0.3): a card per room, steps that light their control, the tour ----------
+def guide_lines(pg, P, ready):
+    a = P(pg)
+    rooms = pg.locator('[data-hit^="room-"]').count()
+    line('the book shows a card per room (6) and no text pages', rooms == 6 and pg.locator('#panel .page').count() == 0)
+    pg.locator('[data-hit="room-chamber"]').click(); pg.wait_for_timeout(80)
+    lede = pg.locator('.room.open .lede').inner_text(); steps = pg.locator('.room.open .steps button').count()
+    line('a room opens to one line and its numbered steps', len(lede) < 110 and steps == 7, f'{len(lede)} chars, {steps} steps')
+    long = pg.evaluate("Array.from(document.querySelectorAll('.room.open .steps button span')).map(e => e.textContent).filter(t => t.split(' ').length > 4)")
+    line('every step title is short', not long, ', '.join(long))
+    rooms_ok, notes = True, []
+    for rid in ('chamber', 'strings', 'colours', 'layers', 'save', 'pen'):
+        a.ev("__app.ui.guide.opened = null; __app.ui.page = null; __app.ui.setMode('guide')")
+        pg.locator(f'[data-hit="room-{rid}"]').click(); pg.wait_for_timeout(60)
+        pg.locator(f'[data-hit="tour-{rid}"]').click(); pg.wait_for_timeout(120)
+        n_steps = a.ev(f"__app.ui.guide.tour.R.steps.length"); seen = 0
+        for i in range(n_steps + 2):
+            if not pg.locator('#tour').count(): break
+            r = pg.evaluate("""(() => { const s = document.querySelector('.tour-spot').getBoundingClientRect(), c = document.querySelector('.tour-card').getBoundingClientRect();
+              const T = __app.ui.guide.tour, t = document.querySelector(T.R.steps[T.i].sel); const b = t ? t.getBoundingClientRect() : null;
+              const inV = x => x.left >= -1 && x.right <= innerWidth + 1 && x.top >= -1 && x.bottom <= innerHeight + 1;
+              const words = document.querySelector('.tc-text').textContent;
+              return { on: !!b && b.width > 0 && Math.abs(s.left + s.width / 2 - (b.left + b.width / 2)) < 2, card: inV(c),
+                cover: !!b && !(c.bottom <= b.top || c.top >= b.bottom || c.right <= b.left || c.left >= b.right), words: words.split(/(?<=[.:]) /).length, i: T.i }; })()""")
+            seen += 1
+            if not (r['on'] and r['card'] and not r['cover']): rooms_ok = False; notes.append(f"{rid} {r['i']}: {r}")
+            pg.locator('[data-hit="tour-next"]').click(); pg.wait_for_timeout(330)
+        if pg.locator('#tour').count(): rooms_ok = False; notes.append(f'{rid}: tour never ended')
+        if seen < n_steps - 1: rooms_ok = False; notes.append(f'{rid}: lit {seen} of {n_steps}')
+    line('every room\'s tour lights each real control, its card on screen and off the control', rooms_ok, '; '.join(notes)[:300])
+    toured = a.ev("JSON.stringify(Object.keys(__app.ui.opts.getSetting('toured', {})).sort())")
+    line('a finished tour turns its card into an index', toured == '["chamber","colours","layers","pen","save","strings"]', toured)
+    line('the pen room puts pen mode back as it was', a.ev('__app.ui.pen') is False)
+    a.ev("__app.ui.guide.opened = null; __app.ui.setMode('guide')")
+    tag = pg.locator('[data-hit="room-chamber"] .room-tag').inner_text()
+    line('its card now says "index · what is here"', tag == 'index · what is here', tag)
+    pg.reload(); ready(pg); a = P(pg); a.tap('guide')
+    line('the index is remembered after a reload', pg.locator('[data-hit="room-layers"] .room-tag').inner_text() == 'index · what is here')
+    pg.locator('[data-hit="room-layers"]').click(); pg.wait_for_timeout(60)
+    line('an index offers "replay the tour"', pg.locator('[data-hit="tour-layers"]').inner_text() == 'replay the tour')
+    # tap a step: just that control lights, with its sentence, and "got it" leaves the tour
+    pg.locator('[data-hit="step-layers-0"]').click(); pg.wait_for_timeout(330)
+    one = pg.evaluate("[!!document.getElementById('tour'), document.querySelector('.tc-title').textContent, document.querySelector('[data-hit=\"tour-next\"]').textContent]")
+    pg.locator('[data-hit="tour-next"]').click(); pg.wait_for_timeout(120)
+    line('a step tapped in the card lights only that control, and "got it" leaves', one == [True, 'the layers lamp', 'got it'] and not pg.locator('#tour').count(), str(one))
+    # back and end
+    a.ev("__app.ui.guide.opened = 'chamber'; __app.ui.setMode('guide')")
+    pg.locator('[data-hit="tour-chamber"]').click(); pg.wait_for_timeout(120)
+    pg.locator('[data-hit="tour-next"]').click(); pg.wait_for_timeout(330); i1 = a.ev('__app.ui.guide.tour.i')
+    pg.locator('[data-hit="tour-back"]').click(); pg.wait_for_timeout(330); i0 = a.ev('__app.ui.guide.tour.i')
+    pg.locator('[data-hit="tour-end"]').click(); pg.wait_for_timeout(120)
+    line('back steps back, end leaves the tour', i1 == 1 and i0 == 0 and not pg.locator('#tour').count() and a.ev('__app.ui.mode') == 'guide')
+    # the live examples: the neon draws itself; the shadow and the eraser differ on teal and match on black
+    a.ev("__app.ui.guide.opened = 'chamber'; __app.ui.setMode('guide')"); pg.wait_for_timeout(1400)
+    off = a.ev("parseFloat(getComputedStyle(document.querySelector('.ex-draw')).strokeDashoffset)")
+    line('the chamber card holds a glow pen line that draws itself', off is not None and off < 1, f'dash offset {off}')
+    a.ev("__app.ui.guide.opened = 'layers'; __app.ui.setMode('guide')")
+    def fills(): return pg.evaluate("Array.from(document.querySelectorAll('.ex-cell svg')).map(s => s.querySelectorAll('path')[1].getAttribute('stroke'))")
+    teal = fills(); pg.locator('[data-hit="ex-black"]').click(); pg.wait_for_timeout(40); black = fills()
+    line('shadow vs eraser: apart on the teal, the same on black', teal[0] != teal[1] and black[0] == black[1], f'{teal} / {black}')
+    a.ev("__app.ui.guide.opened = null; __app.ui.setMode('rest')")
+
 
 with sync_playwright() as pw:
     b, ctx, pg, errs = phone(pw)
@@ -627,7 +715,9 @@ with sync_playwright() as pw:
     line('the brightness seam dims the view', a.ev('__app.r.bright') < 0.7, f"{a.ev('__app.r.bright'):.2f}")
     a.ev("__app.r.bright = 1")
     a.tap('guide')
-    line('the book opens the guide (9 pages since α0.2: pen mode)', pg.locator('.pages .chip').count() == 9)
+    guide_lines(pg, P, ready)
+    a = P(pg)
+    a.tap('guide')
     pg.locator('.chip', has_text='the build').click(); pg.wait_for_timeout(80)
     line('the build page shows the readout', 'layers this phone holds' in pg.locator('#buildstats').inner_text())
     pg.locator('.toggle input').check(); pg.wait_for_timeout(50)
@@ -690,6 +780,7 @@ with sync_playwright() as pw:
         m = re.match(r'#([0-9a-f]{6})$', c)
         return m and min(int(m.group(1)[i:i + 2], 16) for i in (0, 2, 4)) > 242
     line('no white in the chrome', not whites and not [c for c in cols if bright(c)], ', '.join(whites + [c for c in cols if bright(c)]))
+    rim_lines(pg, P)
 
     hands('the line keeps up with his finger (no lag he notices)', 'only his hand on his phone can tell; the readout gives the number')
     hands('frames a second in the heaviest state', 'the floor is 28 on the phone; the readout gives the number')
