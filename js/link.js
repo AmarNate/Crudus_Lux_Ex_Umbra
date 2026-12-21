@@ -326,6 +326,7 @@ export class PhoneLink {
     const spec = { layer: s.layer, tool: s.tool, color: s.color, size: s.size, softness: s.softness, opacity: s.opacity };
     Object.assign(spec, { taper: s.taper, seed: s.seed, catch: s.catch });
     if (s.core) spec.core = s.core;
+    if (s.scale) spec.scale = s.scale;
     this.wire.send({ k: 'live0', spec, x: s.pts[0], y: s.pts[1], t: performance.timeOrigin + t });
   }
 

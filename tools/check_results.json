@@ -13,7 +13,7 @@
   [
    "the home loop keeps its frames (this machine, no graphics card)",
    "PASS",
-   "56 fps, worst frame 33 ms"
+   "58 fps, worst frame 33 ms"
   ],
   [
    "the home draws the diamond (lit pixels)",
@@ -53,7 +53,7 @@
   [
    "the build carries its own version",
    "PASS",
-   "α0.4.1"
+   "α0.4.2"
   ],
   [
    "the layer ceiling is measured and shown",
@@ -143,22 +143,22 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 1% of bare"
+   "darkest strand 2% of bare"
   ],
   [
    "mesh: the web spreads across the band (not one line)",
    "PASS",
-   "45% of the band under strands"
+   "47% of the band under strands"
   ],
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
    "PASS",
-   "darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+   "darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
   ],
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "235 strands"
+   "230 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,12 +168,12 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "172 → 123"
+   "171 → 120"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
    "PASS",
-   "62 strands end on the pencil line"
+   "55 strands end on the pencil line"
   ],
   [
    "mesh: a hidden layer is not snapped to",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "224 strands"
+   "230 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "176 → 202"
+   "184 → 205"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "4035974525 / 4035974525"
+   "970132446 / 970132446"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -461,6 +461,11 @@
    ""
   ],
   [
+   "the blend carries 3 strings",
+   "PASS",
+   ""
+  ],
+  [
    "the mesh carries 4 strings",
    "PASS",
    ""
@@ -526,9 +531,9 @@
    ""
   ],
   [
-   "a room opens to one line and its numbered steps",
+   "a room opens to one line and its numbered steps (the chamber: 10 since α0.4.2)",
    "PASS",
-   "67 chars, 7 steps"
+   "67 chars, 10 steps"
   ],
   [
    "every step title is short",
@@ -853,7 +858,7 @@
   [
    "the layers rise from their lamp and stop above the seam",
    "PASS",
-   "bottom 712, seam 722"
+   "bottom 710, seam 720"
   ],
   [
    "no white in the menus, the guide or the tour (words, faces, edges)",
@@ -863,7 +868,7 @@
   [
    "the basin holds at 375, 390, 440 and 402 wide: no touch areas overlap, the seam clears them, nothing off screen",
    "PASS",
-   "375: overlaps 0, seam 6.1, off-screen 0; 390: overlaps 0, seam 6.0, off-screen 0; 440: overlaps 0, seam 6.1, off-screen 0; 402: overlaps 0, seam 6.1, off-screen 0"
+   "375: overlaps 0, seam 6.1, off-screen 0; 390: overlaps 0, seam 6.1, off-screen 0; 440: overlaps 0, seam 6.0, off-screen 0; 402: overlaps 0, seam 6.1, off-screen 0"
   ],
   [
    "behind the drawing it stays pure black (nothing drawn: the story frame above the seam)",
@@ -883,7 +888,7 @@
   [
    "every lamp wears its satin face and one sharp catch (four stops)",
    "PASS",
-   "[4, 4, 4, 4, 4]"
+   "[4, 4, 4, 4, 4, 4]"
   ],
   [
    "the strings stand in a smoked membrane with grain and a lit edge, each string running colour into teal",
@@ -894,6 +899,66 @@
    "the menus are smoked: grain, a real shadow, an edge lit from the pen into the teal",
    "PASS",
    "[True, True, True]"
+  ],
+  [
+   "zoom: a two-finger pinch zooms in, no line left behind",
+   "PASS",
+   "{'z': 5, 'x': 482.4, 'y': 771.864990234375}"
+  ],
+  [
+   "zoom: the piece point under the fingers stays under them",
+   "PASS",
+   ""
+  ],
+  [
+   "zoom: a line lands where the finger is in the piece, finer by the zoom (same size on screen)",
+   "PASS",
+   "scale 0.2"
+  ],
+  [
+   "zoom: the zoom word says how far in",
+   "PASS",
+   ""
+  ],
+  [
+   "zoom: a tap on the zoom word brings the whole piece back",
+   "PASS",
+   ""
+  ],
+  [
+   "the lever: on the crest, clear of the Core",
+   "PASS",
+   ""
+  ],
+  [
+   "the lever: a line that starts on its touch box still draws",
+   "PASS",
+   ""
+  ],
+  [
+   "the lever: pulled down, the basin slides away",
+   "PASS",
+   ""
+  ],
+  [
+   "the lever: the handle waits at the bottom edge",
+   "PASS",
+   ""
+  ],
+  [
+   "the lever: a tap on the handle brings the basin back",
+   "PASS",
+   ""
+  ],
+  [
+   "the blend brush: the hard edge between two colours melts into a gradient",
+   "PASS",
+   "biggest step across the edge 141 -> 53"
+  ],
+  [
+   "the blend brush: undo and redo give the very same melt",
+   "PASS",
+   ""
   ],
   [
    "the line keeps up with his finger (no lag he notices)",
@@ -912,7 +977,7 @@
   ]
  ],
  "totals": {
-  "PASS": 175,
+  "PASS": 188,
   "FAIL": 0,
   "NEEDS HIS HANDS": 7
  }

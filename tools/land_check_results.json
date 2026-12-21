@@ -48,7 +48,7 @@
   [
    "874x402: every lamp on screen, no two touch areas overlapping",
    "PASS",
-   "{\"n\": 14, \"over\": [], \"out\": []}"
+   "{\"n\": 16, \"over\": [], \"out\": []}"
   ],
   [
    "874x402: a line across the screen lands under the finger",
@@ -98,7 +98,7 @@
   [
    "852x393: every lamp on screen, no two touch areas overlapping",
    "PASS",
-   "{\"n\": 14, \"over\": [], \"out\": []}"
+   "{\"n\": 16, \"over\": [], \"out\": []}"
   ],
   [
    "852x393: a line across the screen lands under the finger",
@@ -148,7 +148,7 @@
   [
    "932x430: every lamp on screen, no two touch areas overlapping",
    "PASS",
-   "{\"n\": 14, \"over\": [], \"out\": []}"
+   "{\"n\": 16, \"over\": [], \"out\": []}"
   ],
   [
    "932x430: a line across the screen lands under the finger",

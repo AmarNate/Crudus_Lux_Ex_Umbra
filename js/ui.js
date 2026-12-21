@@ -52,6 +52,9 @@ export class UI {
     this.rampBase = null;
     this.showReadout = opts.getSetting('readout', false);
     this.pen = !!opts.getSetting('pen', false);   /* pen mode (α0.2): remembered on this phone; never guessed */
+    this.view = { z: 1, x: 0, y: 0 };             /* the zoom (α0.4.2): how far in, and the piece point at the view's top left */
+    this.lowered = !!opts.getSetting('lowered', false);   /* the lever (α0.4.2): the basin pulled down, remembered on this phone */
+    this.touches = new Map();                     /* fingers on the canvas, for the pinch */
     this.svg = document.getElementById('chrome');
     this.panel = document.getElementById('panel');
     this.canvas = document.getElementById('art');
@@ -196,13 +199,26 @@ export class UI {
      a line begun by a contact that turns out to be a hand is taken back, and steady (if raised) calms the touch grid's waves. */
   bindCanvas() {
     const c = this.canvas, app = this.app;
-    const map = e => {
+    const raw = e => {
       const r = c.getBoundingClientRect();
       if (this.frame.turn) return this.mapTurned(e, r);
       const k = W / r.width;
       const off = this.pen ? DB.pen.offset : [0, 0];
       return [(e.clientX + off[0] - r.left) * k, (e.clientY + off[1] - r.top) * k];
     };
+    /* zoomed in (α0.4.2), the point under the finger is the piece point shown there */
+    const map = e => {
+      const [x, y] = raw(e), v = this.view;
+      return v.z > 1 ? [v.x + x / v.z, v.y + y / v.z] : [x, y];
+    };
+    this.rawMap = raw;
+    /* a finger lifted anywhere is no longer on the canvas: the pinch never counts a finger that is gone */
+    const gone = e => {
+      this.touches.delete(e.pointerId);
+      if (this.pinchRest === e.pointerId) this.pinchRest = undefined;
+    };
+    window.addEventListener('pointerup', gone);
+    window.addEventListener('pointercancel', gone);
     const stop = e => e.preventDefault();
     ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'contextmenu', 'selectstart'].forEach(t => c.addEventListener(t, stop, { passive: false }));
     document.addEventListener('gesturestart', stop, { passive: false });
@@ -210,11 +226,26 @@ export class UI {
     c.addEventListener('pointerdown', e => {
       e.preventDefault();
       if (this.pen && isPalm(e)) return;          /* a resting hand: nothing happens, the lamps stay on */
+      if (e.pointerType === 'touch' && this.pinchDown(e)) return;   /* a second finger: the pinch (α0.4.2) */
       if (this.mode === 'scoop') { this.scoopDown(e, map); return; }
       if (this.mode !== 'rest') { this.setMode('rest'); return; }
       this.beginLine(e);
     });
     c.addEventListener('pointermove', e => {
+      if (this.touches.has(e.pointerId)) this.touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (this.pinch && this.pen && isPalm(e)) {
+        /* a hand, not two fingers (pen mode): the pinch is undone, the view goes back to where it was */
+        const P = this.pinch;
+        this.pinch = null;
+        this.pinchRest = e.pointerId;
+        this.setView(P.z, P.vx, P.vy);
+        return;
+      }
+      if (this.pinch) {
+        e.preventDefault();
+        this.pinchMove();
+        return;
+      }
       if (this.scooping === e.pointerId) { e.preventDefault(); this.scoopMove(e, map); return; }
       if (e.pointerId !== this.pid) return;
       e.preventDefault();
@@ -225,6 +256,11 @@ export class UI {
       app.request();
     });
     const end = lifted => e => {
+      this.touches.delete(e.pointerId);
+      if (this.pinch || this.pinchRest === e.pointerId) {
+        this.pinchUp(e);
+        return;
+      }
       if (this.scooping === e.pointerId) { this.scoopUp(e, lifted); return; }
       if (e.pointerId !== this.pid) return;
       if (lifted && this.pen && isPalm(e)) { this.takeBack(); return; }   /* it read as a hand only as it lifted */
@@ -238,6 +274,86 @@ export class UI {
     c.addEventListener('pointerup', end(true));
     c.addEventListener('pointercancel', end(false));
     c.addEventListener('lostpointercapture', e => { if (this.scooping === e.pointerId) this.scoopUp(e, false); else if (e.pointerId === this.pid) end(false)(e); });
+  }
+
+  /* ---------- the zoom (α0.4.2, his ask: "zoom in on a layer … in order to get the character right"; his pick: two-finger
+     pinch). Two fingers pinch to zoom and drag to move; one finger still draws. A line just begun by the first finger
+     (younger than DB.zoom.grace ms) is taken back when the second lands; a longer line ignores a second finger, as before. */
+  pinchDown(e) {
+    if (this.pinch || this.pinchRest !== undefined) return true;   /* more fingers during a pinch, or the one left after it: nothing */
+    this.touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (this.touches.size !== 2 || this.mode !== 'rest') return false;
+    const live = this.app.live;
+    const grace = this.pen ? DB.zoom.penGrace : DB.zoom.grace;      /* writing with a pen, a hand lands soon after: less grace */
+    if (live && performance.now() - this.lineAt > grace) return false;   /* a line well under way keeps going */
+    if (this.pid !== undefined) this.takeBack();
+    /* both fingers are held by the canvas, so their lifts always come back here, whatever lies under them */
+    for (const id of this.touches.keys()) {
+      try {
+        this.canvas.setPointerCapture(id);
+      } catch (err) { /* already gone */ }
+    }
+    this.pinchIds = [...this.touches.keys()];
+    const [a, b] = [...this.touches.values()];
+    const mid = this.rawMap({ clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2 }), v = this.view;
+    this.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: v.z, vx: v.x, vy: v.y, px: v.x + mid[0] / v.z, py: v.y + mid[1] / v.z };
+    return true;
+  }
+  pinchMove() {
+    const P = this.pinch, pts = [...this.touches.values()];
+    if (pts.length < 2) return;
+    const [a, b] = pts;
+    const z = Math.max(1, Math.min(DB.zoom.max, P.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / P.d));
+    const mid = this.rawMap({ clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2 });
+    this.setView(z, P.px - mid[0] / z, P.py - mid[1] / z);
+  }
+  pinchUp(e) {
+    if (this.pinch) {
+      if (!this.pinchIds.includes(e.pointerId)) return;
+      this.pinch = null;
+      const left = [...this.touches.keys()][0];
+      this.pinchRest = left;                    /* the finger still down after a pinch never starts a line */
+      this.render();
+    } else if (this.pinchRest === e.pointerId) this.pinchRest = undefined;
+  }
+  /* the view: z from 1 (the whole piece) to DB.zoom.max, kept inside the piece; near 1 it snaps to the whole piece */
+  setView(z, x, y) {
+    const H = DB.story.h;
+    if (z < DB.zoom.snap) [z, x, y] = [1, 0, 0];
+    x = Math.max(0, Math.min(W - W / z, x));
+    y = Math.max(0, Math.min(H - H / z, y));
+    this.view = { z, x, y };
+    this.app.zoom = z;
+    this.app.r.view = this.view;
+    this.app.request();
+    if (!this.pinch) this.render();
+    else this.zoomWord();
+  }
+  /* the zoom, said over the drawing while zoomed: how far in; a tap brings the whole piece back */
+  zoomWord() {
+    let g = this.svg.querySelector('[data-hit="zoom-out"]');
+    if (this.view.z <= 1) {
+      if (g) g.remove();
+      return;
+    }
+    if (!g) {
+      g = el('g', { 'data-hit': 'zoom-out', cursor: 'pointer' }, this.svg);
+      el('rect', { x: -70, y: -16, width: 140, height: 32, rx: 16, fill: 'var(--face-rgba)', stroke: 'var(--edge)', 'stroke-width': 1 }, g);
+      el('text', { x: 0, y: 4.5, 'font-size': 13, fill: 'var(--pen-text)', 'text-anchor': 'middle' }, g);
+      this.press(g, () => this.setView(1, 0, 0));
+    }
+    g.setAttribute('transform', `translate(${this.vw / 2} ${this.vt + 64})`);
+    g.querySelector('text').textContent = `${this.view.z.toFixed(1)}× · whole piece`;
+  }
+
+  /* two fingertips drawing apart, in the middle of the drawing: only while the guide's tour is on */
+  pinchSign() {
+    const f = this.frame, x = f.x + f.w / 2, y = f.y + f.h * 0.42, c = DB.lamp.catch;
+    const g = el('g', { 'data-tour': 'zoom', 'pointer-events': 'none' }, this.svg);
+    for (const s of [-1, 1]) {
+      el('circle', { cx: x + s * 13, cy: y + s * 9, r: 6, fill: 'none', stroke: c, 'stroke-width': 1.3, filter: 'url(#gSoft)' }, g);
+      el('path', { d: `M${x + s * 21} ${y + s * 15} L${x + s * 30} ${y + s * 21} M${x + s * 30} ${y + s * 15} L${x + s * 30} ${y + s * 21} L${x + s * 24} ${y + s * 21}`, stroke: c, 'stroke-width': 1.3, fill: 'none', 'stroke-linecap': 'round' }, g);
+    }
   }
 
   /* sideways (α0.4): a touch on the turned piece, back into the piece's own upright coordinates */
@@ -258,6 +374,7 @@ export class UI {
     this.calm = this.steadyFor(app.piece.tool);
     const first = this.calm ? this.calm.push(x, y, e.timeStamp)[0] : [x, y, e.timeStamp];
     app.startStroke(first[0], first[1], first[2]);
+    this.lineAt = performance.now();
     app.lastEventTime = e.timeStamp;
     document.body.classList.add('drawing');
     app.request();
@@ -268,7 +385,7 @@ export class UI {
     if (!this.pen) return null;
     const v = (this.app.settings(tool).steady) || 0;
     if (v <= 0) return null;
-    return new Steady(v, W / this.frame.sw);
+    return new Steady(v, W / this.frame.sw / this.view.z);   /* zoomed in, a screen point is fewer story pixels (α0.4.2) */
   }
 
   /* one point of the line: straight to the stroke, or through steady first */
@@ -448,8 +565,32 @@ export class UI {
     this.shade();
     this.top();
     const m = this.mode;
+    /* the basin draws into its own group, so the lever can slide all of it away (α0.4.2) */
+    const basin = el('g', { class: 'basin', 'data-basin': '1' }, svg);
+    /* lowered, the basin still shows for anything opened from it and for the guide's tour */
+    if (!this.lowered || m !== 'rest' || (this.guide && this.guide.tour)) {
+      this.svg = basin;
+      try {
+        this.drawBasin(basin, c, m);
+      } finally {
+        this.svg = svg;
+      }
+    }
+    if (m === 'rest' && !(this.guide && this.guide.tour && this.lowered)) this.lever(basin);
+    if (this.guide && this.guide.tour) this.pinchSign();   /* the guide's zoom step points at a sign of the pinch */
+    if (this.sliding) basin.style.transform = `translateY(${this.sliding}px)`;   /* a redraw mid-slide keeps the slide */
+    if (m === 'scoop') this.scoopLayer();
+    this.zoomWord();
+    this.panels();
+    if (this.guide) this.guide.follow();
+    if (app.link) app.link.changed();     /* α0.4: the pen, its colour and its strings follow on the PC */
+  }
+
+  /* the basin: the pens on its slope, the seam, the rim, the Core and what opens from it */
+  drawBasin(basin, c, m) {
+    const p = this.app.piece;
     const shelfOp = m === 'rest' ? 1 : m === 'strings' ? 0.35 : m === 'colours' ? 0.18 : m === 'ramp' ? 0.12 : m === 'scoop' ? 0.1 : 0.25;
-    const shelf = el('g', { opacity: shelfOp }, svg);
+    const shelf = el('g', { opacity: shelfOp }, basin);
     for (const t of this.tools) this.tool(t, t.id === p.tool, c, shelf, m === 'rest' || m === 'layers' || m === 'save' || m === 'guide');
     this.shelfEdge(c, m);
     this.rimLamps(m);
@@ -457,10 +598,90 @@ export class UI {
     this.drawCore(c, m === 'colours' || m === 'ramp');
     if (this.note && this.note.at === 'shelf' && m === 'rest') this.shelfNote();
     if (m === 'strings') this.strings();
-    if (m === 'scoop') this.scoopLayer();
-    this.panels();
-    if (this.guide) this.guide.follow();
-    if (app.link) app.link.changed();     /* α0.4: the pen, its colour and its strings follow on the PC */
+  }
+
+  /* ---------- the lever (α0.4.2, his ask: "a lever to pull down the lower ui … it's very awkward trying to draw over
+     it"; his pick: a small handle stays). A short lit bar on the seam's crest: pull it down (or tap it) and the whole
+     basin slides off the bottom; the bar waits at the bottom edge, and pulling it up (or a tap) brings the basin back. */
+  lever(basin) {
+    const low = this.lowered, x = this.core.x;
+    /* just under the seam's crest, so the drawing above stays black */
+    const y = low ? this.vb - DB.lever.low : this.edgeY() + DB.lever.drop;
+    const lampC = this.app.piece.color === '#000000' ? DB.lamp.dim : lampOf(this.app.piece.color);
+    const g = el('g', { 'data-hit': 'lever', 'aria-label': low ? 'bring the basin back' : 'pull the basin down' }, this.svg);
+    el('rect', { x: x - DB.lever.w / 2, y: y - 2, width: DB.lever.w, height: 4, rx: 2, fill: mix(lampC, DB.lamp.off, 0.35), filter: 'url(#gSoft)' }, g);
+    el('rect', { x: x - DB.lever.w / 4, y: y - 1, width: DB.lever.w / 2, height: 2, rx: 1, fill: mix(lampC, '#ffffff', 0.25), opacity: 0.85 }, g);
+    /* its touch box reaches up over the crest (the drawing's side) and stops where the lamps' reach begins; lowered it
+       reaches up from the bottom edge */
+    const hy = low ? this.vb - DB.lever.hitH : this.edgeY() + DB.basinClear - DB.lever.hitH;
+    const hit = el('rect', { x: x - DB.lever.hitW / 2, y: hy, width: DB.lever.hitW, height: DB.lever.hitH, fill: 'transparent' }, g);
+    hit.style.pointerEvents = 'all';
+    let y0 = null, x0 = 0, down0 = null, done = false;
+    hit.addEventListener('pointerdown', e => {
+      e.stopPropagation(); e.preventDefault();
+      if (this.pid !== undefined || (this.pen && isPalm(e))) return;
+      y0 = e.clientY;
+      x0 = e.clientX;
+      down0 = e;
+      done = false;
+      try {
+        hit.setPointerCapture(e.pointerId);
+      } catch (err) { /* already gone */ }
+    });
+    hit.addEventListener('pointermove', e => {
+      if (y0 === null || done) return;
+      const dy = e.clientY - y0, dx = e.clientX - x0;
+      if ((!low && dy > DB.lever.pull) || (low && dy < -DB.lever.pull)) {
+        done = true;
+        this.setLowered(!low, basin);
+      } else if (this.mode === 'rest' && Math.hypot(dx, dy) > FEEL.tapSlop && (low ? dy > -2 : dy < 2)) {
+        /* not a pull: a line begun on the box, so the box never eats a stroke */
+        done = true;
+        try {
+          hit.releasePointerCapture(e.pointerId);
+        } catch (err) { /* already gone */ }
+        this.beginLine(down0);
+        const [px, py] = this.map(e);
+        this.lay(px, py, e.timeStamp);
+        this.app.request();
+        this.lineFromLever = e.pointerId;
+      }
+    });
+    hit.addEventListener('pointerup', e => {
+      e.stopPropagation(); e.preventDefault();
+      if (y0 !== null && !done && Math.abs(e.clientY - y0) <= FEEL.tapSlop) this.setLowered(!low, basin);
+      y0 = null;
+    });
+    hit.addEventListener('pointercancel', () => (y0 = null));
+  }
+  setLowered(down, basin) {
+    const drop = this.vh - this.edgeY() + 20;
+    const slide = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (down) {
+      if (slide && basin) {
+        basin.style.transition = `transform ${DB.lever.ms}ms ease-in`;
+        basin.style.transform = `translateY(${drop}px)`;
+        this.sliding = drop;
+      }
+      setTimeout(() => {
+        this.sliding = 0;
+        this.applyLowered(true);
+      }, slide ? DB.lever.ms : 0);
+    } else {
+      this.applyLowered(false);
+      const b = this.svg.querySelector('[data-basin]');
+      if (slide && b) {
+        b.style.transform = `translateY(${drop}px)`;
+        void b.getBoundingClientRect();
+        b.style.transition = `transform ${DB.lever.ms}ms ease-out`;
+        b.style.transform = 'translateY(0)';
+      }
+    }
+  }
+  applyLowered(v) {
+    this.lowered = v;
+    this.opts.setSetting('lowered', v);
+    this.render();
   }
 
   /* the fine grain in a membrane's face: noise turned into specks of the teal, kept faint (REAL LUX, α0.3) */
@@ -491,7 +712,7 @@ export class UI {
     el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0 }, fl);
     el('stop', { offset: 0.55, 'stop-color': '#000', 'stop-opacity': 0.72 }, fl);
     el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0.9 }, fl);
-    el('rect', { x: 0, y: this.vb - 210, width: this.vw, height: this.vh - (this.vb - 210), fill: 'url(#floor)', 'pointer-events': 'none' }, this.svg);
+    if (!this.lowered) el('rect', { x: 0, y: this.vb - 210, width: this.vw, height: this.vh - (this.vb - 210), fill: 'url(#floor)', 'pointer-events': 'none' }, this.svg);
     const tp = el('linearGradient', { id: 'ceil', x1: 0, y1: 1, x2: 0, y2: 0 }, this.defs);
     el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0 }, tp);
     el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0.8 }, tp);
@@ -504,7 +725,7 @@ export class UI {
     const X = DB.realLux, f = this.frame, c = this.app.piece.color;
     const tint = c === '#000000' ? DB.lamp.dim : lampOf(c);
     const lowY = f.y + f.h;
-    if (this.vh - lowY > 2) {
+    if (this.vh - lowY > 2 && !this.lowered) {
       const g = el('radialGradient', { id: 'basinFloor', gradientUnits: 'userSpaceOnUse', cx: this.core.x, cy: this.vh, r: this.vw * 0.62 }, this.defs);
       el('stop', { offset: 0, 'stop-color': tint, 'stop-opacity': X.floor }, g);
       el('stop', { offset: 0.45, 'stop-color': mix(tint, X.deep, 0.6), 'stop-opacity': X.floor * 0.45 }, g);
@@ -596,6 +817,13 @@ export class UI {
       for (let i = -2; i <= 2; i++) d.push(`M${x - 11} ${y + i * 4 - 3} Q${x} ${y + i * 4 + 4} ${x + 11} ${y + i * 4 - 2}`);
       for (let i = -2; i <= 2; i++) d.push(`M${x + i * 4 - 2} ${y - 11} Q${x + i * 4 + 3} ${y} ${x + i * 4 - 1} ${y + 11}`);
       el('path', { d: d.join(' '), stroke: paint, 'stroke-width': 1.1, fill: 'none', filter: f }, g);
+    } else if (t.id === 'blend') {
+      /* the blend brush (α0.4.2): two drops of light running into each other */
+      const id = 'bl' + (this.gid++), gr = el('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: x - 11, y1: y, x2: x + 11, y2: y }, this.defs);
+      el('stop', { offset: 0, 'stop-color': active ? lampOf(mix(lampC, '#ffffff', 0.2)) : DB.lamp.catch, 'stop-opacity': 0.95 }, gr);
+      el('stop', { offset: 1, 'stop-color': active ? DB.lamp.catch : DB.lamp.off, 'stop-opacity': 0.95 }, gr);
+      el('circle', { cx: x - 4, cy: y, r: 7, fill: `url(#${id})`, filter: f, opacity: 0.75 }, g);
+      el('circle', { cx: x + 4, cy: y, r: 7, fill: 'none', stroke: paint, 'stroke-width': 1.3, filter: f }, g);
     } else if (t.id === 'shadow') {
       /* the crescent as its own shape (α0.3): a disc's worth of moon, thick at its back, thinning to two tips. It was a
          ring with a black disc laid over it, which showed as a black ball over the teal background (his test, 20 Dec). */
@@ -738,7 +966,7 @@ export class UI {
   /* ---------- pen strings ---------- */
   strings() {
     const app = this.app, tool = app.piece.tool, s = app.settings(tool), c = app.piece.color;
-    const lampC = (tool === 'shadow' || tool === 'eraser' || c === '#000000') ? DB.lamp.catch : lampOf(c);
+    const lampC = (tool === 'shadow' || tool === 'eraser' || tool === 'blend' || c === '#000000') ? DB.lamp.catch : lampOf(c);
     const names = this.pen ? DB.strings[tool].concat(['steady']) : DB.strings[tool];
     const t = this.tools.find(x => x.id === tool);
     const left = DB.lux.includes(tool);
@@ -762,7 +990,7 @@ export class UI {
       el('circle', { cx: x, cy: yv, r: 8, fill: '#000', stroke: lampC, 'stroke-width': 1.6, filter: 'url(#gTight)' }, this.svg);
       el('circle', { cx: x, cy: yv, r: 2.8, fill: lampOf(mix(lampC, '#ffffff', 0.6)) }, this.svg);
       const lab = el('text', { x, y: y1 - 14, 'font-size': 12, fill: lampOf(mix(lampC, '#ffffff', 0.35)), 'text-anchor': 'middle' }, this.svg);
-      lab.textContent = name;
+      lab.textContent = tool === 'blend' && name === 'opacity' ? 'strength' : name;   /* the blend's opacity is how far it melts */
       const hit = el('rect', { x: x - 22, y: y1 - 10, width: 44, height: (y0 - y1) + 20, fill: 'transparent', 'data-hit': 'string-' + name }, this.svg);
       hit.style.pointerEvents = 'all';
       const set = e => {
@@ -785,6 +1013,14 @@ export class UI {
       el('circle', { cx: dx, cy: dy, r: rad, fill: dabC, 'fill-opacity': s.opacity, filter: 'url(#gTight)' }, this.svg);
       const coreFill = s.core ? (s.core === '#000000' ? '#000' : lampOf(s.core)) : lampOf(mix(dabC, '#ffffff', 0.85));
       el('circle', { cx: dx, cy: dy, r: Math.max(0.4, rad - Math.max(0.6, Math.min(2.5, rad * 0.14))), fill: coreFill, 'fill-opacity': s.opacity }, this.svg);
+    } else if (tool === 'blend') {
+      /* two colours meeting, melted where they touch */
+      const id = 'bd' + (this.gid++), gr = el('linearGradient', { id, x1: 0, y1: 0, x2: 1, y2: 0 }, this.defs);
+      el('stop', { offset: 0, 'stop-color': dabC }, gr);
+      el('stop', { offset: 0.5 - 0.35 * s.opacity, 'stop-color': dabC }, gr);
+      el('stop', { offset: 0.5 + 0.35 * s.opacity, 'stop-color': DB.lamp.catch }, gr);
+      el('stop', { offset: 1, 'stop-color': DB.lamp.catch }, gr);
+      el('circle', { cx: dx, cy: dy, r: Math.max(6, rad), fill: `url(#${id})`, 'fill-opacity': 0.9 }, this.svg);
     } else if (tool === 'shadow' || tool === 'eraser') {
       el('circle', { cx: dx, cy: dy, r: rad, fill: 'none', stroke: DB.lamp.catch, 'stroke-width': 1, 'stroke-dasharray': tool === 'eraser' ? '3 3' : null }, this.svg);
     } else if (tool === 'mesh') {

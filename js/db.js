@@ -1,17 +1,17 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.4.1';
+export const VERSION = 'α0.4.2';
 
 export const DB = {
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
   layerCap: 12,                               /* the most layers ever offered; the phone's own ceiling is measured under it */
-  tools: ['pencil', 'glow', 'mesh', 'shadow', 'eraser'],
+  tools: ['pencil', 'glow', 'blend', 'mesh', 'shadow', 'eraser'],   /* the blend brush: α0.4.2, his ask for a gradient between colours */
   lux: ['pencil', 'glow'],
   umbra: ['mesh', 'shadow', 'eraser'],
   shelf: {                                    /* DESIGN.md rule 6: the pens stand on the basin's slope round the Core (α0.3) */
     rx: 128, ry: 70, scale: 1.45, target: 44,
-    angles: { pencil: 184, glow: 146, mesh: 66, shadow: 32, eraser: -6 }
+    angles: { pencil: 184, glow: 146, blend: 106, mesh: 66, shadow: 32, eraser: -6 }
   },
   /* the basin's rim (α0.3, DESIGN.md rule 14): what he reaches for mid-drawing, up the two walls.
      inset: points from the side of the view; low and high: points up from the bottom of the view */
@@ -28,9 +28,16 @@ export const DB = {
     pencil: ['size', 'softness', 'opacity', 'taper'],
     glow: ['size', 'softness', 'opacity', 'taper'],
     mesh: ['size', 'opacity', 'catch', 'taper'],
+    blend: ['size', 'softness', 'opacity'],
     shadow: ['size', 'softness', 'opacity'],
     eraser: ['size', 'softness', 'opacity']
   },
+  /* the zoom (α0.4.2): up to max times; under snap it is the whole piece again; a line younger than grace ms is taken
+     back when a second finger lands to pinch */
+  zoom: { max: 6, snap: 1.06, grace: 220, penGrace: 90 },
+  /* the lever (α0.4.2): the bar's width, its touch box, how far a pull goes before it moves the basin, the slide's
+     time, and how far up from the bottom the bar waits when the basin is down */
+  lever: { w: 34, hitW: 72, hitH: 44, pull: 18, ms: 220, low: 10, drop: 2 },
   sizeRange: [0.45, 120],                     /* stroke radius in story pixels: the thinnest is a hair, one pixel on his screen */
   lamp: { off: '#2c4a4e', dim: '#3f6b70', catch: '#8fc9ce' },
   tones: {
@@ -53,7 +60,9 @@ export const DB = {
   /* white is never laid by a pen: the brightest a pen can reach is this (a placed Blind comes in a later version) */
   nearWhite: 0.97,
   /* the pens by name, as the shelf says them for a moment when one is picked (α0.2) */
-  toolNames: { pencil: 'pencil', glow: 'glow pen', mesh: 'mesh marker', shadow: 'shadow tool', eraser: 'eraser' },
+  toolNames: {
+    pencil: 'pencil', glow: 'glow pen', blend: 'blend brush', mesh: 'mesh marker', shadow: 'shadow tool', eraser: 'eraser'
+  },
   /* pen mode (α0.2), from the pen proof on his iPhone 16 Pro, 19 Dec 2026 (proof/, results in tools/pen_proof_2026-12-19.json) */
   pen: {
     /* the phone reports contact sizes in steps of about 12 points: his pen tip read 24.3 or 36.4, his fingertip 36.4,
@@ -102,7 +111,10 @@ export const DB = {
      The 9:16 piece turns to fill the wide screen; the basin flattens along the bottom; the rim stands on the side walls.
      rx, ry, angles: the pens' ellipse, spread wider so no two touch areas meet; coreUp: the Core's height over the bottom;
      wide: the seam's width in view-widths */
-  land: { rx: 210, ry: 60, coreUp: 48, wide: 0.9, rampTop: 92, angles: { pencil: 190, glow: 150, mesh: 58, shadow: 30, eraser: -10 } },
+  land: {
+    rx: 210, ry: 60, coreUp: 48, wide: 0.9, rampTop: 92,
+    angles: { pencil: 190, glow: 150, blend: 104, mesh: 58, shadow: 30, eraser: -10 }
+  },
   pc: { stage: { w: 1920, h: 1080 }, frame: 980, wide: 1100, side: 300, margin: 60 }
 };
 
@@ -113,6 +125,8 @@ export const FEEL = {
     glow:   { size: 0.529, softness: 0.45, opacity: 0.85, taper: 0.0, steady: 0.0 },
     /* catch starts at zero: he raises it when the piece wants it */
     mesh:   { size: 0.749, softness: 0.0, opacity: 0.6, taper: 0.0, catch: 0.0, steady: 0.0 },
+    /* the blend brush (α0.4.2): opacity is its strength, softness how gently its edge fades into what it leaves alone */
+    blend:  { size: 0.78, softness: 0.7, opacity: 0.85, taper: 0.0, steady: 0.0 },
     shadow: { size: 0.718, softness: 0.35, opacity: 1.0, taper: 0.0, steady: 0.0 },
     eraser: { size: 0.686, softness: 0.2, opacity: 1.0, taper: 0.0, steady: 0.0 }
   },

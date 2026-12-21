@@ -347,6 +347,67 @@ def rim_lines(pg, P):
 
 
 # ---------- REAL LUX (α0.3, DESIGN.md rule 15): obsidian and one light ----------
+def zoom_lines(pg, P, ready):
+    """α0.4.2, his asks of 21 Dec: zoom in on the drawing ("in order to get the character right"), a lever to pull down
+    the lower UI, a brush to blend two colours into a gradient. His picks: two-finger pinch, the same size on screen,
+    a small handle, the PC keeps the whole piece."""
+    pg.reload(); ready(pg); a = P(pg); a.clean(); pg.reload(); ready(pg); a = P(pg)
+    a.ev("__app.saveNow = async () => {}; __app.scheduleSave = () => {}")
+    cdp = pg.context.new_cdp_session(pg)
+    T = lambda kind, pts: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'id': i, 'radiusX': 4, 'radiusY': 4} for i, (x, y) in pts]})
+    def one(x0, y0, x1, y1, n=16):
+        T('touchStart', [(0, (x0, y0))])
+        for i in range(1, n + 1): T('touchMove', [(0, (x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n))]); pg.wait_for_timeout(10)
+        T('touchEnd', []); pg.wait_for_timeout(120)
+    f = a.f; cx, cy = f['x'] + f['w'] / 2, f['y'] + f['h'] * 0.45
+    n0 = a.ev('__app.piece.ops.length')
+    T('touchStart', [(0, (cx - 20, cy))]); pg.wait_for_timeout(30)
+    T('touchStart', [(0, (cx - 20, cy)), (1, (cx + 20, cy))]); pg.wait_for_timeout(30)
+    for i in range(1, 11): T('touchMove', [(0, (cx - 20 - i * 8, cy)), (1, (cx + 20 + i * 8, cy))]); pg.wait_for_timeout(16)
+    T('touchEnd', [(0, (cx - 100, cy))]); pg.wait_for_timeout(30); T('touchEnd', []); pg.wait_for_timeout(250)
+    v = a.ev('__app.ui.view')
+    line('zoom: a two-finger pinch zooms in, no line left behind', 4 < v['z'] <= 6.01 and a.ev('__app.piece.ops.length') == n0, str(v))
+    k = 1206 / f['w']; base = ((cx - f['x']) * k, (cy - f['y']) * k)
+    line('zoom: the piece point under the fingers stays under them', abs(v['x'] + base[0] / v['z'] - base[0]) < 4 and abs(v['y'] + base[1] / v['z'] - base[1]) < 4)
+    one(cx - 40, cy + 40, cx + 40, cy + 40)
+    op = a.ev('__app.piece.ops[__app.piece.ops.length - 1]')
+    line('zoom: a line lands where the finger is in the piece, finer by the zoom (same size on screen)',
+         abs(op['pts'][0] - (v['x'] + (cx - 40 - f['x']) * k / v['z'])) < 3 and abs(op.get('scale', 1) - 1 / v['z']) < 0.002, f"scale {op.get('scale')}")
+    line('zoom: the zoom word says how far in', '×' in (pg.locator('[data-hit="zoom-out"] text').text_content() or ''))
+    a.tap('zoom-out'); pg.wait_for_timeout(120)
+    line('zoom: a tap on the zoom word brings the whole piece back', a.ev('__app.ui.view.z') == 1 and pg.locator('[data-hit="zoom-out"]').count() == 0)
+    # the lever
+    lb = pg.locator('[data-hit="lever"] rect').last.bounding_box(); core = pg.locator('[data-hit="core"]').bounding_box()
+    line('the lever: on the crest, clear of the Core', lb['y'] + lb['height'] <= core['y'] + 0.5)
+    nL = a.ev('__app.piece.ops.length')
+    pg.mouse.move(lb['x'] + 8, lb['y'] + 8); pg.mouse.down(); pg.mouse.move(lb['x'] + 160, lb['y'] - 20, steps=8); pg.mouse.up(); pg.wait_for_timeout(120)
+    line('the lever: a line that starts on its touch box still draws', a.ev('__app.piece.ops.length') == nL + 1 and a.ev('__app.ui.lowered') is False)
+    pg.mouse.move(lb['x'] + lb['width'] / 2, lb['y'] + lb['height'] / 2); pg.mouse.down()
+    pg.mouse.move(lb['x'] + lb['width'] / 2, lb['y'] + lb['height'] / 2 + 40, steps=5); pg.mouse.up(); pg.wait_for_timeout(450)
+    line('the lever: pulled down, the basin slides away', a.ev('__app.ui.lowered') is True and pg.locator('[data-hit="core"]').count() == 0)
+    lb = pg.locator('[data-hit="lever"] rect').last.bounding_box()
+    line('the lever: the handle waits at the bottom edge', lb['y'] + lb['height'] > a.ev('__app.ui.vb') - 4)
+    pg.mouse.click(lb['x'] + lb['width'] / 2, lb['y'] + lb['height'] / 2); pg.wait_for_timeout(450)
+    line('the lever: a tap on the handle brings the basin back', a.ev('__app.ui.lowered') is False and pg.locator('[data-hit="core"]').count() == 1)
+    # the blend brush: his two circles, the edge melted
+    a.ev("""(() => { const A = __app;
+      const disc = (cx, cy, R, col) => { A.piece.color = col; A.piece.tool = 'pencil'; const s = A.settings('pencil'); s.size = 0.8; s.softness = 0;
+        let t = performance.now(); A.startStroke(cx + R, cy, t);
+        for (let i = 1; i <= 420; i++) { const q = i / 420, rr = R * (1 - q), g = q * Math.PI * 18; A.addPoint(cx + rr * Math.cos(g), cy + rr * Math.sin(g), t += 6); }
+        A.endStroke(true); };
+      disc(600, 900, 330, '#4a8cff'); disc(600, 900, 170, '#d12d69'); })()""")
+    pick = lambda x, y: a.ev(f"(__app.r.compose(__app.piece.layers, __app.bgColor()), __app.r.pick({x}, {y}))")
+    jump = lambda e: max(abs(e[i + 1][c] - e[i][c]) for i in range(len(e) - 1) for c in range(3))
+    before = jump([pick(600 + d, 960) for d in range(120, 260, 4)])
+    a.ev("""(() => { const A = __app; A.piece.tool = 'blend'; A.settings('blend').size = 0.82; let t = performance.now(); A.startStroke(770, 900, t);
+      for (let i = 1; i <= 160; i++) { const g = i / 160 * Math.PI * 2; A.addPoint(600 + 170 * Math.cos(g), 900 + 170 * Math.sin(g), t += 8); } A.endStroke(true); })()""")
+    after = jump([pick(600 + d, 960) for d in range(120, 260, 4)])
+    line('the blend brush: the hard edge between two colours melts into a gradient', after < before * 0.5, f'biggest step across the edge {before} -> {after}')
+    m1 = a.ev("__app.r.compose(__app.piece.layers, __app.bgColor()), __app.r.pick(780, 900).join()")
+    a.ev("__app.undo(); __app.redo()")
+    line('the blend brush: undo and redo give the very same melt', a.ev("__app.r.compose(__app.piece.layers, __app.bgColor()), __app.r.pick(780, 900).join()") == m1)
+    a.ev("__app.ui.setMode('rest')")
+
 def lux_lines(pg, P, ready):
     a = P(pg); a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.ev("__app.piece.color = '#d12d69'; __app.ui.setMode('rest')"); pg.wait_for_timeout(120)
@@ -385,7 +446,7 @@ def guide_lines(pg, P, ready):
     line('the book shows a card per room (7, with the link since α0.4) and no text pages', rooms == 7 and pg.locator('#panel .page').count() == 0)
     pg.locator('[data-hit="room-chamber"]').click(); pg.wait_for_timeout(80)
     lede = pg.locator('.room.open .lede').inner_text(); steps = pg.locator('.room.open .steps button').count()
-    line('a room opens to one line and its numbered steps', len(lede) < 110 and steps == 7, f'{len(lede)} chars, {steps} steps')
+    line('a room opens to one line and its numbered steps (the chamber: 10 since α0.4.2)', len(lede) < 110 and steps == 10, f'{len(lede)} chars, {steps} steps')
     long = pg.evaluate("Array.from(document.querySelectorAll('.room.open .steps button span')).map(e => e.textContent).filter(t => t.split(' ').length > 4)")
     line('every step title is short', not long, ', '.join(long))
     a.ev("__app.piece.tool = 'pencil'"); tool_before = 'pencil'
@@ -806,7 +867,7 @@ with sync_playwright() as pw:
     v = a.ev('__app.piece.tools.glow.opacity')
     line('sliding a string sets its value', 0.3 < v < 0.7, f'opacity {v}')
     line('the strings stay open after the hold lifts', pg.locator('[data-hit^="string-"]').count() == 4)
-    for t, k in (('pencil', 4), ('mesh', 4), ('shadow', 3), ('eraser', 3)):
+    for t, k in (('pencil', 4), ('blend', 3), ('mesh', 4), ('shadow', 3), ('eraser', 3)):
         pg.mouse.click(5, 5); a.ev("__app.ui.setMode('rest')"); a.hold('tool-' + t)
         line(f'the {t} carries {k} strings', pg.locator('[data-hit^="string-"]').count() == k)
     a.ev("__app.ui.setMode('rest')")
@@ -902,6 +963,7 @@ with sync_playwright() as pw:
     rim_lines(pg, P)
     width_lines(pg, P)
     lux_lines(pg, P, ready)
+    zoom_lines(pg, P, ready)
 
     hands('the line keeps up with his finger (no lag he notices)', 'only his hand on his phone can tell; the readout gives the number')
     hands('frames a second in the heaviest state', 'the floor is 28 on the phone; the readout gives the number')

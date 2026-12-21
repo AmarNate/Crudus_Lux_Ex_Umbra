@@ -3,6 +3,13 @@
 
 export const PATCHES = [
   {
+    v: 'α0.4.2', date: '21 Dec 2026', title: 'zoom, the lever',
+    lines: [
+      'Zoom: pinch with two fingers, drag with two to move, up to 6×. A line keeps its size on screen, so zoomed in it lands finer in the piece. The zoom word at the top brings back the whole piece. The PC always shows the whole piece.',
+      'The lever: pull the bar on the basin\'s crest down and the basin slides away; pull it up from the bottom edge to bring it back.'
+    ]
+  },
+  {
     v: 'α0.4.1', date: '20 Dec 2026', title: 'clean curves, the lock',
     lines: [
       'Arches and circles stay round: the phone no longer pauses mid-line to save, and the menus vanish at once when a line starts.',

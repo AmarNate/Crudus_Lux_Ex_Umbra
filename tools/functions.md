@@ -10,7 +10,7 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | lifting the finger while moving (taper above zero) | the tail thins out | the last width is under half of the first |
 | a second finger or a palm while drawing | nothing | undo pressed mid-stroke changes nothing |
 | tap a pen on the shelf | that pen is in use | one line per pen (pencil, glow, mesh, shadow, eraser) |
-| hold a pen | its strings rise (glow 4, mesh 4 with catch, pencil 4 with softness since α0.4.1, the rest 3) | strings counted; they stay open after the lift |
+| hold a pen | its strings rise (glow 4, mesh 4 with catch, pencil 4 with softness since α0.4.1, the blend brush 3 with strength since α0.4.2, the rest 3) | strings counted; they stay open after the lift |
 | slide a string | sets that value | opacity moves to the middle |
 | tap the Core | the colours fan out: 8 of his inside, Instagram's 9 outside | 17 dots |
 | tap a colour | the pen takes it, the fan closes | colour read back |
@@ -74,3 +74,8 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | the build page's versions (α0.4) | every version and what it brought, newest first; tap one to open it | the versions read back |
 | the phone held sideways, rotation unlocked (α0.4) | the piece lies across the screen, the HUD on its sideways seats, every touch lands under the finger | land check at three sizes; **his hands** on the phone |
 | the glow pen's core chip (α0.4) | the colours fan out for the core; the pick becomes the core; white puts the neon back | land check: core read back, the dark core and its glow measured |
+| two-finger pinch on the canvas (α0.4.2) | zooms in up to 6× around the fingers; two fingers dragged move the view; a line just begun by the first finger is taken back, a line well under way is not stopped | check: zoom lines (view read back, point under the fingers kept, ops counted) |
+| a line drawn zoomed in (α0.4.2) | lands under the finger in the piece, its size the same on screen (finer in the piece by the zoom) | check: the line's first point and its scale |
+| the zoom word (α0.4.2) | shows how far in; a tap brings the whole piece back | check: zoom word lines |
+| the lever (α0.4.2) | pulled down (or tapped) the basin slides away; the handle at the bottom pulled up (or tapped) brings it back; remembered on this phone | check: lever lines |
+| the blend brush (α0.4.2) | melts the colours under it into a gradient, on the layer drawn on; undo and redo give the same melt | check: blend lines (biggest colour step across an edge, before and after) |

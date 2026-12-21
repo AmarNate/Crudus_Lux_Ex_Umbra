@@ -164,11 +164,12 @@ export const app = {
     const tool = this.piece.tool;
     const spec = {
       layer: this.activeLayer().id, tool,
-      color: tool === 'shadow' || tool === 'eraser' ? '#000000' : this.piece.color,
+      color: tool === 'shadow' || tool === 'eraser' || tool === 'blend' ? '#000000' : this.piece.color,
       size: s.size, softness: tool === 'mesh' ? 0 : (s.softness || 0), opacity: s.opacity,   /* pencil softness: α0.4.1 */
       taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0
     };
     if (tool === 'glow' && s.core) spec.core = s.core;     /* the light pen (α0.4): his own core colour */
+    if (this.zoom > 1) spec.scale = Math.round(1e4 / this.zoom) / 1e4;   /* drawn zoomed in: the same size on screen (α0.4.2) */
     this.beginLive(spec, x, y, t);
     if (this.link) this.link.liveStart(this.live, t);
   },
@@ -201,6 +202,7 @@ export const app = {
       pts: s.pts.map(v => Math.round(v * 10) / 10), w: s.w ? s.w.map(v => Math.round(v * 1000) / 1000) : null
     };
     if (s.core) op.core = s.core;
+    if (s.scale) op.scale = s.scale;
     if (s.tool === 'mesh') { op.catch = s.catch; op.strands = s.strands.map((v, i) => i % 8 < 6 ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000); }
     const L = this.layer(op.layer);
     if (L) { this.r.beginStroke(); this.r.drawSegments(op, 0); this.r.drawStrands(op, 0); this.r.bake(op, L.t); }
@@ -316,7 +318,7 @@ export const app = {
   proposeKey() {
     const hues = [];
     for (const op of this.piece.ops) {
-      if (op.k !== 'stroke' || op.tool === 'shadow' || op.tool === 'eraser') continue;
+      if (op.k !== 'stroke' || op.tool === 'shadow' || op.tool === 'eraser' || op.tool === 'blend') continue;
       const h = hueOf(op.color);
       if (h !== null && !hues.includes(h)) hues.push(h);
     }
@@ -389,9 +391,10 @@ function taperWidths(s, lifted) {
   const dt = s.times[n - 1] - s.times[k];
   let dist = 0;
   for (let i = k; i < n - 1; i++) dist += Math.hypot(s.pts[i * 2 + 2] - s.pts[i * 2], s.pts[i * 2 + 3] - s.pts[i * 2 + 1]);
-  const speed = dist / Math.max(dt, 1);
+  const sc = s.scale || 1;                       /* zoomed in, the hand moves fewer story pixels for the same flick (α0.4.2) */
+  const speed = dist / Math.max(dt, 1) / sc;
   if (speed < FEEL.taperSpeed) return null;
-  const L = s.taper * FEEL.taperLen * Math.min(2, speed / FEEL.taperSpeed);
+  const L = s.taper * FEEL.taperLen * sc * Math.min(2, speed / FEEL.taperSpeed);
   const w = new Array(n).fill(1);
   let fromEnd = 0;
   for (let i = n - 1; i >= 0; i--) {

@@ -1,5 +1,17 @@
 # Changelog
 
+## α0.4.2 · zoom, the lever, the blend brush · 21 Dec 2026
+
+What was asked (21 Dec, 00:59): "can we add option to zoom in on a layer? Cause like i was thinking i wanna draw a large scene but in order to get the character right i'd have to zoom in"; "can we introduce a lever to pull down the lower ui? It's very awkward trying to draw over it." Then (01:08): "an option to blend colors for a gradient effect": "i draw one larger circle, then a smaller circle inside of a different color, but there shouldn't be a hard line, there should be a gradient. So i think a brush? But whatever you think best". His picks on the card: two-finger pinch; a line the same size on screen; a small handle stays; the PC keeps the whole piece.
+
+What was done:
+- **Zoom.** Two fingers pinch to zoom (up to 6×) around where they are, and drag to move. One finger still draws. A line the first finger only just began (under 0.22 s) is taken back when the second lands; a line well under way is not stopped. Zoomed in, a line keeps its size on screen, so it lands finer in the piece (it carries its zoom, so the PC, undo, redo and reopening draw it the same); steady and taper follow the zoom too. A word over the drawing says how far in; a tap on it brings the whole piece back. The whole piece shows each pixel as before; zoomed in, the picture is read smoothly between its pixels. The PC always shows the whole piece. The limit, said to him: the piece is 1206 × 2144, so zoom makes fine placing precise but adds no pixels.
+- **The lever.** A short lit bar on the basin's crest. Pull it down (or tap it) and the whole basin slides off the bottom: the pens, the seam, the rim and the Core. The bar waits at the bottom edge; pull it up (or tap it) and the basin comes back. Remembered on this phone.
+- **The blend brush.** A sixth lamp, between the glow pen and the mesh: two drops of light running into each other. Drawn over where two colours meet, it melts them into a gradient, on the layer drawn on; strength (its opacity) says how far, softness how gently it fades into what it leaves alone. Undo and redo give the very same melt.
+- The guide's chamber has steps for the blend brush, the lever and zoom.
+
+Not touched: every line drawn without zoom (finger identity), the link, sideways (its own seats for six lamps).
+
 ## α0.4.1 · clean curves, the lock · 20 Dec 2026
 
 What was asked (his recording, 20 Dec, 10:04): "i cant drraw an arch"; "regular pen should have softness"; the eye socket light's lines behaving weird; the mesh "just follows its own way", the face coming out squarish. And: "are we able to leave layers visible but disabled, so i can draw without affecting them"; "you can't select which one you want to draw on … You can disable the first one, but then I don't see where the socket's supposed to go."

@@ -24,12 +24,15 @@ export const ROOMS = [
         title: 'light pens', sel: '[data-hit="tool-glow"]',
         text: 'On the left, the pens that lay light: the pencil (flat colour) and the glow pen (neon).'
       },
+      { title: 'the blend brush', sel: '[data-hit="tool-blend"]', text: 'Draw over where two colours meet and they melt into a gradient, on the layer you are on. Hold it for size, softness and strength.' },
       {
         title: 'dark tools', sel: '[data-hit="tool-shadow"]',
         text: 'On the right, the mesh (a web of dark), the shadow tool (solid dark) and the eraser (takes everything away).'
       },
       { title: 'undo and redo', sel: '[data-hit="undo"]', text: 'Bottom left: take the last line back, or bring it again.' },
       { title: 'the basin\'s edge', sel: '[data-edge]', text: 'Under this curve your touch reaches the lamps; above it, you draw.' },
+      { title: 'the lever', sel: '[data-hit="lever"]', text: 'Pull this bar down and the whole basin slides away, so you can draw right to the bottom. The bar stays at the edge: pull it up to bring the basin back.' },
+      { title: 'zoom', sel: '[data-tour="zoom"]', text: 'Pinch with two fingers to zoom in, drag with two to move. Zoomed in, a line keeps its size on screen, so it lands finer in the piece. Tap the zoom word at the top for the whole piece again.' },
       {
         title: 'the view seam', sel: '[data-hit="brightness"]',
         text: 'Slide it to dim your screen for drawing in the dark. The saved picture stays as it is.'

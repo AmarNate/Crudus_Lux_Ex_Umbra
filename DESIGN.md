@@ -48,6 +48,10 @@ The shelf spells the name: **Lux** on the left (the light pens), **the Core** in
 
 21. **The lock and drawing here** (α0.4.1, his words: "leave layers visible but disabled, so i can draw without affecting them"). Each layer row carries the eye over a padlock. A locked layer is seen and never drawn on, and the mesh never catches its lines; the row of the layer drawn on says **drawing here** in the pen's text colour. Nothing that stalls the line runs while a line is down: saves wait for the lift, and the menus vanish at once instead of fading under the pen.
 
+22. **Zoom** (α0.4.2, his words: "in order to get the character right i'd have to zoom in"). Two fingers pinch (to 6×) and drag; one finger draws. Zoomed in, a line is the same size on screen and lands finer in the piece; a word over the drawing ("3.0× · whole piece") says how far in and brings the whole piece back. The phone's view only: the PC always shows the whole piece.
+23. **The lever** (α0.4.2, his words: "a lever to pull down the lower ui"). A short bar lit in the pen's colour sits above the seam's crest, clear of the Core's reach. Pulled down or tapped, the basin slides off the bottom in 0.22 s and the bar waits 10 points above the bottom edge; pulled up or tapped, the basin slides back.
+24. **The blend brush** (α0.4.2, his words: "there shouldn't be a hard line, there should be a gradient"). The sixth lamp, at 106° on the basin's slope (104° sideways), between the glow pen and the mesh: two drops of light running into each other. It melts what lies under it into a blur of itself, so two colours meeting become a gradient. Its strings: size, softness, strength.
+
 ## The states
 
 - **Resting:** the shelf, the Core, the top row, the brightness seam.

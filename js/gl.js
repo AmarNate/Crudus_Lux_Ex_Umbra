@@ -47,6 +47,7 @@ in vec2 vP;
 flat in vec4 vSeg;
 flat in vec2 vRad;
 uniform float uSoft;
+uniform float uScale;   // a line drawn zoomed in (α0.4.2): its glow keeps its size on screen too
 uniform int uGlow;
 out vec4 o;
 void main() {
@@ -63,7 +64,7 @@ void main() {
     inner = max(inner, hard * (1.0 - smoothstep(0.4, 1.8, r)));   /* a hair-thin neon is a white thread */
     float x = clamp(d / max(r - rim, 0.5), 0.0, 1.0);
     float cen = sqrt(1.0 - x * x);   /* the tube is round: brightest along its centre line */
-    float sig = (8.0 + 0.4 * r) * (0.4 + 1.3 * uSoft);
+    float sig = (8.0 * uScale + 0.4 * r) * (0.4 + 1.3 * uSoft);
     float e = max(d - r, 0.0) / sig;
     float glow = exp(-e * e);
     o = vec4(hard, glow, inner, cen);
@@ -129,7 +130,7 @@ precision highp float;
 uniform sampler2D uStroke;
 uniform sampler2D uUnder;   // the layer as it was before this stroke (what the mesh's strands can catch)
 uniform float uCatch, uSpineK;
-uniform int uTool;        // 0 pencil, 1 glow, 2 mesh, 3 shadow, 4 eraser
+uniform int uTool;        // 0 pencil, 1 glow, 2 mesh, 3 shadow, 4 eraser, 5 blend
 uniform vec3 uColor;
 uniform vec3 uCore;       // the glow pen's core colour (α0.4, the light pen); used when uCoreOn is 1
 uniform int uCoreOn;
@@ -168,6 +169,22 @@ void main() {
     float edge = clamp(max(s.b, s.r * (1.0 - s.g) * uSpineK), 0.0, 1.0);
     vec3 under = min(texelFetch(uUnder, ip, 0).rgb, vec3(1.6));
     o = vec4(uColor * a + under * edge * uCatch * 1.2 * a, a);
+  } else if (uTool == 5) {
+    /* the blend brush (α0.4.2): under the brush the layer melts into a blur of itself, so two colours meeting there
+       become a gradient; the strength (opacity) says how far, the softness how gently it fades into what it leaves */
+    float a = uOp * mix(s.r, s.g, uSoft);
+    vec4 here = texelFetch(uUnder, ip, 0);
+    if (a <= 0.0) { o = here; return; }
+    float R = clamp(uSize * 0.42, 2.0, 48.0);
+    ivec2 hi = ivec2(uRes) - 1;
+    vec4 acc = here;
+    for (int i = 0; i < 31; i++) {
+      float f = (float(i) + 0.5) / 31.0;
+      float ang = float(i) * 2.39996 + uSeed * 6.2832 + fract(sin(dot(vec2(ip), vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;   /* turned per pixel: no ghost copies */
+      vec2 d = vec2(cos(ang), sin(ang)) * sqrt(f) * R;
+      acc += texelFetch(uUnder, clamp(ip + ivec2(round(d)), ivec2(0), hi), 0);
+    }
+    o = mix(here, acc / 32.0, a);
   } else if (uTool == 3) {
     float a = uOp * mix(s.r, s.g, uSoft);
     o = vec4(0.0, 0.0, 0.0, a);
@@ -198,10 +215,21 @@ const FS_PRESENT = `#version 300 es
 precision highp float;
 uniform sampler2D uTex;
 uniform float uBright;
+uniform vec3 uView;      // the zoom (α0.4.2): z, and the piece point at the view's top left (story px, y down)
+uniform vec2 uSize;
 ${SHOULDER}
 out vec4 o;
+vec4 at(ivec2 i) { return texelFetch(uTex, clamp(i, ivec2(0), ivec2(uSize) - 1), 0); }
 void main() {
-  vec4 c = texelFetch(uTex, ivec2(gl_FragCoord.xy), 0);
+  vec4 c;
+  if (uView.x <= 1.0) c = texelFetch(uTex, ivec2(gl_FragCoord.xy), 0);   // the whole piece: one pixel each, as always
+  else {
+    vec2 q = uView.yz + vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y) / uView.x;
+    vec2 t = vec2(q.x, uSize.y - q.y) - 0.5;
+    ivec2 i = ivec2(floor(t));
+    vec2 f = fract(t);
+    c = mix(mix(at(i), at(i + ivec2(1, 0)), f.x), mix(at(i + ivec2(0, 1)), at(i + ivec2(1, 1)), f.x), f.y);
+  }
   o = vec4(shoulder(max(c.rgb, 0.0)) * uBright, 1.0);
 }`;
 
@@ -352,11 +380,18 @@ export class Renderer {
     return Math.max(1, Math.min(cap, n - 2));
   }
 
-  radius(stroke) { const [a, b] = DB.sizeRange; return a * Math.pow(b / a, stroke.size); }
+  /* a line drawn zoomed in carries its zoom (α0.4.2, his pick: "same size on screen"): its radius in the piece is the
+     screen size divided by the zoom; lines without one are as they always were */
+  radius(stroke) {
+    const [a, b] = DB.sizeRange;
+    const r = a * Math.pow(b / a, stroke.size);
+    /* zoomed in, never thinner than the hair the piece can still hold (thinner would only turn see-through) */
+    return stroke.scale ? Math.max(a, r * stroke.scale) : r;
+  }
 
   /* the reach of a stroke's soft profile past its radius */
   pad(stroke, r) {
-    if (stroke.tool === 'glow') return (8 + 0.4 * r) * (0.4 + 1.3 * stroke.softness) * 3.2 + 2;
+    if (stroke.tool === 'glow') return (8 * (stroke.scale || 1) + 0.4 * r) * (0.4 + 1.3 * stroke.softness) * 3.2 + 2;
     if (stroke.tool === 'mesh') return padFor(this.radius(stroke));
     return r * 1.2 * stroke.softness + 2;
   }
@@ -391,6 +426,7 @@ export class Renderer {
     /* the spine of a mesh needs no reach past itself (its strands have their own quads) */
     gl.uniform1f(u.uPad, stroke.tool === 'mesh' ? 2 : this.pad(stroke, r));
     gl.uniform1f(u.uSoft, stroke.softness);
+    gl.uniform1f(u.uScale, stroke.scale || 1);
     gl.uniform1i(u.uGlow, stroke.tool === 'glow' ? 1 : stroke.tool === 'mesh' ? 2 : 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.stroke.fb);
     gl.viewport(0, 0, W, H);
@@ -454,10 +490,12 @@ export class Renderer {
   bake(stroke, t, under) {
     const gl = this.gl;
     const b = this.box(stroke);
-    if (stroke.tool === 'mesh' && !under) {
+    if ((stroke.tool === 'mesh' || stroke.tool === 'blend') && !under) {
       /* the strands can catch the light already on the layer: set it aside first (never read what is being written) */
       if (!this.below) { this.below = this.target(); this.above = this.target(); }
-      gl.enable(gl.SCISSOR_TEST); gl.scissor(b[0], b[1], b[2], b[3]);
+      /* the blend reads around each pixel as far as its melt reaches: set that much aside too */
+      const m = stroke.tool === 'blend' ? 50 : 0;
+      gl.enable(gl.SCISSOR_TEST); gl.scissor(b[0] - m, b[1] - m, b[2] + 2 * m, b[3] + 2 * m);
       this.copyInto(t, this.below, false);
       under = this.below;
     }
@@ -472,7 +510,7 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1f(u.uCatch, stroke.catch || 0);
     { const sr = spineRadius(this.radius(stroke)), q = Math.max(0, Math.min(1, (sr - 1.2) / 2)); gl.uniform1f(u.uSpineK, q * q * (3 - 2 * q)); }
-    const tools = { pencil: 0, glow: 1, mesh: 2, shadow: 3, eraser: 4 };
+    const tools = { pencil: 0, glow: 1, mesh: 2, shadow: 3, eraser: 4, blend: 5 };
     gl.uniform1i(u.uTool, tools[stroke.tool]);
     const c = hex3(stroke.color);
     gl.uniform3fv(u.uColor, c);
@@ -497,6 +535,7 @@ export class Renderer {
     if (stroke.tool === 'glow' && stroke.core) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   /* a light pen's core covers */
     else if (stroke.tool === 'glow') gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
     else if (stroke.tool === 'eraser') gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
+    else if (stroke.tool === 'blend') gl.disable(gl.BLEND);   /* the blend writes the melted layer itself */
     else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -587,6 +626,9 @@ export class Renderer {
     gl.uniform1f(u.uBright, this.bright);
     gl.uniform1f(u.uKnee, FEEL.shoulderKnee);
     gl.uniform1f(u.uTop, DB.nearWhite);
+    const v = this.view || { z: 1, x: 0, y: 0 };
+    gl.uniform3f(u.uView, v.z, v.x, v.y);
+    gl.uniform2f(u.uSize, W, H);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
     gl.disable(gl.BLEND);

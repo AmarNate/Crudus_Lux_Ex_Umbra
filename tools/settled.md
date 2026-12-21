@@ -40,3 +40,6 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 20 Dec 2026 | "leave layers visible but disabled, so i can draw without affecting them": the lock; a locked layer is seen, never drawn on, never caught by the mesh. | check: lock lines |
 | 20 Dec 2026 | "i think that regular pen should have softness": the pencil's softness string, zero by default. | check: the pencil carries 4 strings; soft line feathers past the hard one |
 | 20 Dec 2026 | "i cant drraw an arch": nothing may run under the pen that stalls the line (no save while a line is down, the menus vanish at once). | check: lock-free save line in the quick test; his hands on the phone |
+| 21 Dec 2026 | Zoom: "in order to get the character right i'd have to zoom in"; picked: two-finger pinch, a line the same size on screen, the PC keeps the whole piece. | check: zoom lines |
+| 21 Dec 2026 | The lever: "a lever to pull down the lower ui … it's very awkward trying to draw over it"; picked: a small handle stays. | check: lever lines |
+| 21 Dec 2026 | The blend brush: "there shouldn't be a hard line, there should be a gradient. So i think a brush? But whatever you think best". A sixth lamp (the shelf was five since the light pen ruling, which was about the light pen). | check: blend lines |
