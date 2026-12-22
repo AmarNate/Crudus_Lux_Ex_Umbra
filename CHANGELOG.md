@@ -1,5 +1,27 @@
 # Changelog
 
+## α0.4.3 · the pen always lands · 21 Dec 2026
+
+What was asked (his live test after α0.4.2, 21 Dec): the app lags to about 4 fps, he can't draw anything; half the time it doesn't register that the pen is on the screen (strokes break off, the pen leaves stray dots); "no background" export comes out completely black. His answers on the card: only the pen (finger fine), PC link off, every pen.
+
+What the test before touching showed: α0.4.2 untouched, 188 pass, 0 fail, 7 his hands; it never replayed a hand resting on the glass.
+
+What his recording showed (16 s, measured frame by frame): the canvas updated 50 to 60 times a second while he drew, new ink growing every frame; the longest gap, 1.35 s, is a pause between lines. The phone was not slow. The readout was: it averaged the last 30 frames including the pauses between lines, so quick strokes read 12 to 15 in the test browser while it drew at full speed (the same counting gave α0.4.1's "39, 20, 11, 6").
+
+What the replays showed (pen mode, a hand resting, lines laid of 5; α0.4 / α0.4.2): a hand that lands small and spreads into a palm 5 / 0; a hand that lands mid-line 5 / 1; a hand edge resting before the pen 1 / 1. Cause (α0.4.2, the zoom): every touch was kept for the pinch, the hand included, so the next pen touch became a pinch, and once the palm undid it, the palm's id blocked every pen touch until the hand lifted. The edge case was older, and the lever made it common: with the basin pulled down, the hand rests on the drawing instead of the basin.
+
+What was done:
+- **The pen always lands** (pen mode only). A pinch is two touches landing together; a hand resting since before is never one of them. A touch that spreads into a palm leaves the count. A contact that has sat still since it landed (over 0.25 s, under 10 points) is the hand: when another contact lands, the hand's dot is taken back and the new one draws. Whichever contact moves is the pen: if the pen paused as the hand landed, the pen takes its line back from where it landed. A hand that shifts or spreads between lines never draws.
+- **The readout tells the truth.** Frames a second counts only frames while a line is down; a slow frame while drawing still counts, so real lag would show.
+
+The black export: not changed. The see-through PNG was read back in the test browser on α0.4 and α0.4.2: every empty pixel has zero cover, lines keep full colour. The iPhone's Photos app shows see-through as solid black (dark mode) or white, and some apps flatten it when taken from Photos. Asked him where he saw it black.
+
+Found by the cold reviewer and fixed (each with a check line): a resting hand that shifted between lines could start a line; a swap could swap straight back; the first readout fix skipped slow frames.
+
+Named, not changed: a pen held still over 0.25 s at the moment a hand lands, and lifted without moving, loses that dot. Finger mode untouched (finger identity: pixel for pixel).
+
+Checks: 196 pass, 0 fail, 7 his hands (α0.4.2's 188 kept, 8 new: the hand lines and the readout line, each failing on α0.4.2); finger identity pixel for pixel against α0.4.2; frame cost while drawing unchanged from α0.4 (same 66.7 ms median in the software test browser); ESLint clean on every line this build wrote (102 old findings, 103 before).
+
 ## α0.4.2 · zoom, the lever, the blend brush · 21 Dec 2026
 
 What was asked (21 Dec, 00:59): "can we add option to zoom in on a layer? Cause like i was thinking i wanna draw a large scene but in order to get the character right i'd have to zoom in"; "can we introduce a lever to pull down the lower ui? It's very awkward trying to draw over it." Then (01:08): "an option to blend colors for a gradient effect": "i draw one larger circle, then a smaller circle inside of a different color, but there shouldn't be a hard line, there should be a gradient. So i think a brush? But whatever you think best". His picks on the card: two-finger pinch; a line the same size on screen; a small handle stays; the PC keeps the whole piece.

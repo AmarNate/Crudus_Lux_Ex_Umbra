@@ -408,6 +408,74 @@ def zoom_lines(pg, P, ready):
     line('the blend brush: undo and redo give the very same melt', a.ev("__app.r.compose(__app.piece.layers, __app.bgColor()), __app.r.pick(780, 900).join()") == m1)
     a.ev("__app.ui.setMode('rest')")
 
+def hand_lines(pg, P, ready):
+    """α0.4.3, his test of 21 Dec ("half the time it doesn't register the pen"; "lag, about 4 fps"): the hand that holds
+    the pen rests on the glass. Each line replays one way a hand lands, in pen mode, with pointer events of the sizes his
+    phone reports (pen 24, fingertip or hand edge 36, palm past 108), and counts the lines laid."""
+    pg.reload(); ready(pg); a = P(pg); a.clean(); pg.reload(); ready(pg)
+    pg.evaluate("__app.saveNow = async () => {}; __app.scheduleSave = () => {}; __app.ui.pen = true")
+    pg.evaluate("""window.HP = (t, id, x, y, w) => { const c = document.getElementById('art');
+      c.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1, width: w, height: w, clientX: x, clientY: y }));
+      if (t === 'pointerup' || t === 'pointercancel') window.dispatchEvent(new PointerEvent(t, { pointerId: id, pointerType: 'touch' })); };
+      window.Hs = ms => new Promise(r => setTimeout(r, ms));""")
+    run = lambda js: pg.evaluate("(async () => { const f = __app.ui.frame, A = __app, n0 = A.piece.ops.length; " + js + " })()")
+    pen5 = """for (let k = 0; k < 5; k++) { const x0 = f.x + 60, y0 = f.y + 120 + k * 60;
+        HP('pointerdown', 1, x0, y0, 24); await Hs(16);
+        for (let i = 1; i <= 20; i++) { HP('pointermove', 1, x0 + i * 8, y0 + (i % 5), 24); MOVE; await Hs(16); }
+        HP('pointerup', 1, x0 + 160, y0, 24); await Hs(80); }"""
+    r = run("""const px = f.x + f.w * 0.85, py = f.y + f.h * 0.45;
+      HP('pointerdown', 7, px, py, 24); await Hs(20);
+      for (const w of [40, 70, 110, 130]) { HP('pointermove', 7, px, py, w); await Hs(16); }
+      """ + pen5.replace('MOVE', "if (i % 4 == 0) HP('pointermove', 7, px + (i % 2), py, 130)") + """
+      HP('pointerup', 7, px, py, 130); await Hs(50); return [A.piece.ops.length - n0, A.ui.view.z];""")
+    line('pen mode: a hand that lands small and spreads into a resting palm never stops the pen (5 of 5 lines)', r == [5, 1], f'{r[0]} of 5, zoom {r[1]}')
+    r = run("""const px = f.x + f.w * 0.85, py = f.y + f.h * 0.6;
+      """ + pen5.replace('MOVE', "if (k == 0 && i == 10) HP('pointerdown', 7, px, py, 36)") + """
+      HP('pointerup', 7, px, py, 36); await Hs(50); return [A.piece.ops.length - n0, A.ui.view.z];""")
+    line('pen mode: a hand that lands mid-line never turns the next lines into a pinch (5 of 5 lines)', r == [5, 1], f'{r[0]} of 5, zoom {r[1]}')
+    r = run("""const px = f.x + f.w * 0.85, py = f.y + f.h * 0.6;
+      HP('pointerdown', 7, px, py, 36); await Hs(320);
+      """ + pen5.replace('MOVE', "if (i % 4 == 0) HP('pointermove', 7, px + (i % 3), py, 36)") + """
+      HP('pointerup', 7, px, py, 36); await Hs(50);
+      const ops = A.piece.ops.slice(n0); return [ops.length, ops.filter(o => Math.abs(o.pts[0] - (px - f.x) * 1206 / f.w) < 40).length];""")
+    line('pen mode: a hand edge resting before the pen gives way to it, and leaves no dot (5 of 5 lines, 0 from the hand)', r == [5, 0], f'{r[0]} of 5, {r[1]} from the hand')
+    r = run("""const x0 = f.x + 60, y0 = f.y + 200, px = f.x + f.w * 0.85, py = f.y + f.h * 0.6;
+      HP('pointerdown', 1, x0, y0, 24); await Hs(400); HP('pointerdown', 7, px, py, 36); await Hs(30);
+      for (let i = 1; i <= 20; i++) { HP('pointermove', 1, x0 + i * 8, y0, 24); await Hs(16); }
+      HP('pointerup', 1, x0 + 160, y0, 24); await Hs(60); HP('pointerup', 7, px, py, 36); await Hs(80);
+      const ops = A.piece.ops.slice(n0); return ops.length === 1 ? [1, Math.round(ops[0].pts[0] - (x0 - f.x) * 1206 / f.w), ops[0].pts.length / 2] : [ops.length, 0, 0];""")
+    line('pen mode: the pen that pauses as the hand lands keeps its line, from where it landed', r[0] == 1 and abs(r[1]) < 2 and r[2] >= 18, f'{r[0]} line, starts {r[1]} px off, {r[2]} points')
+    r = run("""const x0 = f.x + 60, y0 = f.y + 200, px = f.x + f.w * 0.85, py = f.y + f.h * 0.6;
+      HP('pointerdown', 7, px, py, 36); await Hs(320);
+      HP('pointerdown', 1, x0, y0, 24); for (let i = 1; i <= 15; i++) { HP('pointermove', 1, x0 + i * 8, y0, 24); await Hs(16); }
+      HP('pointerup', 1, x0 + 120, y0, 24); await Hs(60);
+      for (let i = 1; i <= 15; i++) { HP('pointermove', 7, px - i * 3, py + i, i > 10 ? 130 : 36); await Hs(16); }
+      HP('pointerup', 7, px - 45, py + 15, 130); await Hs(80);
+      return [A.piece.ops.length - n0, A.live ? 1 : 0];""")
+    line('pen mode: a resting hand that shifts or spreads between lines never draws (cold review)', r == [1, 0], f'{r[0]} lines (1 is the pen), live {r[1]}')
+    r = run("""HP('pointerdown', 1, f.x + 200, f.y + 300, 24); await Hs(120); HP('pointerup', 1, f.x + 200, f.y + 300, 24); await Hs(80);
+      return A.piece.ops.length - n0;""")
+    line('pen mode: a pen tap still leaves its dot', r == 1, f'{r} laid')
+    r = run("""const cx = f.x + f.w / 2, cy = f.y + f.h * 0.45;
+      HP('pointerdown', 1, cx - 20, cy, 24); HP('pointerdown', 2, cx + 20, cy, 24);
+      for (let i = 1; i <= 10; i++) { HP('pointermove', 1, cx - 20 - i * 8, cy, 24); HP('pointermove', 2, cx + 20 + i * 8, cy, 24); await Hs(16); }
+      HP('pointerup', 1, cx - 100, cy, 24); await Hs(30); HP('pointerup', 2, cx + 100, cy, 24); await Hs(200);
+      const z = A.ui.view.z; A.ui.setView(1, 0, 0); return [A.piece.ops.length - n0, +z.toFixed(2)];""")
+    line('pen mode: two fingers landing together still pinch, and leave no line', r[0] == 0 and r[1] > 4, f'{r[0]} lines, zoom {r[1]}')
+    pg.evaluate("__app.ui.pen = false")
+    # the readout: frames a second while drawing, never the pauses between lines
+    # an independent clock: every frame the browser paints while a line is down, timed from outside the app
+    r = run("""const gaps = []; let last = 0, on = true;
+      const tick = t => { if (A.live && last) gaps.push(t - last); last = A.live ? t : 0; if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+      for (let k = 0; k < 10; k++) { const x0 = f.x + 60 + (k % 3) * 80, y0 = f.y + 150 + k * 30;
+        HP('pointerdown', 1, x0, y0, 24); await Hs(16);
+        for (let i = 1; i <= 8; i++) { HP('pointermove', 1, x0 + i * 10, y0 + (i % 3) * 4, 24); await Hs(16); }
+        HP('pointerup', 1, x0 + 80, y0, 24); await Hs(250 + (k % 3) * 200); }
+      on = false; const g = gaps.filter(v => v < 250).slice(-30);
+      return [A.stats.fps, Math.round(1000 * g.length / g.reduce((a, b) => a + b, 0))];""")
+    line('the readout: frames a second is the rate while drawing (an outside clock agrees), not the pauses between quick lines',
+         abs(r[0] - r[1]) <= max(3, 0.15 * r[1]), f'readout {r[0]}, outside clock {r[1]} a second while drawing')
+
 def lux_lines(pg, P, ready):
     a = P(pg); a.clean(); pg.reload(); ready(pg); a = P(pg)
     a.ev("__app.piece.color = '#d12d69'; __app.ui.setMode('rest')"); pg.wait_for_timeout(120)
@@ -964,6 +1032,7 @@ with sync_playwright() as pw:
     width_lines(pg, P)
     lux_lines(pg, P, ready)
     zoom_lines(pg, P, ready)
+    hand_lines(pg, P, ready)
 
     hands('the line keeps up with his finger (no lag he notices)', 'only his hand on his phone can tell; the readout gives the number')
     hands('frames a second in the heaviest state', 'the floor is 28 on the phone; the readout gives the number')

@@ -1,7 +1,7 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.4.2';
+export const VERSION = 'α0.4.3';
 
 export const DB = {
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
@@ -77,7 +77,10 @@ export const DB = {
        fast ones 364 to 387, and both waved). Turning in degrees, read over three chords: a turn sharper than turnTo is never
        touched. Chosen by measurement on his five lines and on zigzags, 19 Dec 2026 (rebuilt after his test: the first reach
        trailed up to 9.5 mm and froze when he paused, "the delay is huge right now"). */
-    steady: { reach: 37, ahead: 1, slow: 400, fast: 1200, turnFrom: 40, turnTo: 70, samples: 17, chords: [1, 0.75, 0.5] }
+    steady: { reach: 37, ahead: 1, slow: 400, fast: 1200, turnFrom: 40, turnTo: 70, samples: 17, chords: [1, 0.75, 0.5] },
+    /* a resting hand (α0.4.3): a contact down longer than ms (milliseconds) that has moved less than move (points, about
+       1.7 mm on his phone) since it landed is the hand, not the pen; the next contact to land draws and its dot is taken back */
+    rest: { ms: 250, move: 10 }
   },
   /* key colour for the save: one flat colour a video editor can cut out; the save proposes the one furthest from the piece's colours */
   keys: [

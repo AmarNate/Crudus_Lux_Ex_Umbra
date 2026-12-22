@@ -251,8 +251,15 @@ export const app = {
     this.dirty = false;
     /* the readout: frames per second while drawing, and how long a touch waits for its light */
     const st = this.stats;
-    st.frames.push(now); while (st.frames.length > 30) st.frames.shift();
-    if (st.frames.length > 5) st.fps = Math.round(1000 * (st.frames.length - 1) / (st.frames[st.frames.length - 1] - st.frames[0]));
+    /* α0.4.3: frames a second counts only frames drawn one after another while a line is down. It used to count the last
+       30 frames whatever lay between them, so the pauses between quick lines read as 4 to 15 frames a second while the
+       phone was drawing at 60 (his recording, 21 Dec: the canvas updated 50 to 60 times a second) */
+    if (s && st.last && now - st.last < 1000) {   /* a slow frame while drawing counts: that is the lag it is there to show */
+      st.frames.push(now - st.last);
+      while (st.frames.length > 30) st.frames.shift();
+      if (st.frames.length > 5) st.fps = Math.round(1000 * st.frames.length / st.frames.reduce((a, b) => a + b, 0));
+    }
+    st.last = s ? now : 0;
     if (this.lastEventTime) { st.delays.push(performance.now() - this.lastEventTime); this.lastEventTime = 0; while (st.delays.length > 30) st.delays.shift(); st.delay = Math.round(st.delays.reduce((a, b) => a + b, 0) / st.delays.length); }
     if (this.ui) this.ui.readout();
     if (this.pcLink) this.pcLink.painted();

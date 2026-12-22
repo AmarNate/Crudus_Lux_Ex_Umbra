@@ -77,5 +77,12 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | two-finger pinch on the canvas (α0.4.2) | zooms in up to 6× around the fingers; two fingers dragged move the view; a line just begun by the first finger is taken back, a line well under way is not stopped | check: zoom lines (view read back, point under the fingers kept, ops counted) |
 | a line drawn zoomed in (α0.4.2) | lands under the finger in the piece, its size the same on screen (finer in the piece by the zoom) | check: the line's first point and its scale |
 | the zoom word (α0.4.2) | shows how far in; a tap brings the whole piece back | check: zoom word lines |
+| pen mode, a hand that lands small and spreads into a palm (α0.4.3) | it leaves the count: the pen draws every line, no pinch | check: hand lines (5 of 5) |
+| pen mode, a hand that lands mid-line (α0.4.3) | the line goes on; every line after it draws, no pinch | check: hand lines (5 of 5) |
+| pen mode, a hand edge resting before the pen (α0.4.3) | the pen draws; the hand's dot is taken back | check: hand lines (5 of 5, 0 from the hand) |
+| pen mode, the pen pausing as a hand lands, then moving (α0.4.3) | the line is the pen's, from where it landed | check: hand line (start within 2 px) |
+| pen mode, two fingers landing together (α0.4.3) | still the pinch | check: hand line (zoom > 4, no line) |
+| the readout's frames a second (α0.4.3) | the rate while a line is down, not the pauses between lines | check: readout against an outside clock |
+| pen mode with his hand on his phone (α0.4.3) | the pen registers every time | **his hands** |
 | the lever (α0.4.2) | pulled down (or tapped) the basin slides away; the handle at the bottom pulled up (or tapped) brings it back; remembered on this phone | check: lever lines |
 | the blend brush (α0.4.2) | melts the colours under it into a gradient, on the layer drawn on; undo and redo give the same melt | check: blend lines (biggest colour step across an edge, before and after) |

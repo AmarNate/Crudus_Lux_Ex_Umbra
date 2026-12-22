@@ -13,7 +13,7 @@
   [
    "the home loop keeps its frames (this machine, no graphics card)",
    "PASS",
-   "58 fps, worst frame 33 ms"
+   "60 fps, worst frame 17 ms"
   ],
   [
    "the home draws the diamond (lit pixels)",
@@ -53,7 +53,7 @@
   [
    "the build carries its own version",
    "PASS",
-   "α0.4.2"
+   "α0.4.3"
   ],
   [
    "the layer ceiling is measured and shown",
@@ -148,7 +148,7 @@
   [
    "mesh: the web spreads across the band (not one line)",
    "PASS",
-   "47% of the band under strands"
+   "43% of the band under strands"
   ],
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
@@ -158,7 +158,7 @@
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "230 strands"
+   "225 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,12 +168,12 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "171 → 120"
+   "178 → 124"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
    "PASS",
-   "55 strands end on the pencil line"
+   "49 strands end on the pencil line"
   ],
   [
    "mesh: a hidden layer is not snapped to",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "230 strands"
+   "236 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "184 → 205"
+   "184 → 204"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "970132446 / 970132446"
+   "1091497686 / 1091497686"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -953,12 +953,52 @@
   [
    "the blend brush: the hard edge between two colours melts into a gradient",
    "PASS",
-   "biggest step across the edge 141 -> 53"
+   "biggest step across the edge 141 -> 55"
   ],
   [
    "the blend brush: undo and redo give the very same melt",
    "PASS",
    ""
+  ],
+  [
+   "pen mode: a hand that lands small and spreads into a resting palm never stops the pen (5 of 5 lines)",
+   "PASS",
+   "5 of 5, zoom 1"
+  ],
+  [
+   "pen mode: a hand that lands mid-line never turns the next lines into a pinch (5 of 5 lines)",
+   "PASS",
+   "5 of 5, zoom 1"
+  ],
+  [
+   "pen mode: a hand edge resting before the pen gives way to it, and leaves no dot (5 of 5 lines, 0 from the hand)",
+   "PASS",
+   "5 of 5, 0 from the hand"
+  ],
+  [
+   "pen mode: the pen that pauses as the hand lands keeps its line, from where it landed",
+   "PASS",
+   "1 line, starts 0 px off, 20 points"
+  ],
+  [
+   "pen mode: a resting hand that shifts or spreads between lines never draws (cold review)",
+   "PASS",
+   "1 lines (1 is the pen), live 0"
+  ],
+  [
+   "pen mode: a pen tap still leaves its dot",
+   "PASS",
+   "1 laid"
+  ],
+  [
+   "pen mode: two fingers landing together still pinch, and leave no line",
+   "PASS",
+   "0 lines, zoom 5"
+  ],
+  [
+   "the readout: frames a second is the rate while drawing (an outside clock agrees), not the pauses between quick lines",
+   "PASS",
+   "readout 16, outside clock 16 a second while drawing"
   ],
   [
    "the line keeps up with his finger (no lag he notices)",
@@ -977,7 +1017,7 @@
   ]
  ],
  "totals": {
-  "PASS": 188,
+  "PASS": 196,
   "FAIL": 0,
   "NEEDS HIS HANDS": 7
  }

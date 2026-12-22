@@ -3,6 +3,13 @@
 
 export const PATCHES = [
   {
+    v: 'α0.4.3', date: '21 Dec 2026', title: 'the pen always lands',
+    lines: [
+      'Pen mode: a hand resting on the glass never stops the pen again. A palm that spreads, a hand edge sitting still, or a hand landing mid-line used to turn the next pen touches into a pinch or be ignored (from α0.4.2, the zoom). Whichever contact moves is the pen; a resting hand leaves no dot.',
+      'The readout: frames a second now counts only while a line is down. It used to count the pauses between quick lines, so it read 4 to 15 while the phone drew at 60.'
+    ]
+  },
+  {
     v: 'α0.4.2', date: '21 Dec 2026', title: 'zoom, the lever',
     lines: [
       'Zoom: pinch with two fingers, drag with two to move, up to 6×. A line keeps its size on screen, so zoomed in it lands finer in the piece. The zoom word at the top brings back the whole piece. The PC always shows the whole piece.',

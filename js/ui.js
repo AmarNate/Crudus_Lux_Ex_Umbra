@@ -215,6 +215,7 @@ export class UI {
     /* a finger lifted anywhere is no longer on the canvas: the pinch never counts a finger that is gone */
     const gone = e => {
       this.touches.delete(e.pointerId);
+      if (this.restId === e.pointerId) this.restId = undefined;
       if (this.pinchRest === e.pointerId) this.pinchRest = undefined;
     };
     window.addEventListener('pointerup', gone);
@@ -226,29 +227,28 @@ export class UI {
     c.addEventListener('pointerdown', e => {
       e.preventDefault();
       if (this.pen && isPalm(e)) return;          /* a resting hand: nothing happens, the lamps stay on */
+      if (this.pen) this.handGivesWay(e);         /* α0.4.3: a hand resting since before never holds the pen up */
       if (e.pointerType === 'touch' && this.pinchDown(e)) return;   /* a second finger: the pinch (α0.4.2) */
       if (this.mode === 'scoop') { this.scoopDown(e, map); return; }
       if (this.mode !== 'rest') { this.setMode('rest'); return; }
       this.beginLine(e);
     });
     c.addEventListener('pointermove', e => {
-      if (this.touches.has(e.pointerId)) this.touches.set(e.pointerId, [e.clientX, e.clientY]);
-      if (this.pinch && this.pen && isPalm(e)) {
-        /* a hand, not two fingers (pen mode): the pinch is undone, the view goes back to where it was */
-        const P = this.pinch;
-        this.pinch = null;
-        this.pinchRest = e.pointerId;
-        this.setView(P.z, P.vx, P.vy);
-        return;
-      }
+      if (this.heldMove(e)) return;
       if (this.pinch) {
         e.preventDefault();
         this.pinchMove();
         return;
       }
       if (this.scooping === e.pointerId) { e.preventDefault(); this.scoopMove(e, map); return; }
+      if (this.pen && e.pointerId === this.restId) {
+        e.preventDefault();
+        this.wake(e);
+        return;
+      }
       if (e.pointerId !== this.pid) return;
       e.preventDefault();
+      if (this.from) this.travel = Math.max(this.travel, Math.hypot(e.clientX - this.from[0], e.clientY - this.from[1]));
       if (this.pen && isPalm(e)) { this.takeBack(); return; }   /* the contact grew into a hand: the line it began goes */
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       for (const ev of (evs.length ? evs : [e])) { const [x, y] = map(ev); this.lay(x, y, ev.timeStamp); }
@@ -281,37 +281,39 @@ export class UI {
      (younger than DB.zoom.grace ms) is taken back when the second lands; a longer line ignores a second finger, as before. */
   pinchDown(e) {
     if (this.pinch || this.pinchRest !== undefined) return true;   /* more fingers during a pinch, or the one left after it: nothing */
-    this.touches.set(e.pointerId, [e.clientX, e.clientY]);
-    if (this.touches.size !== 2 || this.mode !== 'rest') return false;
-    const live = this.app.live;
+    const now = performance.now();
+    this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now });
     const grace = this.pen ? DB.zoom.penGrace : DB.zoom.grace;      /* writing with a pen, a hand lands soon after: less grace */
-    if (live && performance.now() - this.lineAt > grace) return false;   /* a line well under way keeps going */
+    /* pen mode (α0.4.3): a pinch is two touches landing together; a hand resting since before is never one of the two */
+    const ids = this.pen ? [...this.touches.keys()].filter(id => now - this.touches.get(id).t <= grace) : [...this.touches.keys()];
+    if (ids.length !== 2 || this.mode !== 'rest') return false;
+    const live = this.app.live;
+    if (live && now - this.lineAt > grace) return false;   /* a line well under way keeps going */
     if (this.pid !== undefined) this.takeBack();
     /* both fingers are held by the canvas, so their lifts always come back here, whatever lies under them */
-    for (const id of this.touches.keys()) {
+    for (const id of ids) {
       try {
         this.canvas.setPointerCapture(id);
       } catch (err) { /* already gone */ }
     }
-    this.pinchIds = [...this.touches.keys()];
-    const [a, b] = [...this.touches.values()];
-    const mid = this.rawMap({ clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2 }), v = this.view;
-    this.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: v.z, vx: v.x, vy: v.y, px: v.x + mid[0] / v.z, py: v.y + mid[1] / v.z };
+    this.pinchIds = ids;
+    const [a, b] = ids.map(id => this.touches.get(id));
+    const mid = this.rawMap({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }), v = this.view;
+    this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: v.z, vx: v.x, vy: v.y, px: v.x + mid[0] / v.z, py: v.y + mid[1] / v.z };
     return true;
   }
   pinchMove() {
-    const P = this.pinch, pts = [...this.touches.values()];
-    if (pts.length < 2) return;
-    const [a, b] = pts;
-    const z = Math.max(1, Math.min(DB.zoom.max, P.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / P.d));
-    const mid = this.rawMap({ clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2 });
+    const P = this.pinch, [a, b] = this.pinchIds.map(id => this.touches.get(id));   /* the pinch's own two, never a resting hand */
+    if (!a || !b) return;
+    const z = Math.max(1, Math.min(DB.zoom.max, P.z * Math.hypot(a.x - b.x, a.y - b.y) / P.d));
+    const mid = this.rawMap({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
     this.setView(z, P.px - mid[0] / z, P.py - mid[1] / z);
   }
   pinchUp(e) {
     if (this.pinch) {
       if (!this.pinchIds.includes(e.pointerId)) return;
       this.pinch = null;
-      const left = [...this.touches.keys()][0];
+      const left = this.pinchIds.find(id => id !== e.pointerId && this.touches.has(id));   /* the pinch's other finger */
       this.pinchRest = left;                    /* the finger still down after a pinch never starts a line */
       this.render();
     } else if (this.pinchRest === e.pointerId) this.pinchRest = undefined;
@@ -375,9 +377,73 @@ export class UI {
     const first = this.calm ? this.calm.push(x, y, e.timeStamp)[0] : [x, y, e.timeStamp];
     app.startStroke(first[0], first[1], first[2]);
     this.lineAt = performance.now();
+    this.from = [e.clientX, e.clientY];
+    this.travel = 0;
     app.lastEventTime = e.timeStamp;
     document.body.classList.add('drawing');
     app.request();
+  }
+
+  /* a finger held for the pinch moves; true when the move is used up here. In pen mode a held contact that spreads into a
+     palm is a hand: it leaves the count (α0.4.3: before, it stayed and every pen touch after it turned into a pinch or was
+     ignored until the hand lifted), and a pinch it was part of is undone, the view back where it was */
+  heldMove(e) {
+    const held = this.touches.get(e.pointerId);
+    if (!held) return false;
+    held.x = e.clientX;
+    held.y = e.clientY;
+    if (!this.pen || !isPalm(e)) return false;
+    this.touches.delete(e.pointerId);
+    if (!this.pinch || !this.pinchIds.includes(e.pointerId)) return false;
+    const P = this.pinch;
+    this.pinch = null;
+    this.pinchRest = this.pinchIds.find(id => id !== e.pointerId && this.touches.has(id));   /* the other waits for its lift */
+    this.setView(P.z, P.vx, P.vy);
+    return true;
+  }
+
+  /* pen mode (α0.4.3, his test, 21 Dec: "half the time it doesn't register the pen"): a contact that has sat still since
+     it landed is the hand resting, not the pen. When another contact lands, the resting one's dot is taken back, it is
+     never counted for a pinch, and the new contact draws. It is kept in mind: if it was the pen after all, it wakes. */
+  handGivesWay(e) {
+    if (this.pid === undefined || this.pid === e.pointerId || !this.resting()) return;
+    const id = this.pid, from = this.from;
+    this.touches.delete(id);
+    this.takeBack();
+    this.restId = id;
+    this.restFrom = from;
+  }
+
+  /* the contact set aside as a hand starts to move (pen mode, α0.4.3): it was the pen pausing, and the new contact is the
+     hand. Whichever moves is the pen: if the line now drawn has not moved, it goes, and the moving one draws from where it
+     first landed. If the line now drawn is really moving, the set-aside contact stays a hand. */
+  wake(e) {
+    const R = DB.pen.rest, f = this.restFrom;
+    /* only the swap: a line is down and has not moved, nothing else is going on, and the waking contact is no palm.
+       Otherwise it stays a hand: a hand shifting between lines never draws (cold review, α0.4.3) */
+    if (isPalm(e) || this.pid === undefined || (this.travel || 0) >= R.move) {
+      if (isPalm(e) || this.pid === undefined || Math.hypot(e.clientX - f[0], e.clientY - f[1]) >= R.move) this.restId = undefined;
+      return;
+    }
+    if (this.mode !== 'rest' || this.pinch || this.pinchRest !== undefined || this.scooping !== undefined) return;
+    const moved = Math.hypot(e.clientX - f[0], e.clientY - f[1]);
+    if (moved < R.move) return;
+    const id = e.pointerId, hand = this.pid, from = this.from;
+    this.touches.delete(hand);
+    this.takeBack();
+    this.restId = hand;
+    this.restFrom = from;
+    this.beginLine({ pointerId: id, clientX: f[0], clientY: f[1], timeStamp: e.timeStamp });
+    this.travel = moved;                         /* it has moved: the hand set aside cannot swap straight back */
+    const [x, y] = this.map(e);
+    this.lay(x, y, e.timeStamp);
+    this.app.request();
+  }
+
+  /* the line under way is a hand resting (pen mode, α0.4.3): down a while and barely moved since it landed */
+  resting() {
+    const R = DB.pen.rest;
+    return performance.now() - this.lineAt > R.ms && (this.travel || 0) < R.move;
   }
 
   /* steady for this stroke: only in pen mode, only when raised above zero; null means every point goes straight through */
