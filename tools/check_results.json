@@ -13,7 +13,7 @@
   [
    "the home loop keeps its frames (this machine, no graphics card)",
    "PASS",
-   "60 fps, worst frame 17 ms"
+   "53 fps, worst frame 33 ms"
   ],
   [
    "the home draws the diamond (lit pixels)",
@@ -53,7 +53,7 @@
   [
    "the build carries its own version",
    "PASS",
-   "α0.4.3"
+   "α0.4.4"
   ],
   [
    "the layer ceiling is measured and shown",
@@ -143,22 +143,22 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 2% of bare"
+   "darkest strand 1% of bare"
   ],
   [
    "mesh: the web spreads across the band (not one line)",
    "PASS",
-   "43% of the band under strands"
+   "46% of the band under strands"
   ],
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
    "PASS",
-   "darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+   "darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
   ],
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "225 strands"
+   "235 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,7 +168,7 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "178 → 124"
+   "172 → 120"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "236 strands"
+   "224 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "184 → 204"
+   "181 → 205"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "1091497686 / 1091497686"
+   "2127290679 / 2127290679"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -953,7 +953,7 @@
   [
    "the blend brush: the hard edge between two colours melts into a gradient",
    "PASS",
-   "biggest step across the edge 141 -> 55"
+   "biggest step across the edge 141 -> 50"
   ],
   [
    "the blend brush: undo and redo give the very same melt",

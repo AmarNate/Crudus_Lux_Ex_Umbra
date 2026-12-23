@@ -8,7 +8,7 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 7 Dec 2026 | No full-screen effects in the app. | no frame effect exists in the code |
 | 7 Dec 2026 | The menus must separate from the field: "a slightly lighter color than black … not classic light mode". Dusk tone exists; deep is the default. | sheet 6; menu words readable on both tones |
 | 7 Dec 2026 | No white in the chrome. | colour scan of every board |
-| 7 Dec 2026 | The pencil is its own pen; flat and full, opacity can reduce it. | the shelf holds five tools |
+| 7 Dec 2026 | The pencil is its own pen; flat and full, opacity can reduce it. | the pencil is one of the six in DB.tools (six since the blend brush, 21 Dec) |
 | 7 Dec 2026 | Every colour gets its ramp; the teal ramp is the one measured off his selfie. | DESIGN.md colours table |
 | 7 Dec 2026 | The sketch layer never saves into the piece but can be saved on its own. | save offers "sketch layer" |
 | 7 Dec 2026 | Pressure: the line is as wide as he sets it; a lift while moving can thin the tail (taper), off at zero, never rounds a corner. | check: taper lines |
@@ -17,7 +17,7 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 7 Dec 2026 | Deep is the default menu tone. | DB.defaultTone |
 | 7 Dec 2026 | The glow pen is neon: "light within should be gradually shifting to white and all throughout there should be white", "edges around it should always remain close to it", "the light diffuses from color into black fading and feathering". At high size the tube stays white and the colour edge stays a few pixels wide ("address the high size neon pen"). | check: neon lines at max and default size |
 | 7 Dec 2026 | The mesh is a web, not a net: "uneven, stringy, more like a web", lines "snap onto each other … stretched … wildly sprouting". The path stays where the finger went; strands snap onto lines on any visible layer. | check: mesh lines (gaps, depths of dark, snap, hidden layer, same web after undo/redo) |
-| 7 Dec 2026 | The pencil at low opacity is his highlighter; no separate pen. | the shelf holds five tools |
+| 7 Dec 2026 | The pencil at low opacity is his highlighter; no separate pen. | no highlighter among the pens in DB.tools |
 | 7 Dec 2026 | A colour scoop like IG's: tap the drop, touch the picture, the drop shows the colour, lift takes it. | check: scoop lines |
 | 7 Dec 2026 | Catch is his to choose, never automatic ("because it depends"): it starts at 0 on every mesh; plain and lit can live in one piece, stroke by stroke. | db: mesh catch default 0; check: catch line |
 | 7 Dec 2026 | The home (board 3, yes): the Core lights, the light half is drawn out of it, the mesh weaves in, then the name and "draw"; idle is a quiet loop, the homes only. | check: the home lines (up on open, lamp before light before mesh, no white, draw takes it away) |
@@ -45,3 +45,4 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 21 Dec 2026 | The blend brush: "there shouldn't be a hard line, there should be a gradient. So i think a brush? But whatever you think best". A sixth lamp (the shelf was five since the light pen ruling, which was about the light pen). | check: blend lines |
 | 21 Dec 2026 | The pen always registers: "half the time it doesn't register that the pen is on the screen". A resting hand (a palm that spreads, an edge that sits still, a hand landing mid-line) never stops the pen or turns it into a pinch; whichever contact moves is the pen. | check: hand lines (5 of 5 lines in each replay; a pen tap still a dot; two fingers still pinch) |
 | 21 Dec 2026 | The readout tells the truth: frames a second is the rate while a line is down, never the pauses between lines (the "4 fps" was the readout, the phone drew at 50 to 60). | check: the readout line against an outside clock |
+| 23 Dec 2026 | Keeping the drawing first, then the small faults, then the link as its own version (his go on the health check's order). | `tools/keep_check.py` |

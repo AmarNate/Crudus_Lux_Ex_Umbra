@@ -3,6 +3,19 @@
 
 export const PATCHES = [
   {
+    v: 'α0.4.4', date: '23 Dec 2026', title: 'nothing drawn gets lost',
+    lines: [
+      'Sketching without a rest is kept too: your newest lines are saved every 5 seconds at the latest, in the gap between two lines. Before, nothing was saved until the hand rested.',
+      'When the phone is full, or keeping is blocked, the drawing screen says so in two lines, and a tap takes you to save the picture. Before, it kept quiet.',
+      'Open in two places at once: the lines from both are kept.',
+      'A damaged piece opens with every line that can still be drawn. The original stays kept beside it, whole.',
+      'The picture you save is always the one on the screen, also after an undo.',
+      'Turning the phone mid-line ends the line where it was. In pen mode a resting hand no longer dims the light or moves a string.',
+      'Opening somebody\'s link asks first whose PC it is, by its six letters.',
+      'Small ones: every colour stays on the screen on narrow phones; no two layers with the same name; the only layer no longer offers "remove".'
+    ]
+  },
+  {
     v: 'α0.4.3', date: '21 Dec 2026', title: 'the pen always lands',
     lines: [
       'Pen mode: a hand resting on the glass never stops the pen again. A palm that spreads, a hand edge sitting still, or a hand landing mid-line used to turn the next pen touches into a pinch or be ignored (from α0.4.2, the zoom). Whichever contact moves is the pen; a resting hand leaves no dot.',

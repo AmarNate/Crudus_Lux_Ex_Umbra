@@ -1,4 +1,4 @@
-# Functions · α0.4
+# Functions · α0.4.4
 
 One line per thing he presses, what it should do, and how it is proven. Every line runs in `tools/check.py` on every build; lines that only his phone can prove are marked **his hands**.
 
@@ -86,3 +86,11 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | pen mode with his hand on his phone (α0.4.3) | the pen registers every time | **his hands** |
 | the lever (α0.4.2) | pulled down (or tapped) the basin slides away; the handle at the bottom pulled up (or tapped) brings it back; remembered on this phone | check: lever lines |
 | the blend brush (α0.4.2) | melts the colours under it into a gradient, on the layer drawn on; undo and redo give the same melt | check: blend lines (biggest colour step across an edge, before and after) |
+| sketching without a rest, then the app is killed (α0.4.4) | at most about 5 seconds of lines are missing on reopening | keep check: killed lines; **his hands** on the phone |
+| the phone is full, or keeping is blocked (α0.4.4) | two lines on the drawing screen; a tap opens save; they go when there is room again | keep check: full and blocked lines |
+| the app open in two tabs (α0.4.4) | every line from both is kept | keep check: two tabs lines |
+| a damaged piece, or one from a newer version (α0.4.4) | the sound lines open and the rest is said; the original stays | keep check: damaged lines |
+| the phone turned while a line is down (α0.4.4) | the line ends where it was | keep check: turned line; **his hands** on the phone |
+| pen mode, a hand on the brightness seam, a string or a menu row (α0.4.4) | nothing | keep check: resting hand line |
+| opening a PC's link from outside: link to this PC / not my PC (α0.4.4) | the six letters to compare; "not my PC" forgets the link | keep check: letters lines |
+| the colours on narrow phones (α0.4.4) | every dot on the screen, none touching, 320 to 440 wide | keep check: colours lines |

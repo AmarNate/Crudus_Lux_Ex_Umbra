@@ -1,5 +1,35 @@
 # Changelog
 
+## α0.4.4 · nothing drawn gets lost · 23 Dec 2026
+
+What was asked: the health check of 22 Dec found 19 faults in α0.4.3; the ones about keeping his drawing first, then the small ones; the link's own faults as their own version after this one.
+
+What the test before touching showed: every fault below was replayed on α0.4.3 untouched, in the test browser, before anything changed. The full check on α0.4.3 stopped at its zoom lines: on a slow machine the second finger was counted late, so the pinch became a line (mended, below).
+
+What was done:
+- **Keeping the piece** has its own file now, `js/keep.js`; `js/store.js` only reads and writes.
+- **Sketching without a rest** (C16). A save waited for 0.6 s without a new line, so an hour of quick sketching was never saved. Now the newest lines are written every 5 s at the latest, in the gap between two lines: only those lines, a small quick save, so nothing runs under the pen (his recording of 20 Dec). The next rest saves the whole piece.
+- **A full phone** (C2). A full disk ends a save with "abort", which nobody listened for, so the app went on as if it had saved. Now the drawing screen says it, with the way out, and the build page never says "last saved" when it isn't.
+- **Two tabs** (C3). Each save carries a stamp; a tab that finds a newer one takes it and lays its own news on it: new lines and layers, and without the lines it took back. The pen in his hand stays his.
+- **An app from before α0.4.4** open beside this one, or gone back to: its lines are noticed and kept.
+- **The store emptied, or its connection dead**, while he draws: everything on the screen is written again.
+- **A damaged piece** (C12) opens with what is sound; what can't be drawn is counted and said; the original is set aside and read back before anything is written. A piece from a newer version is never saved over. Keeping blocked: the app opens, draws, and says so.
+- **The saved picture** (C1) was keyed by the number of lines, so an undo and a new line handed over the old picture. It follows every change now.
+- **Turning mid-line** (C10) ends the line where it was. **A resting hand** (C11) never dims the light, moves a string or presses a menu row in pen mode.
+- **A link from outside** (C13) shows the six letters the PC must show, and "not my PC". Before, one tap sent the whole drawing to whoever made the link.
+- **The pinch** counts from when a finger landed, not from when the phone got to it, so a busy moment no longer turns a pinch into a line.
+- **Names** (C15): no two layers share one. **Narrow phones** (C18): every colour on the screen, 41 points or more apart from 320 wide up. **What looked live and wasn't** (C17): "story 9:16" is plain words, the only layer has no "remove", the newest version on the build page folds. **Copied** (C19) goes back after a moment and is said to a screen reader.
+
+Not touched: every pen, every line (finger identity), the link itself, sideways.
+
+Still open from the health check: the link's faults (C4 to C8), working without internet (C9), keyboard and screen reader (C14). The link's are next.
+
+Browser guidance looked up: nothing on a full phone, two tabs or crashes; built from measurements.
+
+**The cold review** (someone who didn't write it, running it) found nothing lost while drawing normally in one tab, and 12 faults in the rarer moments: a join dropping a new layer so an eraser reached the real drawing, an old picture in save after another tab drew, lines from the older version overwritten, a store emptied mid-drawing, a damaged original copied aside already changed, and more. All fixed, each with its own check line.
+
+Checks: every function 196 pass, 0 fail, 7 his hands; keeping (new, `tools/keep_check.py`) 47 pass; the link 43 pass; sideways 38 pass; finger drawing pixel for pixel against α0.4.3. ESLint: 12 fewer old findings, none new in `js/keep.js`.
+
 ## α0.4.3 · the pen always lands · 21 Dec 2026
 
 What was asked (his live test after α0.4.2, 21 Dec): the app lags to about 4 fps, he can't draw anything; half the time it doesn't register that the pen is on the screen (strokes break off, the pen leaves stray dots); "no background" export comes out completely black. His answers on the card: only the pen (finger fine), PC link off, every pen.

@@ -361,7 +361,7 @@ def zoom_lines(pg, P, ready):
         T('touchEnd', []); pg.wait_for_timeout(120)
     f = a.f; cx, cy = f['x'] + f['w'] / 2, f['y'] + f['h'] * 0.45
     n0 = a.ev('__app.piece.ops.length')
-    T('touchStart', [(0, (cx - 20, cy))]); pg.wait_for_timeout(30)
+    T('touchStart', [(0, (cx - 20, cy))])          # no wait between: on a slow machine the second one came after the grace (220 ms)
     T('touchStart', [(0, (cx - 20, cy)), (1, (cx + 20, cy))]); pg.wait_for_timeout(30)
     for i in range(1, 11): T('touchMove', [(0, (cx - 20 - i * 8, cy)), (1, (cx + 20 + i * 8, cy))]); pg.wait_for_timeout(16)
     T('touchEnd', [(0, (cx - 100, cy))]); pg.wait_for_timeout(30); T('touchEnd', []); pg.wait_for_timeout(250)

@@ -1,0 +1,243 @@
+{
+ "lines": [
+  [
+   "full: the drawing screen says new lines are not kept, and the way out",
+   "PASS",
+   "new lines are not being kepttap to save the picture"
+  ],
+  [
+   "full: drawing goes on",
+   "PASS",
+   ""
+  ],
+  [
+   "full: the build page never says \"last saved\"",
+   "PASS",
+   "not being kept since 3:29:33 AM: new lines are not being kept"
+  ],
+  [
+   "full: a tap on the words opens save",
+   "PASS",
+   "save"
+  ],
+  [
+   "room again: the words go and everything is kept",
+   "PASS",
+   ""
+  ],
+  [
+   "room again: all four lines after reopening",
+   "PASS",
+   "4"
+  ],
+  [
+   "full: no page errors",
+   "PASS",
+   "[]"
+  ],
+  [
+   "full by the browser's own limit: it says so",
+   "PASS",
+   "this phone is full: new lines are not kepttap to save the picture"
+  ],
+  [
+   "killed while sketching without a rest: at most 6 seconds of lines are missing",
+   "PASS",
+   "11 drawn, 10 back, tail 5"
+  ],
+  [
+   "and the reopened piece is the same picture",
+   "PASS",
+   ""
+  ],
+  [
+   "killed: no page errors",
+   "PASS",
+   "[]"
+  ],
+  [
+   "two tabs: every line from both is kept",
+   "PASS",
+   "[3, 3]"
+  ],
+  [
+   "two tabs: one that slept never saves over the other's lines",
+   "PASS",
+   "[5, 5]"
+  ],
+  [
+   "two tabs: his new layer stays his, and his eraser touches nothing else",
+   "PASS",
+   "[[1, 'layer 1'], [2, 'layer 2'], [3, 'layer 3']]"
+  ],
+  [
+   "two tabs: the pen in his hand stays",
+   "PASS",
+   ""
+  ],
+  [
+   "two tabs: a line taken back does not come back",
+   "PASS",
+   "[7, 7]"
+  ],
+  [
+   "two tabs: closed right after a line, it is kept",
+   "PASS",
+   "[9, 9]"
+  ],
+  [
+   "two tabs: no page errors",
+   "PASS",
+   "[]"
+  ],
+  [
+   "an older version drew in between: its lines and the newest ones are all there",
+   "PASS",
+   "4"
+  ],
+  [
+   "an older version still open beside this one: its line stays",
+   "PASS",
+   "6"
+  ],
+  [
+   "older: no page errors",
+   "PASS",
+   "[]"
+  ],
+  [
+   "the store emptied while he draws: everything on the screen is written again",
+   "PASS",
+   ""
+  ],
+  [
+   "a dead connection: opened again, nothing missing",
+   "PASS",
+   ""
+  ],
+  [
+   "and all three lines after reopening",
+   "PASS",
+   "3"
+  ],
+  [
+   "damaged: the sound lines open, the one that can not be drawn is said",
+   "PASS",
+   "1 line could not be read and stayed outthe original is kept too · tap to close this"
+  ],
+  [
+   "damaged: the original is kept beside it, whole",
+   "PASS",
+   "['aside-2026-12-23T02:33:02.114Z', 'current', 'rev', 'seal']"
+  ],
+  [
+   "damaged: said once, copied once",
+   "PASS",
+   ""
+  ],
+  [
+   "a piece from a newer version: said, never saved over",
+   "PASS",
+   "this piece was made in a newer versiontap to open the app again"
+  ],
+  [
+   "and it is still the one that is kept",
+   "PASS",
+   ""
+  ],
+  [
+   "what he draws on top: said that it is not kept, and the way out is saving the picture",
+   "PASS",
+   "this piece was made in a newer versionnew lines are not kept · tap to save the picture"
+  ],
+  [
+   "damaged: no page errors",
+   "PASS",
+   "[]"
+  ],
+  [
+   "blocked: the app opens, draws, and says nothing is kept",
+   "PASS",
+   "this browser keeps nothing after you close ittap to save the picture before you go"
+  ],
+  [
+   "blocked: no page errors",
+   "PASS",
+   "[]"
+  ],
+  [
+   "save: undo and a new line of the same count make a new picture",
+   "PASS",
+   "None"
+  ],
+  [
+   "picture: no page errors",
+   "PASS",
+   "[]"
+  ],
+  [
+   "turned mid-line: the line ends where it was",
+   "PASS",
+   "700, 760"
+  ],
+  [
+   "pen mode: a resting hand never dims the light",
+   "PASS",
+   "1"
+  ],
+  [
+   "the only layer offers no remove",
+   "PASS",
+   ""
+  ],
+  [
+   "no two layers carry the same name",
+   "PASS",
+   "['layer 1', 'layer 3', 'layer 4']"
+  ],
+  [
+   "a link from outside: whose PC it is, by its letters, and a way out",
+   "PASS",
+   "the link | The PC in front of you must show these letters: | ABC DEF | If it shows others, this link is someone else's, and your whole drawing would go to them. | the phone shows | the drawing | a pad, the PC shows it | link to this PC | not my PC"
+  ],
+  [
+   "\"not my PC\" forgets the link",
+   "PASS",
+   ""
+  ],
+  [
+   "small rules: no page errors",
+   "PASS",
+   "[]"
+  ],
+  [
+   "colours at 320 wide: every dot on the screen and none touching",
+   "PASS",
+   "18 dots [] []"
+  ],
+  [
+   "colours at 360 wide: every dot on the screen and none touching",
+   "PASS",
+   "18 dots [] []"
+  ],
+  [
+   "colours at 375 wide: every dot on the screen and none touching",
+   "PASS",
+   "18 dots [] []"
+  ],
+  [
+   "colours at 402 wide: every dot on the screen and none touching",
+   "PASS",
+   "18 dots [] []"
+  ],
+  [
+   "colours at 440 wide: every dot on the screen and none touching",
+   "PASS",
+   "18 dots [] []"
+  ]
+ ],
+ "totals": {
+  "PASS": 47,
+  "FAIL": 0
+ }
+}

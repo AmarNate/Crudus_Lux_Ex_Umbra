@@ -62,10 +62,15 @@ export class UI {
     this.app.r.bright = opts.getSetting('bright', 1);
     this.applyTone();
     this.layout();
-    window.addEventListener('resize', () => { this.layout(); this.render(); });
+    window.addEventListener('resize', () => {
+      this.turnEnds();
+      this.layout();
+      this.render();
+    });
     /* turned from one side to the other: the same size, so no resize; the piece turns the other way (α0.4) */
     if (window.screen.orientation) {
       window.screen.orientation.addEventListener('change', () => {
+        this.turnEnds(true);
         this.layout();
         this.render();
       });
@@ -74,8 +79,24 @@ export class UI {
     this.guide = new Guide(this);
     this.page = null;            /* inside the book: null is the rooms; feedback or build opens that page */
     this.bindCanvas();
+    this.palmProof(this.panel);
     ['touchstart', 'touchmove'].forEach(t => this.svg.addEventListener(t, e => e.preventDefault(), { passive: false }));
     this.render();
+  }
+
+  /* the phone is turned while a line is down (α0.4.4): the line ends where it was, instead of shooting across the piece */
+  turnEnds(turned) {
+    if (this.pid === undefined || !(turned || window.innerWidth !== this.vw)) return;
+    const id = this.pid;
+    if (this.calm) for (const q of this.calm.flush()) this.app.addPoint(q[0], q[1], q[2]);
+    this.calm = null;
+    this.pid = undefined;            /* first, so the lost capture never ends it twice */
+    try {
+      this.canvas.releasePointerCapture(id);
+    } catch (err) { /* already gone */ }
+    this.touches.delete(id);
+    this.app.endStroke(false);
+    document.body.classList.remove('drawing');
   }
 
   /* ---------- where everything sits ---------- */
@@ -281,7 +302,7 @@ export class UI {
      (younger than DB.zoom.grace ms) is taken back when the second lands; a longer line ignores a second finger, as before. */
   pinchDown(e) {
     if (this.pinch || this.pinchRest !== undefined) return true;   /* more fingers during a pinch, or the one left after it: nothing */
-    const now = performance.now();
+    const now = e.timeStamp;          /* when the finger landed, not when a busy phone got to it (α0.4.4) */
     this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now });
     const grace = this.pen ? DB.zoom.penGrace : DB.zoom.grace;      /* writing with a pen, a hand lands soon after: less grace */
     /* pen mode (α0.4.3): a pinch is two touches landing together; a hand resting since before is never one of the two */
@@ -348,6 +369,26 @@ export class UI {
     g.querySelector('text').textContent = `${this.view.z.toFixed(1)}× · whole piece`;
   }
 
+  /* the piece isn't being kept, or something was left out of it (α0.4.4): two short lines under the top row, in the menus'
+     smoke. They stay until it is dealt with; a tap does what the second line says */
+  keepLine() {
+    const old = this.svg.querySelector('[data-hit="keep-line"]');
+    if (old) old.remove();
+    const words = this.app.keep ? this.app.keep.words() : null;
+    if (!words || !['rest', 'layers'].includes(this.mode)) return;
+    const [what, way, act] = words, w = Math.min(330, this.vw - 24);
+    const g = el('g', { 'data-hit': 'keep-line', cursor: 'pointer', role: 'button', 'aria-label': what + '. ' + way }, this.svg);
+    g.setAttribute('transform', `translate(${this.vw / 2} ${this.vt + (this.view.z > 1 ? 112 : 78)})`);
+    el('rect', { x: -w / 2, y: -24, width: w, height: 48, rx: 14, fill: 'var(--face-rgba)', stroke: 'var(--edge)', 'stroke-width': 1 }, g);
+    el('text', { x: 0, y: -4, 'font-size': 13, fill: DB.lamp.catch, 'text-anchor': 'middle' }, g).textContent = what;
+    el('text', { x: 0, y: 14, 'font-size': 12, fill: 'var(--pen-text)', 'text-anchor': 'middle' }, g).textContent = way;
+    this.press(g, () => {
+      if (act === 'save') this.openSave();
+      else if (act === 'reload') location.reload();
+      else this.app.keep.say(null);
+    });
+  }
+
   /* two fingertips drawing apart, in the middle of the drawing: only while the guide's tour is on */
   pinchSign() {
     const f = this.frame, x = f.x + f.w / 2, y = f.y + f.h * 0.42, c = DB.lamp.catch;
@@ -376,7 +417,7 @@ export class UI {
     this.calm = this.steadyFor(app.piece.tool);
     const first = this.calm ? this.calm.push(x, y, e.timeStamp)[0] : [x, y, e.timeStamp];
     app.startStroke(first[0], first[1], first[2]);
-    this.lineAt = performance.now();
+    this.lineAt = e.timeStamp;
     this.from = [e.clientX, e.clientY];
     this.travel = 0;
     app.lastEventTime = e.timeStamp;
@@ -406,7 +447,7 @@ export class UI {
      it landed is the hand resting, not the pen. When another contact lands, the resting one's dot is taken back, it is
      never counted for a pinch, and the new contact draws. It is kept in mind: if it was the pen after all, it wakes. */
   handGivesWay(e) {
-    if (this.pid === undefined || this.pid === e.pointerId || !this.resting()) return;
+    if (this.pid === undefined || this.pid === e.pointerId || !this.resting(e.timeStamp)) return;
     const id = this.pid, from = this.from;
     this.touches.delete(id);
     this.takeBack();
@@ -441,9 +482,9 @@ export class UI {
   }
 
   /* the line under way is a hand resting (pen mode, α0.4.3): down a while and barely moved since it landed */
-  resting() {
+  resting(now) {
     const R = DB.pen.rest;
-    return performance.now() - this.lineAt > R.ms && (this.travel || 0) < R.move;
+    return now - this.lineAt > R.ms && (this.travel || 0) < R.move;
   }
 
   /* steady for this stroke: only in pen mode, only when raised above zero; null means every point goes straight through */
@@ -534,15 +575,48 @@ export class UI {
     el('circle', { cx: pt.x, cy: pt.y, r: 7, fill: 'none', stroke: DB.lamp.catch, 'stroke-width': 1.4, filter: 'url(#gSoft)' }, g);
   }
 
-  /* a drag that survives the chamber being redrawn under it */
-  drag(e, onMove, onEnd) {
+  /* pen mode (α0.4.4): a resting hand never presses a menu row, whether it lands as a palm or spreads into one */
+  palmProof(panel) {
+    let palm = false;
+    panel.addEventListener('pointerdown', e => {
+      palm = this.pen && isPalm(e);
+    }, true);
+    for (const t of ['pointermove', 'pointerup']) {
+      panel.addEventListener(t, e => {
+        palm = palm || (this.pen && isPalm(e));
+      }, true);
+    }
+    panel.addEventListener('click', e => {
+      if (!palm) return;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
+  }
+
+  /* a drag that survives the chamber being redrawn under it. In pen mode a resting hand never starts one, and a contact
+     that spreads into a hand puts the value back (back, α0.4.4) */
+  drag(e, onMove, onEnd, back) {
     e.preventDefault(); e.stopPropagation();
-    if (this.pid !== undefined) return;
+    if (this.pid !== undefined || (this.pen && isPalm(e))) return;
     const id = e.pointerId;
-    const mv = ev => { if (ev.pointerId === id) { ev.preventDefault(); onMove(ev); } };
+    const stop = () => {
+      window.removeEventListener('pointermove', mv);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+    const mv = ev => {
+      if (ev.pointerId !== id) return;
+      ev.preventDefault();
+      if (this.pen && isPalm(ev)) {
+        stop();
+        if (back) back();
+        return;
+      }
+      onMove(ev);
+    };
     const up = ev => {
       if (ev.pointerId !== id) return;
-      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      stop();
       if (onEnd) onEnd(ev);
     };
     window.addEventListener('pointermove', mv, { passive: false });
@@ -647,6 +721,7 @@ export class UI {
     if (this.sliding) basin.style.transform = `translateY(${this.sliding}px)`;   /* a redraw mid-slide keeps the slide */
     if (m === 'scoop') this.scoopLayer();
     this.zoomWord();
+    this.keepLine();
     this.panels();
     if (this.guide) this.guide.follow();
     if (app.link) app.link.changed();     /* α0.4: the pen, its colour and its strings follow on the PC */
@@ -950,7 +1025,18 @@ export class UI {
       this.app.r.bright = 0.25 + 0.75 * v;
       this.app.changed(false);
     };
-    seam.addEventListener('pointerdown', e => this.drag(e, set, () => { this.opts.setSetting('bright', this.app.r.bright); this.render(); }));
+    seam.addEventListener('pointerdown', e => {
+      const was = this.app.r.bright;
+      const keep = () => {
+        this.opts.setSetting('bright', this.app.r.bright);
+        this.render();
+      };
+      this.drag(e, set, keep, () => {
+        this.app.r.bright = was;
+        this.app.changed(false);
+        this.render();
+      });
+    });
   }
 
   /* the basin's rim (α0.3): undo and redo up the left wall, layers and the finger / pen switch up the right wall.
@@ -1064,7 +1150,21 @@ export class UI {
         const yy = e.clientY - r.top;
         s[key] = Math.round(Math.max(0, Math.min(1, (y0 - yy) / (y0 - y1))) * 100) / 100;
       };
-      hit.addEventListener('pointerdown', e => this.drag(e, ev => { set(ev); this.soon(); }, () => { this.render(); app.scheduleSave(); }));
+      hit.addEventListener('pointerdown', e => {
+        const was = s[key];
+        const move = ev => {
+          set(ev);
+          this.soon();
+        };
+        const keep = () => {
+          this.render();
+          app.scheduleSave();
+        };
+        this.drag(e, move, keep, () => {
+          s[key] = was;
+          this.render();
+        });
+      });
     });
     /* the dab: what this pen lays right now, at its real size on the screen */
     const dabC = lampOf(c);
@@ -1117,11 +1217,11 @@ export class UI {
   }
 
   /* ---------- colours: yours inside, Instagram's nine outside, a ramp on hold ---------- */
-  arc(n, r, a0, a1) {
+  arc(n, r, a0, a1, up = r) {
     const out = [];
     for (let i = 0; i < n; i++) {
       const a = (a0 + (a1 - a0) * (n === 1 ? 0.5 : i / (n - 1))) * Math.PI / 180;
-      out.push({ x: this.core.x + r * Math.cos(a), y: this.core.y - r * Math.sin(a) });
+      out.push({ x: this.core.x + r * Math.cos(a), y: this.core.y - up * Math.sin(a) });
     }
     return out;
   }
@@ -1160,12 +1260,16 @@ export class UI {
     };
     const ramp = c => () => this.setMode('ramp', { rampBase: c });
     const dim = this.mode === 'ramp';
-    this.arc(DB.own.length, 118, 168, 12).forEach((pt, i) => {
+    /* α0.4.4: on a narrower phone the outer arc draws in so every dot stays on the screen, and rises so none touch; under
+       360 wide the inner one draws in with it */
+    const O = DB.outerArc, out = Math.min(O.r, (this.vw / 2 - O.side) / Math.cos(O.to * Math.PI / 180));
+    const up = O.r + Math.max(0, O.rise - out) * O.lift;
+    this.arc(DB.own.length, Math.min(O.inner, out * O.share), 168, 12).forEach((pt, i) => {
       const c = DB.own[i].c;
       const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 13, pick(c), ramp(c), 'own-' + i);
       if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
     });
-    this.arc(DB.igNine.length, 182, 166, 14).forEach((pt, i) => {
+    this.arc(DB.igNine.length, out, O.from, O.to, up).forEach((pt, i) => {
       const c = DB.igNine[i];
       const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 12, pick(c), ramp(c), 'ig-' + i);
       if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
@@ -1262,10 +1366,17 @@ export class UI {
         app.toggleLocked(L.id);
         this.render();
       });
-      const rm = h('button', 'remove', row, 'remove');
-      rm.addEventListener('click', e => { e.stopPropagation(); app.removeLayer(L.id); this.render(); });
+      const last = p.layers.length < 2;        /* the only layer stays, so it offers no remove (α0.4.4) */
+      if (!last) {
+        const rm = h('button', 'remove', row, 'remove');
+        rm.addEventListener('click', e => {
+          e.stopPropagation();
+          app.removeLayer(L.id);
+          this.render();
+        });
+      }
       let timer = 0, held = false;
-      row.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; held = false; timer = setTimeout(() => { held = true; row.classList.add('arm'); }, 500); });
+      row.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; held = false; if (last) return; timer = setTimeout(() => { held = true; row.classList.add('arm'); }, 500); });
       /* a tap picks the sheet (α0.4.1: on a click, which a finger that slides a hair still gives; a lifted pointerup
          could be taken by the list's scroll); a hold arms remove instead */
       row.addEventListener('pointerup', () => clearTimeout(timer));
@@ -1327,13 +1438,13 @@ export class UI {
     if (this.saveBg === 'key colour') this.keyGroup(P);
     const sz = h('div', 'mem group', P);
     h('div', 'head', sz, 'size');
-    const one = h('div', 'opt on', sz); h('i', null, one); h('span', null, one, 'story 9:16');
+    h('div', 'plain', sz, 'story 9:16');
     const go = h('button', 'go', P);
     go.dataset.hit = 'save-go';
     h('span', null, go, 'save to photos');
     go.addEventListener('click', () => this.savePicture());
     /* the picture is made now, so the tap only has to open the share sheet (Safari allows that only straight from a tap) */
-    const key = [this.saveWhat, this.saveBg, this.keyId(), this.app.piece.ops.length, this.app.piece.bg, this.app.piece.active, this.app.piece.layers.map(l => l.id + (l.visible ? 'v' : 'h')).join('.')].join('|');
+    const key = [this.saveWhat, this.saveBg, this.keyId(), this.app.keep.changes, this.app.piece.bg, this.app.piece.active, this.app.piece.layers.map(l => l.id + (l.visible ? 'v' : 'h')).join('.')].join('|');
     if (this.prepared !== key) { this.prepared = key; this.preparePicture(); }
   }
 
@@ -1454,10 +1565,13 @@ export class UI {
       ta.addEventListener('input', () => this.opts.setSetting('feedback', ta.value));
       const cp = h('button', 'go', body);
       h('span', null, cp, 'copy it for Claude');
+      const said = h('div', 'said', body);       /* for a screen reader: the button's word changed */
+      said.setAttribute('role', 'status');
       cp.addEventListener('click', async () => {
         const text = `Crudus Lux <> Ex Umbra ${this.opts.version} · ${new Date().toLocaleString()}\n${ta.value}`;
         try { await navigator.clipboard.writeText(text); cp.firstChild.textContent = 'copied'; }
         catch (e) { ta.select(); cp.firstChild.textContent = 'selected: copy it from the box'; }
+        said.textContent = cp.firstChild.textContent;
       });
     }
   }
@@ -1467,7 +1581,7 @@ export class UI {
     const box = h('div', 'mem page patches', P);
     box.dataset.tour = 'patches';
     h('div', 'head', box, 'what each version brought');
-    this.patchOpen = this.patchOpen || PATCHES[0].v;
+    if (this.patchOpen === undefined) this.patchOpen = PATCHES[0].v;   /* null: he folded them all */
     for (const v of PATCHES) {
       const open = this.patchOpen === v.v, now = v.v === this.opts.version;
       const b = h('button', 'patch' + (open ? ' open' : '') + (now ? ' now' : ''), box);
@@ -1508,7 +1622,8 @@ export class UI {
       failed: 'Could not link: ' + link.why + '.',
       linked: 'Linked to the PC, device to device.'
     }[st];
-    h('div', 'hint', g, say);
+    if (this.pendingLink && st === 'off') this.linkWhose(g);
+    else h('div', 'hint', g, say);
     this.linkRead = null;
     if (st === 'linked') {
       this.linkRead = h('div', 'hint readout-line', g);
@@ -1516,12 +1631,26 @@ export class UI {
     }
     this.linkViews(P);
     if (st === 'off' || st === 'failed') this.linkGo(P, this.pendingLink ? 'link to this PC' : 'scan the PC\'s code', () => this.linkScan());
+    if (this.pendingLink && st === 'off') {
+      this.linkGo(P, 'not my PC', () => {
+        this.pendingLink = null;
+        this.setMode('rest');
+      });
+    }
     if (st !== 'off') {
       this.linkGo(P, 'unlink', () => {
         link.stop();
         this.pendingLink = null;
       });
     }
+  }
+
+  /* opened from a link (α0.4.4): whose PC it is, before the drawing goes there. The PC shows the same six letters */
+  linkWhose(g) {
+    const code = this.pendingLink.slice(DB.link.prefix.length);
+    h('div', 'hint', g, 'The PC in front of you must show these letters:');
+    h('div', 'letters', g, code.slice(0, 3) + ' ' + code.slice(3));
+    h('div', 'hint', g, 'If it shows others, this link is someone else\'s, and your whole drawing would go to them.');
   }
 
   /* the phone shows the drawing, or is a pad while he watches the PC */
@@ -1584,10 +1713,18 @@ export class UI {
         `every touch point arrives: ${s.coalesced ? 'yes' : 'no, one per screen refresh'}`,
         `layers this phone holds: ${this.app.ceiling}`,
         `storage kept by the phone: ${s.persisted ? 'yes' : 'not promised'}`,
-        `last saved: ${s.saved ? s.saved.toLocaleTimeString() : 'not yet'}${s.saveError ? ' · ' + s.saveError : ''}`
+        keptWords(s, this.app.keep)
       ].join('\n');
     }
   }
+}
+
+/* the build page's last line: when the piece was last kept, or that it isn't being kept */
+function keptWords(s, keep) {
+  const at = s.saved ? s.saved.toLocaleTimeString() : null;
+  const t = keep && keep.trouble;
+  if (t && !t.kept) return `not being kept${at ? ' since ' + at : ''}: ${keep.words()[0]}`;
+  return `last saved: ${at || 'not yet'}`;
 }
 
 /* undo's arrow (d -1) and redo's (d 1): an arc turning back on itself, its head at the open end */

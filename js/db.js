@@ -1,7 +1,7 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.4.3';
+export const VERSION = 'α0.4.4';
 
 export const DB = {
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
@@ -56,6 +56,10 @@ export const DB = {
     { name: 'Nate-RGB red', c: '#ac3827' }, { name: 'Nate-RGB cyan', c: '#65c8cf' },
     { name: 'deep cosmic teal', c: '#63b8be', ramp: ['#0c1718', '#263c40', '#476368', '#63b8be', '#86bbc0', '#b0d9dd', '#cae9ef'] }
   ],
+  /* the outer colours' arc: its radius and angles, how far a dot's centre stays from the side of the view, and how much it
+     rises for every point it is drawn in under rise; inner: the inner arc's radius, and its share of the outer one when there
+     is less room (α0.4.4, measured: every dot keeps 41 points or more to its neighbours from 320 wide up) */
+  outerArc: { r: 182, from: 166, to: 14, side: 24, rise: 160, lift: 2.4, inner: 118, share: 0.786 },
   igNine: ['#ffffff', '#000000', '#4397ef', '#70c050', '#f6ca5b', '#ef8c34', '#eb4856', '#d12d69', '#a320ba'],
   /* white is never laid by a pen: the brightest a pen can reach is this (a placed Blind comes in a later version) */
   nearWhite: 0.97,
@@ -82,6 +86,10 @@ export const DB = {
        1.7 mm on his phone) since it landed is the hand, not the pen; the next contact to land draws and its dot is taken back */
     rest: { ms: 250, move: 10 }
   },
+  /* keeping the piece (α0.4.4), in milliseconds. soon: after a change of colour, pen or layer; rest: after a line, so no
+     save starts under the next one; longest: sketching without a rest, the newest lines are kept at least this often;
+     lift: how soon to look again when a save finds a line down. tries, again: opening the kept piece, before giving up */
+  keep: { soon: 400, rest: 600, longest: 5000, lift: 500, tries: 3, again: 300 },
   /* key colour for the save: one flat colour a video editor can cut out; the save proposes the one furthest from the piece's colours */
   keys: [
     { id: 'green', c: '#00ff00' },

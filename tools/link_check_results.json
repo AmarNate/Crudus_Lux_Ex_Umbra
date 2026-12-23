@@ -13,7 +13,7 @@
   [
    "the code holds the app and the PC's name",
    "PASS",
-   "http://127.0.0.1:8000/#link=culxgj96kn"
+   "http://127.0.0.1:8000/#link=culx9w9z3s"
   ],
   [
    "the phone links to the PC",
@@ -43,7 +43,7 @@
   [
    "a mesh line (its web and seed): the same picture",
    "PASS",
-   "3132022550 / 3132022550"
+   "1162920143 / 1162920143"
   ],
   [
    "the pen follows",
@@ -58,12 +58,12 @@
   [
    "a pencil line in sapphire: the same picture",
    "PASS",
-   "3643180845 / 3643180845"
+   "2884501788 / 2884501788"
   ],
   [
    "a line drawn zoomed in (\u03b10.4.2): the same picture, the PC on the whole piece",
    "PASS",
-   "1992062458 / 1992062458"
+   "4078076243 / 4078076243"
   ],
   [
    "the PC never zooms",
@@ -73,27 +73,27 @@
   [
    "a blend line (\u03b10.4.2): the same melt on both",
    "PASS",
-   "2191736593 / 2191736593"
+   "1667397019 / 1667397019"
   ],
   [
    "a tap is a dot on both",
    "PASS",
-   "3947330087 / 3947330087"
+   "4157141037 / 4157141037"
   ],
   [
    "undo twice: the same picture",
    "PASS",
-   "1992062458 / 1992062458"
+   "4078076243 / 4078076243"
   ],
   [
    "redo: the same picture",
    "PASS",
-   "2191736593 / 2191736593"
+   "1667397019 / 1667397019"
   ],
   [
    "a new layer with a line: the same picture",
    "PASS",
-   "4158936274 / 4158936274"
+   "4044537832 / 4044537832"
   ],
   [
    "the layers follow",

@@ -2,7 +2,8 @@
 
 import { DB, FEEL, VERSION } from './db.js';
 import { Renderer } from './gl.js';
-import { loadPiece, savePiece, askToKeep, getSetting, setSetting } from './store.js';
+import { askToKeep, getSetting, setSetting, newestKnown } from './store.js';
+import { Keep } from './keep.js';
 import { UI } from './ui.js';
 import * as web from './web.js';
 import { Home } from './home.js';
@@ -55,7 +56,8 @@ export const app = {
     if (p.layers.length >= this.ceiling) return false;
     if (sketch && p.layers.some(l => l.sketch)) return false;
     const id = p.nextId++;
-    const n = p.layers.filter(l => !l.sketch).length + 1;
+    /* one past the highest number there is, so no two layers carry the same name (α0.4.4) */
+    const n = 1 + Math.max(0, ...p.layers.map(l => Number((/^layer (\d+)$/.exec(l.name) || [])[1] || 0)));
     const L = { id, name: sketch ? 'sketch' : 'layer ' + n, sketch: !!sketch, visible: true };
     this.allocate(L);
     p.layers.push(L);
@@ -120,7 +122,7 @@ export const app = {
     this.piece.ops.push(op);
     this.piece.redo = [];
     this.changed(false);
-    this.scheduleSave(600);   /* α0.4.1: a beat after the line, and never while the next one is being drawn */
+    this.scheduleSave(DB.keep.rest);   /* α0.4.1: a beat after the line, and never while the next one is being drawn */
   },
   undo() {
     const p = this.piece, op = p.ops.pop();
@@ -266,25 +268,40 @@ export const app = {
     if (s) this.request();
   },
 
+  /* the piece changed and wants keeping. When and how is keep.js (α0.4.4). Since α0.4.1 (his recording, 20 Dec) a save never
+     runs while a line is down: it froze the phone mid-line and an arch came out a box */
   scheduleSave(ms) {
-    clearTimeout(this.saveT);
-    this.saveT = setTimeout(() => this.saveNow(), ms || 400);
+    if (this.keep) this.keep.changed(ms);
   },
-  async saveNow(now) {
-    clearTimeout(this.saveT);
-    /* α0.4.1 (his recording, 20 Dec): a save landing while a line is drawn froze the phone mid-line, so it got only
-       a few points and joined them straight (an arch came out a box). A save waits for the pen to lift. Closing the
-       app saves at once. */
-    if (this.live && !now) {
-      this.scheduleSave(500);
-      return;
-    }
-    if (this.loadFailed) return;            /* the stored piece could not be read: never save over it */
-    if (this.mirror) return;                /* the PC only shows the phone's piece; the phone keeps it (α0.4) */
+  /* leaving: the app is being put away, so it saves at once; due: he is sketching without a rest and the wait is over */
+  saveNow(leaving, due) {
+    return this.keep ? this.keep.save(leaving, due) : Promise.resolve();
+  },
+  /* the piece as it is kept: everything but the light on the phone's graphics */
+  plain() {
     const p = this.piece;
-    const plain = Object.assign({}, p, { layers: p.layers.map(meta) });
-    try { await savePiece(plain); this.stats.saved = new Date(); } catch (e) { this.stats.saveError = String(e); }
-    if (this.ui) this.ui.readout();
+    return Object.assign({}, p, { layers: p.layers.map(meta), ops: p.ops.slice(), redo: p.redo.slice() });
+  },
+  /* something about the keeping changed: the build page's numbers follow */
+  told() { if (this.ui) this.ui.readout(); },
+
+  /* another piece on the canvas in place of this one (α0.4.4: what another tab drew) */
+  replace(piece) {
+    for (const L of this.piece.layers) this.r.free(L.t);
+    this.piece = Object.assign(newPiece(), piece);
+    this.keep.changes++;                     /* another picture: a prepared save is made again */
+    this.lay();
+    this.changed(false);
+    if (this.ui) this.ui.render();
+  },
+  /* every layer gets its light, painted from its lines; the pen never opens on a locked layer (α0.4.1) */
+  lay() {
+    const on = this.layer(this.piece.active);
+    if (!on || on.locked) this.piece.active = this.openNear(this.piece.layers.length - 1).id;
+    for (const L of this.piece.layers) {
+      this.allocate(L);
+      this.rebuild(L);
+    }
   },
 
   /* the colour scoop: what the picture shows at a story point, as a pen colour */
@@ -454,22 +471,16 @@ async function start() {
   try { app.r = new Renderer(canvas); }
   catch (e) { window.__home.dismiss(true); document.getElementById('fail').textContent = String(e.message || e); document.getElementById('fail').hidden = false; return; }
   app.ceiling = app.r.measureCeiling(DB.layerCap);
-  let saved = null;
-  try { saved = await loadPiece(); }
-  catch (e) { app.loadFailed = true; app.stats.saveError = 'your saved piece could not be opened, so nothing is saved over it'; }
-  app.piece = saved && saved.v === 1 ? Object.assign(newPiece(), saved) : newPiece();
-  if (!app.piece.tools) app.piece.tools = JSON.parse(JSON.stringify(FEEL.defaults));
-  for (const t of DB.tools) app.piece.tools[t] = Object.assign({}, FEEL.defaults[t], app.piece.tools[t]);
-  /* the pen never opens on a locked layer (α0.4.1) */
-  const onOpen = app.piece.layers.find(l => l.id === app.piece.active);
-  if (!onOpen || onOpen.locked) app.piece.active = app.openNear(app.piece.layers.length - 1).id;
-  try { for (const L of app.piece.layers) { app.allocate(L); app.rebuild(L); } }
+  app.keep = new Keep(app);
+  app.piece = Object.assign(newPiece(), await app.keep.open());
+  try { app.lay(); }
   catch (e) { window.__home.dismiss(true); const f = document.getElementById('fail'); f.textContent = String(e.message || e); f.hidden = false; return; }
-  if (!app.layer(app.piece.active)) app.piece.active = app.piece.layers[app.piece.layers.length - 1].id;
+  app.keep.begin();
   app.stats.persisted = await askToKeep();
   app.stats.coalesced = typeof PointerEvent !== 'undefined' && 'getCoalescedEvents' in PointerEvent.prototype;
   app.link = new PhoneLink(app, { getSetting, setSetting });
-  app.ui = new UI(app, { tone: getSetting('tone', DB.defaultTone), setSetting, getSetting, version: VERSION });
+  const tone = getSetting('tone', DB.defaultTone);
+  app.ui = new UI(app, { tone: DB.tones[tone] ? tone : DB.defaultTone, setSetting, getSetting, version: VERSION });
   app.changed(false);
   /* opened from the PC's code by the phone's own camera (α0.4): the link membrane waits for one tap, which the camera needs */
   const pending = linkIdOf(location.hash);
@@ -478,7 +489,13 @@ async function start() {
     history.replaceState(null, '', location.pathname + location.search);
     app.ui.setMode('link');
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) app.saveNow(true); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) app.saveNow(true);
+    else app.keep.look();                    /* another tab may have drawn meanwhile (α0.4.4) */
+  });
+  window.addEventListener('storage', e => {
+    if (e.key === 'cl.rev' && newestKnown() !== app.keep.known) app.keep.look();
+  });
   /* iOS can take the light away when the app sleeps; the piece is safe in its strokes, so it simply reopens */
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); app.saveNow(true); });
   canvas.addEventListener('webglcontextrestored', () => location.reload());
