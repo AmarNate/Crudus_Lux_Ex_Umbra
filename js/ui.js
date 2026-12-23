@@ -682,11 +682,11 @@ export class UI {
     window.addEventListener('pointercancel', stopWatching, true);
   }
 
-  /* a short word that says what just changed, then goes: under the switch, or above the Core for the pens */
-  showNote(text, at) {
+  /* a short word that says what just changed, then goes: under the switch, above the Core for the pens, or under the link lamp */
+  showNote(text, at, ms) {
     this.note = { text, at };
     clearTimeout(this.noteT);
-    this.noteT = setTimeout(() => this.clearNote(), FEEL.noteMs);
+    this.noteT = setTimeout(() => this.clearNote(), ms || FEEL.noteMs);
     this.render();
   }
 
@@ -1607,6 +1607,10 @@ export class UI {
     const d = `M${K.x - 11} ${K.y} L${K.x - 6} ${K.y - 5} L${K.x - 1} ${K.y} L${K.x - 6} ${K.y + 5} Z ` +
       `M${K.x + 1} ${K.y} L${K.x + 6} ${K.y - 5} L${K.x + 11} ${K.y} L${K.x + 6} ${K.y + 5} Z M${K.x - 1} ${K.y} H${K.x + 1}`;
     this.icon(d, 0, 0, c, lit ? { filter: 'url(#gTight)' } : {});
+    if (this.note && this.note.at === 'link' && this.mode !== 'link') {
+      const t = el('text', { x: this.vw - this.sr - 14, y: K.y + 36, 'font-size': 13, fill: DB.lamp.catch, 'text-anchor': 'end' }, this.svg);
+      t.textContent = this.note.text;
+    }
   }
 
   /* the link's membrane: scan the PC's code; once linked, what the phone shows and the round trip */
@@ -1620,36 +1624,48 @@ export class UI {
       linking: 'Finding the PC…',
       lost: 'The link dropped. Trying again; the phone keeps the whole piece.',
       failed: 'Could not link: ' + link.why + '.',
+      taken: 'Another phone took that PC, so this one let go. Your piece is here, whole.',
       linked: 'Linked to the PC, device to device.'
     }[st];
-    if (this.pendingLink && st === 'off') this.linkWhose(g);
+    if (this.pendingLink) this.linkWhose(g);
     else h('div', 'hint', g, say);
+    if (link.pcOlder) h('div', 'hint', g, 'The PC has an older version open and draws some lines wrong. Reload the page there.');
     this.linkRead = null;
     if (st === 'linked') {
       this.linkRead = h('div', 'hint readout-line', g);
       this.linkReadout();
     }
     this.linkViews(P);
-    if (st === 'off' || st === 'failed') this.linkGo(P, this.pendingLink ? 'link to this PC' : 'scan the PC\'s code', () => this.linkScan());
-    if (this.pendingLink && st === 'off') {
+    this.linkWays(P, st);
+  }
+
+  /* what he can press: a link from outside asks whose PC it is; otherwise the PC he linked last is one tap away and the
+     scan stays under it (α0.4.5) */
+  linkWays(P, st) {
+    const link = this.app.link;
+    if (this.pendingLink) {
+      const id = this.pendingLink;
+      this.linkGo(P, 'link to this PC', () => this.linkTo(id));
       this.linkGo(P, 'not my PC', () => {
         this.pendingLink = null;
         this.setMode('rest');
       });
+      return;
     }
-    if (st !== 'off') {
-      this.linkGo(P, 'unlink', () => {
-        link.stop();
-        this.pendingLink = null;
-      });
+    if (['linking', 'linked', 'lost'].includes(st)) {
+      this.linkGo(P, 'unlink', () => link.stop());
+      return;
     }
+    if (link.last) {
+      this.linkGo(P, `link to my PC · ${lettersOf(link.last)}`, () => this.linkTo(link.last));
+      this.linkGo(P, 'scan another code', () => this.linkScan());
+    } else this.linkGo(P, 'scan the PC\'s code', () => this.linkScan());
   }
 
   /* opened from a link (α0.4.4): whose PC it is, before the drawing goes there. The PC shows the same six letters */
   linkWhose(g) {
-    const code = this.pendingLink.slice(DB.link.prefix.length);
     h('div', 'hint', g, 'The PC in front of you must show these letters:');
-    h('div', 'letters', g, code.slice(0, 3) + ' ' + code.slice(3));
+    h('div', 'letters', g, lettersOf(this.pendingLink));
     h('div', 'hint', g, 'If it shows others, this link is someone else\'s, and your whole drawing would go to them.');
   }
 
@@ -1679,22 +1695,30 @@ export class UI {
     if (this.linkRead) this.linkRead.textContent = 'round trip ' + (link.rtt === null ? '–' : Math.round(link.rtt) + ' ms');
   }
 
-  /* the scan: motion first (it must be asked straight from the tap), then the camera reads the PC's code and links */
+  /* how the phone is held follows to the PC; it must be asked straight from the tap */
+  linkMotion() {
+    askMotion().then(r => {
+      if (r === 'granted') this.app.link.watchTurn();
+    });
+  }
+
+  /* a PC already known by its letters: no scan. The camera is still asked for: on the iPhone allowing it is what lets the
+     two link directly */
+  async linkTo(id) {
+    this.linkMotion();
+    this.pendingLink = null;
+    try {
+      await unlockDirect();
+    } catch (e) {
+      /* without the camera the link may still form on another network */
+    }
+    this.app.link.start(id);
+  }
+
+  /* the camera reads the PC's code and links */
   async linkScan() {
     const link = this.app.link;
-    askMotion().then(r => {
-      if (r === 'granted') link.watchTurn();
-    });
-    if (this.pendingLink) {
-      const id = this.pendingLink;
-      try {
-        await unlockDirect();
-      } catch (e) {
-        /* without the camera the link may still form on another network */
-      }
-      link.start(id);
-      return;
-    }
+    this.linkMotion();
     const got = await scanCode();
     if (got.id) link.start(got.id);
     else if (got.why !== 'cancelled') link.set('failed', got.why);
@@ -1717,6 +1741,12 @@ export class UI {
       ].join('\n');
     }
   }
+}
+
+/* a PC's six letters, as the PC shows them */
+function lettersOf(id) {
+  const code = id.slice(DB.link.prefix.length);
+  return code.slice(0, 3) + ' ' + code.slice(3);
 }
 
 /* the build page's last line: when the piece was last kept, or that it isn't being kept */

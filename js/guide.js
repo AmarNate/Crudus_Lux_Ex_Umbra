@@ -124,7 +124,7 @@ export const ROOMS = [
       { title: 'the link lamp', sel: '[data-hit="link"]', text: 'Top right, beside save: opens the link. Lit in your colour while linked.' },
       {
         title: 'scan the code', sel: '[data-hit="link-scan"]',
-        text: 'Open the app on the PC and it shows a code; scan it here. The camera only reads the code, and allowing it lets the two link directly.'
+        text: 'Open the app on the PC and it shows a code; scan it here. Next time your PC is one tap, no scan. Allowing the camera lets the two link directly.'
       },
       {
         title: 'the phone shows', sel: '[data-tour="link-view"]',

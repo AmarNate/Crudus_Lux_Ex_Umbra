@@ -3,6 +3,18 @@
 
 export const PATCHES = [
   {
+    v: 'α0.4.5', date: '23 Dec 2026', title: 'the link settles',
+    lines: [
+      'Your PC is remembered: the link lamp offers it by its six letters, one tap, no scan.',
+      'Two phones on one PC no longer throw each other off. The newer one takes over; the older one says so and lets go.',
+      'When the handshake helper blinks, a link that works stays. Only a new phone has to wait.',
+      'The PC shows its code again as soon as no phone is there: after unlink at once, after a closed or locked phone in about 5 seconds.',
+      'The PC\'s picture comes back by itself after sleep or a graphics reset.',
+      'A PC link opened in a tab that already shows the app is picked up.',
+      'The PC says where touch → light goes: how much in the phone, on the way, and in the PC.'
+    ]
+  },
+  {
     v: 'α0.4.4', date: '23 Dec 2026', title: 'nothing drawn gets lost',
     lines: [
       'Sketching without a rest is kept too: your newest lines are saved every 5 seconds at the latest, in the gap between two lines. Before, nothing was saved until the hand rested.',

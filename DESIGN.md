@@ -53,6 +53,7 @@ The shelf spells the name: **Lux** on the left (the light pens), **the Core** in
 24. **The blend brush** (α0.4.2, his words: "there shouldn't be a hard line, there should be a gradient"). The sixth lamp, at 106° on the basin's slope (104° sideways), between the glow pen and the mesh: two drops of light running into each other. It melts what lies under it into a blur of itself, so two colours meeting become a gradient. Its strings: size, softness, strength.
 25. **When something isn't kept** (α0.4.4). Two short lines in the menus' smoke, under the top row: what is wrong in the catch light, the way out in the pen's colour. One at a time, only while it is true, never over the basin, never a blocking window. A tap does what the second line says.
 26. **Whose PC** (α0.4.4). A link opened from outside never links by itself: the six letters stand large in the pen's colour, and "not my PC" stands under "link to this PC", the same size.
+27. **The PC he knows** (α0.4.5). Linked once, a PC stands in the link menu by its six letters, one tap, above "scan another code". The PC shows its code whenever no phone is there and hides it whenever one is; the last picture stays either way. One phone at a time: the newest wins, the other is told in words, and nobody is thrown about.
 
 ## The states
 

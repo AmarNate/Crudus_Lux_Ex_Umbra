@@ -1,4 +1,4 @@
-# Functions · α0.4.4
+# Functions · α0.4.5
 
 One line per thing he presses, what it should do, and how it is proven. Every line runs in `tools/check.py` on every build; lines that only his phone can prove are marked **his hands**.
 
@@ -69,7 +69,7 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | the phone shows: the drawing / a pad | a pad hides the drawing on the phone, the PC shows it | link check: the phone's canvas at 0, the line on the PC, the PC says so |
 | the phone held sideways | the PC's frame turns with it | link check: the frame's turn read back; **his hands** for the phone's motion |
 | the PC's readout | round trip and touch → light | link check: both numbers on the PC; **his hands** for his real numbers |
-| unlink | the phone carries on alone, the PC keeps the last picture | state read back |
+| unlink | the phone carries on alone; the PC keeps the last picture and shows its code again at once (α0.4.5) | link settle: the code's return timed |
 | opened from the PC's code by the phone's own camera | the link membrane waits for one tap (the camera needs it) | **his hands** |
 | the build page's versions (α0.4) | every version and what it brought, newest first; tap one to open it | the versions read back |
 | the phone held sideways, rotation unlocked (α0.4) | the piece lies across the screen, the HUD on its sideways seats, every touch lands under the finger | land check at three sizes; **his hands** on the phone |
@@ -94,3 +94,10 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | pen mode, a hand on the brightness seam, a string or a menu row (α0.4.4) | nothing | keep check: resting hand line |
 | opening a PC's link from outside: link to this PC / not my PC (α0.4.4) | the six letters to compare; "not my PC" forgets the link | keep check: letters lines |
 | the colours on narrow phones (α0.4.4) | every dot on the screen, none touching, 320 to 440 wide | keep check: colours lines |
+| link to my PC · its six letters (α0.4.5) | the PC linked last, one tap, no scan (the camera is still asked for: it is what lets the two link directly) | link settle: last PC lines; **his hands** on the phone |
+| scan another code (α0.4.5) | the scan, under the remembered PC | link settle: offered; **his hands** (the camera) |
+| a second phone on the same PC (α0.4.5) | it takes over; the first one says "another phone took the PC", stops, and can take it back in one tap | link settle: two phones lines |
+| the handshake helper gone while linked (α0.4.5) | nothing: the link stays; the PC finds the helper again by itself, under the same name | link settle: helper lines |
+| the phone closed or locked while linked (α0.4.5) | the PC shows its code after 5 missed beats; a phone that wakes is back at once | link settle: code lines; **his hands** (lock it a minute) |
+| the PC asleep, its graphics reset (α0.4.5) | the picture is painted again; if the graphics never return, the page opens itself again and the phone finds it | link settle: graphics lines; **his hands** (let it sleep) |
+| a PC's link opened in a tab that shows the app (α0.4.5) | picked up, asks whose PC it is | link settle: opened lines |

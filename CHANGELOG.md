@@ -1,5 +1,35 @@
 # Changelog
 
+## α0.4.5 · the link settles · 23 Dec 2026
+
+What was asked: the link's own faults from the health check of 22 Dec (C4 to C8), before the pen shapes; and his two asks of 20 Dec still open: the app remembers the last linked PC (one tap, no scan), a link opened in a tab already showing the app gets picked up. Touch → light read 57 to 86 ms on his setup against the probe's 6: measure where it goes before changing anything.
+
+What the test before touching showed: all five faults replayed on α0.4.4 untouched, all five still there. Every function 196 pass, 0 fail, 7 his hands.
+
+What was done:
+- **Two phones on one code** (C4, 50 swaps in 20 s). The newer phone takes over; the older one is told, stops, says "another phone took the PC", and can take it back in one tap. Each phone has its own mark, so the same phone coming back after a drop is never taken for another one, and a phone that comes back by itself never pushes out the one linked since.
+- **The helper blinks** (C5). Before, any fault of the helper threw the PC's whole link object away, the working link with it. Now the link stays; the PC asks the helper again by itself.
+- **The code comes back** (C6). What the PC shows is worked out from the facts every second: a phone is there and heard from, or it is not. After unlink at once; a closed or locked phone after 5 missed beats. The last picture stays.
+- **A failed load** (C7) of the link's or the code's library is really asked for again.
+- **The PC's graphics taken away** (C8). Given back, every layer is painted again from its lines, and the phone is asked for what came meanwhile. Not given back within 5 s, the page opens itself again and the phone finds it.
+- **The last PC**: the link menu offers it by its six letters, one tap. The camera is still asked for, because on the iPhone allowing it is what lets the two link directly.
+- **A link opened in an open tab** is picked up without a reload and asks whose PC it is, as on opening.
+- **The PC keeps its name.** After a reload or a sleep it asks for the same name until the helper gives it; a second PC tab takes one of its own and leaves the kept one alone.
+- **After a lock** the phone waits for the helper before it asks for the PC. Before, that first try was lost and cost 12 s.
+- **A dark pad** only while there is a PC to look at.
+- **Touch → light, taken apart**: the PC says how much of it is in the phone, on the way and in the PC. Nothing was tuned. In the test browser most of it is in the phone, before the line is sent; his own numbers decide what is done.
+- Phone and PC tell each other their version, so an older page can say it needs a reload (used from α0.5 on).
+
+Not touched: every pen, every line (finger identity), keeping, sideways.
+
+**The cold review** found five, all reproduced, all fixed, each with its own check line: a phone waking up stole the PC back from the one linked since; the lost first try after a lock; the PC giving up its name after 9 s; an empty square where the code should be; false zeros in the split with an older phone.
+
+Browser guidance looked up: nothing on data channels, lost graphics or two tabs; built from measurements and the library's own code.
+
+Checks: the link's new check (`tools/link_settle.py`) 33 pass, 21 of its lines fail on α0.4.4; the link 43 pass; every function 196 pass, 0 fail, 7 his hands; keeping 47; sideways 38; finger drawing pixel for pixel against α0.4.4 (its first run failed from the mesh on: the phone's new link mark took a number from the pens' dice; it has its own now); an α0.4.4 phone with this PC and this phone with an α0.4.4 PC end with the same picture. ESLint: no new findings (166, as before). The old C7 script could never pass: it slept in a way that also stopped the test browser's network.
+
+Still open: working without internet (C9), keyboard and screen reader (C14).
+
 ## α0.4.4 · nothing drawn gets lost · 23 Dec 2026
 
 What was asked: the health check of 22 Dec found 19 faults in α0.4.3; the ones about keeping his drawing first, then the small ones; the link's own faults as their own version after this one.

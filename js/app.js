@@ -455,10 +455,42 @@ async function startPC() {
   app.piece = newPiece();
   for (const L of app.piece.layers) app.allocate(L);
   app.view = new PCView(app);
+  lightLost(canvas);
   app.changed(false);
   window.__app = app;
   document.title = 'Crudus Lux <> Ex Umbra · the big screen';
   document.body.dataset.ready = '1';
+}
+
+/* the PC's graphics can be taken away (sleep, a driver reset). When they come back every layer is painted again from its
+   lines and the link never notices; when they do not, the page opens itself again (α0.4.5) */
+function lightLost(canvas) {
+  let wait = 0;
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    app.pcLink.dark = true;
+    if (app.live) app.live = null;
+    wait = setTimeout(() => location.reload(), DB.link.darkMs);
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    clearTimeout(wait);
+    const bright = app.r.bright;
+    app.r = new Renderer(canvas);
+    app.r.bright = bright;
+    app.lay();
+    app.changed(false);
+    app.pcLink.lightBack();
+  });
+}
+
+/* a link opened from outside: by the phone's own camera (α0.4), also in a tab that already shows the app (α0.4.5). The link
+   membrane waits for one tap, which the camera needs */
+function linkOpened() {
+  const id = linkIdOf(location.hash);
+  if (!id) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!(app.link.linked && app.link.target === id)) app.ui.pendingLink = id;
+  app.ui.setMode('link');
 }
 
 async function start() {
@@ -482,13 +514,8 @@ async function start() {
   const tone = getSetting('tone', DB.defaultTone);
   app.ui = new UI(app, { tone: DB.tones[tone] ? tone : DB.defaultTone, setSetting, getSetting, version: VERSION });
   app.changed(false);
-  /* opened from the PC's code by the phone's own camera (α0.4): the link membrane waits for one tap, which the camera needs */
-  const pending = linkIdOf(location.hash);
-  if (pending) {
-    app.ui.pendingLink = pending;
-    history.replaceState(null, '', location.pathname + location.search);
-    app.ui.setMode('link');
-  }
+  linkOpened();
+  window.addEventListener('hashchange', linkOpened);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) app.saveNow(true);
     else app.keep.look();                    /* another tab may have drawn meanwhile (α0.4.4) */

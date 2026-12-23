@@ -106,7 +106,12 @@ export class PCView {
 
   /* the code to scan: dark squares on a lit teal plate (a camera needs dark on light; no white anywhere) */
   async drawCode(text) {
-    await loadScript('js/vendor/qrcode.js');
+    try {
+      await loadScript('js/vendor/qrcode.js');
+    } catch (e) {
+      setTimeout(() => this.status(), DB.link.nameMs);        /* never an empty square: it is asked for again (α0.4.5) */
+      return;
+    }
     const qr = window.qrcode(0, 'M');
     qr.addData(text);
     qr.make();
@@ -143,11 +148,18 @@ export class PCView {
 
   statusLines() {
     const link = this.link, s = link.state;
-    if (s === 'waiting') return ['the link lamp, top of the screen, then scan', 'lines go device to device, never through a server'];
+    if (s === 'waiting') {
+      const out = ['the link lamp, top of the screen, then scan', 'linked here before? one tap there, no scan'];
+      if (this.app.piece.ops.length) out.push('the last picture stays until a phone links');
+      return out;
+    }
     if (s === 'lost') return ['the phone keeps the whole piece; it comes back when the link does'];
     if (s !== 'linked') return [];
     const ms = v => (v === null || v === undefined ? '–' : Math.round(v) + ' ms');
     const out = ['direct, device to device', 'round trip ' + ms(link.rtt), 'touch → light ' + ms(link.touchToLight())];
+    const n = part => Math.max(0, Math.round(link.touchToLight(part)));
+    if (link.touchToLight('phone') !== null) out.push(`of that: phone ${n('phone')} · way ${n('way')} · PC ${n('pc')}`);
+    if (link.phoneNewer) out.push('the phone has a newer version: reload this page (Ctrl+Shift+R)');
     out.push(this.phoneView === 'pad' ? 'the phone is a pad' : 'the phone shows the drawing');
     return out;
   }

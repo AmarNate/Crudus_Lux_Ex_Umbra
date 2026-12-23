@@ -1,0 +1,173 @@
+{
+ "totals": {
+  "PASS": 33,
+  "FAIL": 0
+ },
+ "lines": [
+  [
+   "two phones on one code: the newer one takes over, the older one is not thrown about",
+   "PASS",
+   "drops [0, 0], the PC showed [2]"
+  ],
+  [
+   "the older phone is told and stops",
+   "PASS",
+   "taken"
+  ],
+  [
+   "its menu says what happened, and offers the PC again in one tap",
+   "PASS",
+   ""
+  ],
+  [
+   "one tap there takes the PC back, and the other one lets go",
+   "PASS",
+   ""
+  ],
+  [
+   "a phone that lost the PC is never left as a dark pad",
+   "PASS",
+   ""
+  ],
+  [
+   "a phone that wakes up never takes the PC back from the one linked since",
+   "PASS",
+   "linked, taken, 1 line"
+  ],
+  [
+   "locked and woken: the first try links, over a slow helper too",
+   "PASS",
+   "0.9 s"
+  ],
+  [
+   "the helper goes away: the link stays and the lines keep coming",
+   "PASS",
+   "never left linked"
+  ],
+  [
+   "the helper is back: the PC is on it again by itself, under the same name",
+   "PASS",
+   ""
+  ],
+  [
+   "and a new phone can link again",
+   "PASS",
+   ""
+  ],
+  [
+   "linked: the code is away",
+   "PASS",
+   ""
+  ],
+  [
+   "unlink: the PC shows its code again, and the last picture stays",
+   "PASS",
+   "0.1 s"
+  ],
+  [
+   "the phone's app is closed: the code is back within 7 seconds",
+   "PASS",
+   "4.5 s"
+  ],
+  [
+   "a phone gone quiet (locked): the code shows; its next word brings the link straight back",
+   "PASS",
+   ""
+  ],
+  [
+   "it was the same code all along",
+   "PASS",
+   ""
+  ],
+  [
+   "one failed load of the link: the PC really tries again",
+   "PASS",
+   "asked for 2 times"
+  ],
+  [
+   "one failed load of the code: it is drawn after all, never an empty square",
+   "PASS",
+   "asked for 2 times"
+  ],
+  [
+   "the PC's graphics taken away and given back: everything is on the screen again, what was drawn meanwhile too",
+   "PASS",
+   "232 → [232, 232, 232]"
+  ],
+  [
+   "never given back: the page opens itself again and the phone finds it",
+   "PASS",
+   ""
+  ],
+  [
+   "the helper still holds the PC's name from before: it is asked for until it is given, and the phone finds it",
+   "PASS",
+   ""
+  ],
+  [
+   "before any link: only the scan is offered",
+   "PASS",
+   ""
+  ],
+  [
+   "the app opened again: the last PC is one tap, by its letters",
+   "PASS",
+   "t6q 44y"
+  ],
+  [
+   "one tap, no scan: linked",
+   "PASS",
+   ""
+  ],
+  [
+   "the PC page reloaded: the same name, and the phone comes back by itself",
+   "PASS",
+   "1 s"
+  ],
+  [
+   "a second PC tab takes a name of its own; the remembered one stays the first tab's",
+   "PASS",
+   ""
+  ],
+  [
+   "a link opened in a tab that already shows the app is picked up, and asks whose PC it is",
+   "PASS",
+   ""
+  ],
+  [
+   "nothing was sent before his tap",
+   "PASS",
+   ""
+  ],
+  [
+   "his tap links it",
+   "PASS",
+   ""
+  ],
+  [
+   "the same link again while linked asks nothing",
+   "PASS",
+   ""
+  ],
+  [
+   "the PC says where touch → light goes: the phone, the way, the PC",
+   "PASS",
+   "[196.1, 130.3, 67.6, 1.6]"
+  ],
+  [
+   "unlinked and linked again at once: the old goodbye never drops the new link",
+   "PASS",
+   ""
+  ],
+  [
+   "a phone with a newer version: the PC says to reload",
+   "PASS",
+   ""
+  ],
+  [
+   "no page errors on either device",
+   "PASS",
+   ""
+  ]
+ ]
+}
