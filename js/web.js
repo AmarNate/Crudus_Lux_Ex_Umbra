@@ -3,6 +3,8 @@
    and this stroke's own older path), and the odd wild one shooting free. Every strand is stored on the
    stroke when it is made, so undo, redo and reloading draw the very same web. */
 
+import { outline } from './shapes.js';
+
 const CELL = 48;
 
 export function rng(seed) {
@@ -30,7 +32,7 @@ export function anchorsFrom(ops, layers, skipIdx) {
   ops.forEach((op, i) => {
     if (i === skipIdx || op.k !== 'stroke' || !vis.has(op.layer)) return;
     if (op.tool !== 'pencil' && op.tool !== 'glow' && op.tool !== 'mesh') return;
-    const p = op.pts;
+    const p = op.tip && op.rad ? outline(op, CELL / 4) : op.pts;     /* a shape is caught by its edge (α0.5) */
     const stepPts = Math.max(1, Math.floor(p.length / 2 / 400));
     for (let j = 0; j < p.length; j += 2 * stepPts) add(grid, p[j], p[j + 1]);
     if (op.strands) {

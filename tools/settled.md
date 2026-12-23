@@ -47,3 +47,5 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 21 Dec 2026 | The readout tells the truth: frames a second is the rate while a line is down, never the pauses between lines (the "4 fps" was the readout, the phone drew at 50 to 60). | check: the readout line against an outside clock |
 | 20 Dec 2026 | The app remembers the last linked PC (one tap, no scan); a link opened in a tab already showing the app gets picked up. | `tools/link_settle.py`: last PC lines, opened lines |
 | 23 Dec 2026 | Keeping the drawing first, then the small faults, then the link as its own version (his go on the health check's order). | `tools/keep_check.py` |
+| 23 Dec 2026 | "change the pen shape … I could stamp a little like example hexagon or like a ball, but then we could have it like feather from the edges, so when you animate it, it can look like … 3D but on 2D": the tips, on the two light pens. | `tools/shape_check.py` |
+| 23 Dec 2026 | With the tip on line every pen draws pixel for pixel as before; pieces drawn before open the same. | `tools/finger_identity.py` against α0.4.4 |

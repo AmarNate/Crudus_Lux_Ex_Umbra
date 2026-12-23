@@ -67,7 +67,7 @@
   [
    "the phone's app is closed: the code is back within 7 seconds",
    "PASS",
-   "4.5 s"
+   "4.2 s"
   ],
   [
    "a phone gone quiet (locked): the code shows; its next word brings the link straight back",
@@ -112,7 +112,7 @@
   [
    "the app opened again: the last PC is one tap, by its letters",
    "PASS",
-   "t6q 44y"
+   "5ye pyt"
   ],
   [
    "one tap, no scan: linked",
@@ -152,7 +152,7 @@
   [
    "the PC says where touch → light goes: the phone, the way, the PC",
    "PASS",
-   "[196.1, 130.3, 67.6, 1.6]"
+   "[199.5, 128.3, 72.4, 0.7]"
   ],
   [
    "unlinked and linked again at once: the old goodbye never drops the new link",

@@ -1,9 +1,12 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.4.5';
+export const VERSION = 'α0.5';
 
 export const DB = {
+  /* the piece's own version: 1, or 2 as soon as a shape is in it (α0.5), so an app from before the shapes never draws one
+     wrong and saves over it */
+  piece: { plain: 1, shapes: 2 },
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
   layerCap: 12,                               /* the most layers ever offered; the phone's own ceiling is measured under it */
   tools: ['pencil', 'glow', 'blend', 'mesh', 'shadow', 'eraser'],   /* the blend brush: α0.4.2, his ask for a gradient between colours */
@@ -24,6 +27,13 @@ export const DB = {
      the sharp catch facing the Core; grain: how much of the teal grain shows in a membrane's face */
   realLux: { deep: '#0c1718', floor: 0.3, ceiling: 0.85, catchFrom: 0.52, catchTo: 0.64, grain: 0.22 },
   /* which strings each pen carries (DESIGN.md: pen settings) */
+  /* the tips (α0.5, his ask: "change the pen shape … stamp a little hexagon or a ball"): what a light pen lays. line is the
+     pen as it always was. One more shape is one entry here, its light in js/shapes.js, its glyph in js/ui.js */
+  tips: ['line', 'ball', 'hexagon'],
+  tipped: ['pencil', 'glow'],                 /* the pens that carry a tip */
+  /* turn: which way a shape faces when it is only tapped, in radians, upright on the screen (0 right, -1.57 up); most: the widest
+     radius a drag can give, in story pixels */
+  shape: { turn: { ball: -2.2, hexagon: -1.5708 }, most: 2400 },
   strings: {
     pencil: ['size', 'softness', 'opacity', 'taper'],
     glow: ['size', 'softness', 'opacity', 'taper'],
@@ -125,7 +135,7 @@ export const DB = {
     nameTries: 3,
     nameMs: 2000,
     darkMs: 5000,
-    speaks: 1
+    speaks: 2                       /* 2: the shapes (α0.5) */
   },
   /* the PC (α0.4, statute Art. 8): a fixed 1920 x 1080 stage scaled to the window; every piece at its seat.
      frame: the story frame's height upright; wide: its width when the phone is held sideways (the frame turns with it) */

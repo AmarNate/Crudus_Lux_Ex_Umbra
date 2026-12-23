@@ -394,6 +394,7 @@ export class PhoneLink {
     Object.assign(spec, { taper: s.taper, seed: s.seed, catch: s.catch });
     if (s.core) spec.core = s.core;
     if (s.scale) spec.scale = s.scale;
+    if (s.tip) Object.assign(spec, { tip: s.tip, slop: s.slop, turn: s.turn });
     this.wire.send({ k: 'live0', spec, x: s.pts[0], y: s.pts[1], t: performance.timeOrigin + t, s: now() });
   }
 
@@ -486,6 +487,10 @@ export class PhoneLink {
     this.offset = q.gap;
     this.wire.send({ k: 'clock', offset: q.gap, rtt });
     if (this.app.ui && this.app.ui.mode === 'link') this.app.ui.linkReadout();
+    if (this.pcOlder && !this.saidOlder && this.app.ui) {
+      this.saidOlder = true;
+      this.app.ui.showNote('the PC\'s page needs a reload', 'link', DB.link.saidMs);
+    }
   }
 }
 

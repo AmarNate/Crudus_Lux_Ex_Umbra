@@ -13,7 +13,7 @@
   [
    "the home loop keeps its frames (this machine, no graphics card)",
    "PASS",
-   "49 fps, worst frame 50 ms"
+   "37 fps, worst frame 83 ms"
   ],
   [
    "the home draws the diamond (lit pixels)",
@@ -53,7 +53,7 @@
   [
    "the build carries its own version",
    "PASS",
-   "α0.4.5"
+   "α0.5"
   ],
   [
    "the layer ceiling is measured and shown",
@@ -143,22 +143,22 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 2% of bare"
+   "darkest strand 3% of bare"
   ],
   [
    "mesh: the web spreads across the band (not one line)",
    "PASS",
-   "50% of the band under strands"
+   "45% of the band under strands"
   ],
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
    "PASS",
-   "darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+   "darkest 0.03; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
   ],
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "232 strands"
+   "240 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,12 +168,12 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "170 → 118"
+   "176 → 123"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
    "PASS",
-   "46 strands end on the pencil line"
+   "50 strands end on the pencil line"
   ],
   [
    "mesh: a hidden layer is not snapped to",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "218 strands"
+   "224 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "176 → 201"
+   "186 → 206"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "2437106063 / 2437106063"
+   "2225257380 / 2225257380"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -891,9 +891,9 @@
    "[4, 4, 4, 4, 4, 4]"
   ],
   [
-   "the strings stand in a smoked membrane with grain and a lit edge, each string running colour into teal",
+   "the strings and the tips over them (α0.5) stand in smoked membranes with grain and a lit edge, each string running colour into teal",
    "PASS",
-   "[1, 1, 4]"
+   "[2, 2, 4]"
   ],
   [
    "the menus are smoked: grain, a real shadow, an edge lit from the pen into the teal",
@@ -953,7 +953,7 @@
   [
    "the blend brush: the hard edge between two colours melts into a gradient",
    "PASS",
-   "biggest step across the edge 141 -> 55"
+   "biggest step across the edge 141 -> 53"
   ],
   [
    "the blend brush: undo and redo give the very same melt",

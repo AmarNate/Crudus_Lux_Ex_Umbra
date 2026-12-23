@@ -498,7 +498,7 @@ def lux_lines(pg, P, ready):
     line('every lamp wears its satin face and one sharp catch (four stops)', stops and all(n == 4 for n in stops), str(stops))
     a.ev("__app.piece.tool = 'glow'; __app.ui.setMode('strings')")
     mem = a.ev("[document.querySelectorAll('#chrome rect[filter=\"url(#grain)\"]').length, document.querySelectorAll('#chrome path[stroke^=\"url(#me\"]').length, document.querySelectorAll('#chrome path[stroke^=\"url(#sg\"]').length]")
-    line('the strings stand in a smoked membrane with grain and a lit edge, each string running colour into teal', mem[0] == 1 and mem[1] == 1 and mem[2] == 4, str(mem))
+    line('the strings and the tips over them (α0.5) stand in smoked membranes with grain and a lit edge, each string running colour into teal', mem == [2, 2, 4], str(mem))
     a.ev("__app.ui.setMode('rest')")
     a.tap('layers')
     css = a.ev("(() => { const m = document.querySelector('#panel .mem'), cs = getComputedStyle(m), b = getComputedStyle(m, '::before'); return [cs.backgroundImage.includes('svg'), cs.boxShadow.includes('22px'), b.backgroundImage.includes('gradient')]; })()")

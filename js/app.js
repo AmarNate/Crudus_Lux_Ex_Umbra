@@ -6,6 +6,7 @@ import { askToKeep, getSetting, setSetting, newestKnown } from './store.js';
 import { Keep } from './keep.js';
 import { UI } from './ui.js';
 import * as web from './web.js';
+import * as shapes from './shapes.js';
 import { Home } from './home.js';
 import { PhoneLink } from './link.js';
 import { linkIdOf } from './scan.js';
@@ -171,6 +172,11 @@ export const app = {
       taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0
     };
     if (tool === 'glow' && s.core) spec.core = s.core;     /* the light pen (α0.4): his own core colour */
+    const tip = shapes.tipOf(tool, s);
+    if (tip) {
+      const f = this.ui.frame;
+      Object.assign(spec, { tip, taper: 0, slop: shapes.slopFor(W / f.sw / (this.zoom || 1)), turn: shapes.facing(tip, f.turn) });
+    }
     if (this.zoom > 1) spec.scale = Math.round(1e4 / this.zoom) / 1e4;   /* drawn zoomed in: the same size on screen (α0.4.2) */
     this.beginLive(spec, x, y, t);
     if (this.link) this.link.liveStart(this.live, t);
@@ -182,11 +188,17 @@ export const app = {
     if (!A.visible) A.visible = true;      /* drawing on a hidden layer shows it */
     this.r.beginLive(this.piece.layers, this.bgColor(), A.id);
     this.live = Object.assign({ k: 'stroke' }, spec, { pts: [x, y], times: [t], w: null, drawn: 0, strandsDrawn: 0, wasHidden });
+    if (spec.tip) shapes.begin(this.live, this.r.radius(spec));
     if (spec.tool === 'mesh') web.begin(this.live, this.r.radius(this.live), web.anchorsFrom(this.piece.ops, this.piece.layers, -1));
     this.r.beginStroke();
   },
   addPoint(x, y, t) {
     const s = this.live; if (!s) return;
+    if (s.tip) {
+      shapes.follow(s, x, y);
+      if (this.link) this.link.livePoint(x, y, t);
+      return;
+    }
     const n = s.pts.length;
     const dx = x - s.pts[n - 2], dy = y - s.pts[n - 1];
     if (dx * dx + dy * dy < 0.0001) return;     /* the very same spot: nothing new to draw */
@@ -205,6 +217,7 @@ export const app = {
     };
     if (s.core) op.core = s.core;
     if (s.scale) op.scale = s.scale;
+    if (s.tip) Object.assign(op, { tip: s.tip, rad: s.rad, turn: s.turn });
     if (s.tool === 'mesh') { op.catch = s.catch; op.strands = s.strands.map((v, i) => i % 8 < 6 ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000); }
     const L = this.layer(op.layer);
     if (L) { this.r.beginStroke(); this.r.drawSegments(op, 0); this.r.drawStrands(op, 0); this.r.bake(op, L.t); }
@@ -241,7 +254,10 @@ export const app = {
   frame(now) {
     this.raf = 0;
     const s = this.live;
-    if (s) {
+    if (s && s.tip) {                    /* a shape under the finger is drawn whole each time (α0.5) */
+      this.r.beginStroke();
+      this.r.drawShape(s);
+    } else if (s) {
       const nPts = s.pts.length / 2;
       if (!s.dot) { if (nPts === 1) this.r.drawSegments(s, 0, 0); s.dot = true; }
       if (nPts - 1 > s.drawn) { this.r.drawSegments(s, s.drawn, nPts - 1); s.drawn = nPts - 1; }
@@ -280,7 +296,8 @@ export const app = {
   /* the piece as it is kept: everything but the light on the phone's graphics */
   plain() {
     const p = this.piece;
-    return Object.assign({}, p, { layers: p.layers.map(meta), ops: p.ops.slice(), redo: p.redo.slice() });
+    const v = [...p.ops, ...p.redo].some(op => op.tip) ? DB.piece.shapes : DB.piece.plain;
+    return Object.assign({}, p, { v, layers: p.layers.map(meta), ops: p.ops.slice(), redo: p.redo.slice() });
   },
   /* something about the keeping changed: the build page's numbers follow */
   told() { if (this.ui) this.ui.readout(); },

@@ -1,4 +1,4 @@
-# Functions · α0.4.5
+# Functions · α0.5
 
 One line per thing he presses, what it should do, and how it is proven. Every line runs in `tools/check.py` on every build; lines that only his phone can prove are marked **his hands**.
 
@@ -101,3 +101,9 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | the phone closed or locked while linked (α0.4.5) | the PC shows its code after 5 missed beats; a phone that wakes is back at once | link settle: code lines; **his hands** (lock it a minute) |
 | the PC asleep, its graphics reset (α0.4.5) | the picture is painted again; if the graphics never return, the page opens itself again and the phone finds it | link settle: graphics lines; **his hands** (let it sleep) |
 | a PC's link opened in a tab that shows the app (α0.4.5) | picked up, asks whose PC it is | link settle: opened lines |
+| line / ball / hexagon, above the strings of the pencil and the glow pen (α0.5) | what the pen lays; the strings stay open and only those that do something for it rise; remembered per pen; the pen's lamp carries the shape, its name says it | shape check: controls lines, at eight screen sizes |
+| a tap with a shape (α0.5) | lays it at the pen's size | shape check: placing lines |
+| touch, drag out, go round, lift with a shape (α0.5) | the edge and the light follow the finger; nothing is laid before the lift; what he sees is what lands | shape check: placing lines (pixel hash before and after the lift); **his hands** for how it feels |
+| a shape and everything else (α0.5) | its layer, undo, redo, the lock, the mesh on its edge, eraser, blend, shadow, zoom, the PC, saving, opening again | shape check: around and kept lines; link check: shape lines |
+| a piece with shapes in an app from before α0.5 | it says the piece is from a newer version and never saves over it | shape check: older app line |
+| a PC page from before α0.5 while shapes are drawn | the phone says the PC's page needs a reload | link check: older PC line |

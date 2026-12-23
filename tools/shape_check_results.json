@@ -1,0 +1,203 @@
+{
+ "totals": {
+  "PASS": 39,
+  "FAIL": 0
+ },
+ "lines": [
+  [
+   "pencil, ball: no ring at any of five softness steps",
+   "PASS",
+   "biggest jump inside or outside 1.9 of 255, light coming back outward 0.0"
+  ],
+  [
+   "pencil, hexagon: no ring at any of five softness steps",
+   "PASS",
+   "biggest jump inside or outside 5.0 of 255, light coming back outward 0.0"
+  ],
+  [
+   "glow, ball: no ring at any of five softness steps",
+   "PASS",
+   "biggest jump inside or outside 2.7 of 255, light coming back outward 0.0"
+  ],
+  [
+   "glow, hexagon: no ring at any of five softness steps",
+   "PASS",
+   "biggest jump inside or outside 2.9 of 255, light coming back outward 0.0"
+  ],
+  [
+   "the ball is lit from the finger's side and falls away round it",
+   "PASS",
+   "lit side 124, dark side 20"
+  ],
+  [
+   "the hexagon's six faces each take the light differently, and none is lost in the black",
+   "PASS",
+   "[131, 58, 17, 34, 112, 139]"
+  ],
+  [
+   "light and dark in the pen's own colour, no grey",
+   "PASS",
+   "hue moves 2.8°, least colour 0.51"
+  ],
+  [
+   "nothing brighter than the near-white he ruled",
+   "PASS",
+   "246 of 255"
+  ],
+  [
+   "a black ball is a truly solid black disc",
+   "PASS",
+   ""
+  ],
+  [
+   "a hard edge is smooth, and the smallest shape is never lost",
+   "PASS",
+   "faintest of 40 hair-small taps 50 of 255, the rim [228, 228, 226, 226, 225, 223, 207, 21, 0, 0, 0, 0]"
+  ],
+  [
+   "the light pen's dark core: black inside, the pen's light round it",
+   "PASS",
+   "[[0, 0, 0], [110, 65, 181]]"
+  ],
+  [
+   "saved see-through, the feather is really see-through",
+   "PASS",
+   "[255, 248, 82, 0]"
+  ],
+  [
+   "a tap lays the shape at the pen's size",
+   "PASS",
+   "39.3"
+  ],
+  [
+   "while the finger is down nothing is laid, and the edge is under the finger",
+   "PASS",
+   "{'n': 2, 'rad': 240, 'turn': 0}"
+  ],
+  [
+   "going round turns it",
+   "PASS",
+   "1.5708"
+  ],
+  [
+   "what he sees is what lands, pixel for pixel, also after sizing it back down",
+   "PASS",
+   "4011934576 / 4011934576"
+  ],
+  [
+   "undo takes it back, redo lays the same one",
+   "PASS",
+   ""
+  ],
+  [
+   "zoomed in, it lands under the finger and is sized by it",
+   "PASS",
+   "[[450, 1550], 40]"
+  ],
+  [
+   "two fingers still zoom; no shape is left behind",
+   "PASS",
+   ""
+  ],
+  [
+   "pen mode: a shape begun by a hand is taken back",
+   "PASS",
+   ""
+  ],
+  [
+   "a finger resting on the lamp while a line is drawn opens nothing, and the drawing stays",
+   "PASS",
+   "232, rest"
+  ],
+  [
+   "sideways, a tapped hexagon stands on its point on the screen, as its dab does",
+   "PASS",
+   "-90.0° on the screen"
+  ],
+  [
+   "the guide walks every step with a shape in the pen, and gives the shape back",
+   "PASS",
+   "10 of 10 steps, ball"
+  ],
+  [
+   "it lives on its layer: the eye hides it and brings it back",
+   "PASS",
+   ""
+  ],
+  [
+   "the mesh catches its edge, and leaves it alone when its layer is locked",
+   "PASS",
+   "33 strands on the edge, locked 1"
+  ],
+  [
+   "the eraser works on it, and undo gives it back whole",
+   "PASS",
+   ""
+  ],
+  [
+   "the blend works on it, and undo gives it back whole",
+   "PASS",
+   ""
+  ],
+  [
+   "the shadow works on it, and undo gives it back whole",
+   "PASS",
+   ""
+  ],
+  [
+   "closed and opened again: the same picture, nothing called damaged",
+   "PASS",
+   "piece version 2"
+  ],
+  [
+   "an older app opened on this piece says so and never saves over it",
+   "PASS",
+   "this piece was made in a newer version"
+  ],
+  [
+   "no shape in the piece any more: it is a plain piece again, for every version",
+   "PASS",
+   ""
+  ],
+  [
+   "a damaged shape is mended, never left out",
+   "PASS",
+   "[0, 2, [['ball', 30, 1], [None, 30, 1], ['ball', None, 1], ['ball', 30, -2.2]]]"
+  ],
+  [
+   "the two light pens carry the tips, no other pen does",
+   "PASS",
+   "{'pencil': 3, 'glow': 3, 'mesh': 0, 'blend': 0, 'shadow': 0, 'eraser': 0}"
+  ],
+  [
+   "the tips at thirteen screen sizes, both pens, finger and pen mode: on the screen, 44 or more, touching nothing",
+   "PASS",
+   ""
+  ],
+  [
+   "a tap picks the ball: the strings stay open, only those that do something, the dab is the ball itself",
+   "PASS",
+   "[4, 3, 1]"
+  ],
+  [
+   "the pen says what it holds when it is picked",
+   "PASS",
+   ""
+  ],
+  [
+   "the tip is remembered",
+   "PASS",
+   ""
+  ],
+  [
+   "back on line, the pen draws a line",
+   "PASS",
+   ""
+  ],
+  [
+   "no page errors",
+   "PASS",
+   ""
+  ]
+ ]
+}

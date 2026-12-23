@@ -104,6 +104,26 @@ def drawing(pc, ph):
     ph.evaluate("__app.piece.tool = 'blend'; __app.ui.render()")
     stroke(ph, [(90, 210), (320, 215)])
     same(ph, pc, 'a blend line (α0.4.2): the same melt on both')
+    # α0.5: the shapes, while they are placed and once they are laid
+    for tool, tip in (('pencil', 'ball'), ('glow', 'hexagon')):
+        ph.evaluate(f"__app.piece.tool = '{tool}'; __app.piece.tools['{tool}'].tip = '{tip}'; __app.ui.render()")
+        ph.mouse.move(200, 560)
+        ph.mouse.down()
+        for i in range(1, 9):
+            ph.mouse.move(200 + i * 8, 560 - i * 5)
+            time.sleep(0.02)
+        time.sleep(0.5)
+        live = [q.evaluate("(() => { const s = __app.live; if (!s) return null; __app._snap = __app.r.readPicture(false); return [s.tip, s.rad, s.turn, __app.hash()]; })()") for q in (ph, pc)]
+        line(f'a {tip} under the finger: the PC shows the very same one', live[0] is not None and live[0] == live[1], json.dumps(live))
+        ph.mouse.up()
+        same(ph, pc, f'a {tip} laid ({tool}): the same picture')
+        ph.evaluate(f"delete __app.piece.tools['{tool}'].tip")
+    line('the PC speaks the shapes too, so the phone asks for no reload', ph.evaluate('!__app.link.pcOlder'))
+    ph.evaluate('window.WAS = __app.link.pcSpeaks; __app.link.pcSpeaks = 1')
+    told = wait(ph, "!!__app.ui.note && /needs a reload/.test(__app.ui.note.text)", 4000)
+    ph.evaluate("__app.ui.setMode('link')")
+    line('an older page on the PC: the phone says it needs a reload', told and 'Reload the page there' in ph.inner_text('#panel'))
+    ph.evaluate("__app.link.pcSpeaks = WAS; __app.ui.clearNote(); __app.ui.setMode('rest')")
     ph.evaluate("__app.piece.tool = 'pencil'; __app.ui.render()")
     ph.mouse.click(200, 650)
     time.sleep(0.3)

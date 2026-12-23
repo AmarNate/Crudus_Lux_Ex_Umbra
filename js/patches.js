@@ -3,6 +3,18 @@
 
 export const PATCHES = [
   {
+    v: 'α0.5', date: '23 Dec 2026', title: 'the shapes',
+    lines: [
+      'The pencil and the glow pen get a tip: line, ball or hexagon. Hold the pen and pick it above the strings.',
+      'Touch where a shape goes, drag out to size it, go round to turn it, lift to lay it. A tap lays it at the pen\'s size.',
+      'The light lands where your finger is: the ball\'s lit side faces it, the hexagon\'s faces take the light one by one. 3D on 2D.',
+      'Softness feathers a pencil shape from its edge inward, with no ring inside. On the glow pen it is how far the glow reaches.',
+      'A shape can be as big as the piece, and behaves like a line everywhere: layers, undo, the lock, eraser, blend, zoom, the PC. The mesh catches its edge.',
+      'The dab beside the strings is the shape itself, made by the pen.',
+      'With the tip on line, every pen draws exactly as before.'
+    ]
+  },
+  {
     v: 'α0.4.5', date: '23 Dec 2026', title: 'the link settles',
     lines: [
       'Your PC is remembered: the link lamp offers it by its six letters, one tap, no scan.',

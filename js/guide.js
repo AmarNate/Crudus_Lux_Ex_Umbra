@@ -57,6 +57,10 @@ export const ROOMS = [
         title: 'taper', sel: '[data-hit="string-taper"]',
         text: 'Lift while still moving and the end of the line thins out, like a flick. At zero it never does.'
       },
+      {
+        title: 'the tip', sel: '[data-hit="tip-ball"]',
+        text: 'What the pen lays: a line, a ball or a hexagon. Touch where a shape goes, drag out to size it, go round to turn its light, lift to lay it.'
+      },
       { title: 'the dab', sel: '[data-tour="dab"]', text: 'The dot beside the strings is exactly what the pen lays right now.' },
       {
         title: 'the core', sel: '[data-hit="core-colour"]',
@@ -242,7 +246,13 @@ export class Guide {
      What the tour borrows is given back when it ends: the pen in hand, pen mode, where he was in the book. */
   start(R, i, one) {
     const ui = this.ui;
-    this.tour = { R, i, one, wasPen: ui.pen, wasTool: ui.app.piece.tool };
+    this.tour = { R, i, one, wasPen: ui.pen, wasTool: ui.app.piece.tool, wasTips: {} };
+    /* a pen that holds a shape has no taper and no steady: the tour shows it on line (α0.5) */
+    for (const t of DB.tipped) {
+      const own = ui.app.settings(t);
+      this.tour.wasTips[t] = own.tip;
+      delete own.tip;
+    }
     if (R.pen) ui.pen = true;
     if (R.id === 'strings') ui.app.piece.tool = 'glow';      /* the glow pen carries every string the room shows */
     if (!this.el) this.build();
@@ -365,6 +375,7 @@ export class Guide {
     if (done) this.markToured(T.R.id, true);
     ui.pen = T.wasPen;
     ui.app.piece.tool = T.wasTool;
+    for (const t of DB.tipped) if (T.wasTips[t]) ui.app.settings(t).tip = T.wasTips[t];
     if (this.el) {
       this.el.remove();
       this.el = null;

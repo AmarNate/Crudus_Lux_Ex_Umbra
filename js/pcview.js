@@ -10,7 +10,8 @@
 
 import { DB, VERSION } from './db.js';
 import { PCLink, loadScript } from './link.js';
-import { lampOf, mix } from './ui.js';
+import { tipOf } from './shapes.js';
+import { lampOf, mix, penName } from './ui.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const W = DB.story.w, H = DB.story.h;
@@ -192,7 +193,8 @@ export class PCView {
     add('circle', { cx: 150, cy: 60, r: 38, fill: lamp, 'fill-opacity': 0.12 });
     add('circle', { cx: 150, cy: 60, r: 20, fill: lamp, 'fill-opacity': 0.35 });
     add('circle', { cx: 150, cy: 60, r: 11, fill: mix(lamp, '#ffffff', 0.45) });
-    const names = DB.strings[p.tool] || [], vals = p.tools[p.tool] || {};
+    const tip = tipOf(p.tool, p.tools[p.tool] || {});
+    const names = (DB.strings[p.tool] || []).filter(n => !tip || n !== 'taper'), vals = p.tools[p.tool] || {};
     names.forEach((n, i) => {
       const y = 130 + i * 26, v = Math.max(0, Math.min(1, vals[n] || 0));
       add('line', { x1: 40, y1: y, x2: 260, y2: y, stroke: DB.lamp.off, 'stroke-width': 1.5, 'stroke-linecap': 'round' });
@@ -200,7 +202,7 @@ export class PCView {
       const t = add('text', { x: 40, y: y - 6, fill: DB.tones.deep.text, 'font-size': 14 });
       t.textContent = n;
     });
-    this.penName.textContent = DB.toolNames[p.tool] || p.tool;
+    this.penName.textContent = penName(p);
     const at = p.layers.findIndex(L => L.id === p.active) + 1;
     this.penLayer.textContent = `layer ${at} of ${p.layers.length}`;
   }

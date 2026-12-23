@@ -1,5 +1,31 @@
 # Changelog
 
+## α0.5 · the shapes · 23 Dec 2026
+
+What was asked (23 Dec): "maybe we could also add an option to … change the pen shape", "I could stamp a little like example hexagon or like a ball, but then we could have it like feather from the edges, so when you animate it, it can look like … 3D but on 2D". For keyframes: he draws one moment of a song in layers, Claude animates the seconds after it. The first one: a little ball of light, energy lines round it, growing.
+
+What the test before touching showed (`ball_today.png`): a flat disc or a blur, nothing that isn't round, 240 of the piece's 1206 across at most, and a hard ring inside a half soft dot.
+
+What was done:
+- **Tips.** The pencil and the glow pen lay a line, a ball or a hexagon, picked above their strings, remembered per pen. The pen's lamp carries its shape and its name says it. Strings that do nothing for a shape (taper, steady) stay down.
+- **Placing.** Touch where it goes, drag out to size it, go round to turn it, lift to lay it; a tap lays it at the pen's size. The edge is under the finger, up to the whole piece and past it. What is seen before the lift is what lands, pixel for pixel, on the PC too.
+- **The light** lands where the finger is. The pencil's ball has a lit side, a dark side, a soft sheen and a little light coming back round it; its hexagon is a cut stone, a table and six faces that each take the light differently. All in the pen's own colour; black stays solid black. The glow pen's ball is white-hot toward the finger with its colour at the limb, its hexagon lit glass; with a dark core they are eclipses.
+- **The feather** runs from the edge inward on the pencil, with no ring; on the glow pen softness is how far the glow reaches.
+- **Everywhere else a shape is a line**: layers, undo, redo, the lock, eraser, blend, shadow, zoom, sideways, saving, the PC. The mesh catches its edge.
+- **The dab** for a shape is made by the pen itself, so it is the real light.
+- **Older apps.** A piece says version 2 as soon as a shape is in it, so an app from before α0.5 refuses to save over it; without shapes it stays version 1. An older page on the PC would draw a dot instead: the phone says it needs a reload.
+- Where the light is worked out: `js/shapes.js`, new. One more shape is an entry in the db, its light there and its glyph in `js/ui.js`.
+
+Not touched: every line of every pen (finger identity). So the ring stays inside a half soft pencil **line**, as it was: changing it would change pieces already drawn.
+
+**The cold review** found five, all reproduced, all fixed, each with its own check line: a finger resting on a pen's lamp could open the strings mid-line and blank the drawing until the lift; a hard edge was jagged and the smallest taps could vanish; the tips were off the screen on short screens; held sideways, a tapped hexagon landed turned from its dab; the guide lost its taper and steady steps while a pen held a shape. The link check found one more: under the finger the PC's shape was 0.0001 of a radian off.
+
+Browser guidance looked up: nothing on drawing gestures into WebGL buffers; built from the app's own engine.
+
+Checks: the shapes (new, `tools/shape_check.py`) 39 pass; every function 196 pass, 0 fail, 7 his hands; the link 49; the link when things go wrong 33; keeping 47; sideways 38; finger drawing pixel for pixel against α0.4.4. ESLint: no new findings (166, as before).
+
+His hands: how a shape feels under the pen and the finger; the glow of a big ball on his screen.
+
 ## α0.4.5 · the link settles · 23 Dec 2026
 
 What was asked: the link's own faults from the health check of 22 Dec (C4 to C8), before the pen shapes; and his two asks of 20 Dec still open: the app remembers the last linked PC (one tap, no scan), a link opened in a tab already showing the app gets picked up. Touch → light read 57 to 86 ms on his setup against the probe's 6: measure where it goes before changing anything.

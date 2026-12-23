@@ -5,6 +5,7 @@
 
 import { DB, FEEL } from './db.js';
 import { spineRadius, padFor } from './web.js';
+import { VS_SHAPE, FS_SHAPE, BAKE_SHAPE } from './shapes.js';
 
 const W = DB.story.w, H = DB.story.h;
 
@@ -136,10 +137,16 @@ uniform vec3 uCore;       // the glow pen's core colour (α0.4, the light pen); 
 uniform int uCoreOn;
 uniform float uOp, uSoft, uSeed, uSize, uCoreK, uHaloK, uRimK, uGlowAmp;
 uniform vec2 uRes;
+uniform int uShape;       // 1 when the stroke is a ball or a hexagon (α0.5, js/shapes.js)
 out vec4 o;
+${BAKE_SHAPE}
 void main() {
   ivec2 ip = ivec2(gl_FragCoord.xy);
   vec4 s = texelFetch(uStroke, ip, 0);
+  if (uShape == 1) {
+    o = uTool == 1 ? layGlow(s) : laySolid(s);
+    return;
+  }
   vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   if (uTool == 1) {
     /* the mass is a glass tube: white along its centre line, tinted toward the edge as the glass turns away,
@@ -288,6 +295,7 @@ export class Renderer {
     if (!this.half) throw new Error('This browser cannot keep light in floating buffers.');
     this.p = {
       seg: this.program(VS_SEG, FS_SEG),
+      shape: this.program(VS_SHAPE, FS_SHAPE),
       bake: this.program(VS_FULL, FS_BAKE),
       copy: this.program(VS_FULL, FS_COPY),
       present: this.program(VS_FULL, FS_PRESENT),
@@ -383,6 +391,7 @@ export class Renderer {
   /* a line drawn zoomed in carries its zoom (α0.4.2, his pick: "same size on screen"): its radius in the piece is the
      screen size divided by the zoom; lines without one are as they always were */
   radius(stroke) {
+    if (stroke.tip && stroke.rad) return stroke.rad;      /* a shape keeps its own (α0.5) */
     const [a, b] = DB.sizeRange;
     const r = a * Math.pow(b / a, stroke.size);
     /* zoomed in, never thinner than the hair the piece can still hold (thinner would only turn see-through) */
@@ -391,6 +400,7 @@ export class Renderer {
 
   /* the reach of a stroke's soft profile past its radius */
   pad(stroke, r) {
+    if (stroke.tip && stroke.tool !== 'glow') return 2;   /* a pencil shape feathers inward: nothing past its edge */
     if (stroke.tool === 'glow') return (8 * (stroke.scale || 1) + 0.4 * r) * (0.4 + 1.3 * stroke.softness) * 3.2 + 2;
     if (stroke.tool === 'mesh') return padFor(this.radius(stroke));
     return r * 1.2 * stroke.softness + 2;
@@ -406,6 +416,10 @@ export class Renderer {
 
   /* draws segments [from, to) of a stroke into the stroke buffer */
   drawSegments(stroke, from, to) {
+    if (stroke.tip) {
+      this.drawShape(stroke);
+      return;
+    }
     const gl = this.gl, pts = stroke.pts, w = stroke.w;
     const nPts = pts.length / 2;
     to = Math.min(to ?? nPts - 1, nPts - 1);
@@ -443,6 +457,30 @@ export class Renderer {
     gl.bindVertexArray(null);
     gl.blendEquation(gl.FUNC_ADD);
     gl.disable(gl.BLEND);
+  }
+
+  /* a ball or a hexagon into the stroke buffer (α0.5) */
+  drawShape(stroke) {
+    const gl = this.gl, { p, u } = this.p.shape, r = this.radius(stroke);
+    gl.useProgram(p);
+    gl.uniform2f(u.uRes, W, H);
+    gl.uniform2f(u.uAt, stroke.pts[0], stroke.pts[1]);
+    gl.uniform1f(u.uReach, r + this.pad(stroke, r) + 2);
+    gl.uniform1f(u.uR, r);
+    gl.uniform1f(u.uTurn, stroke.turn || 0);
+    gl.uniform1f(u.uSoft, stroke.softness);
+    gl.uniform1f(u.uScale, stroke.scale || 1);
+    gl.uniform1i(u.uTip, DB.tips.indexOf(stroke.tip));
+    gl.uniform1i(u.uGlow, stroke.tool === 'glow' ? 1 : 0);
+    gl.uniform1i(u.uCoreOn, stroke.core ? 1 : 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.stroke.fb);
+    gl.viewport(0, 0, W, H);
+    gl.disable(gl.BLEND);
+    const bx = this.box(stroke);
+    this.lastBox = this.lastBox ? unionBox(this.lastBox, bx) : bx;
+    gl.bindVertexArray(this.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.bindVertexArray(null);
   }
 
   /* draws strands [from, to) of a mesh stroke: the body by MAX, the stacking count added up */
@@ -512,6 +550,7 @@ export class Renderer {
     { const sr = spineRadius(this.radius(stroke)), q = Math.max(0, Math.min(1, (sr - 1.2) / 2)); gl.uniform1f(u.uSpineK, q * q * (3 - 2 * q)); }
     const tools = { pencil: 0, glow: 1, mesh: 2, shadow: 3, eraser: 4, blend: 5 };
     gl.uniform1i(u.uTool, tools[stroke.tool]);
+    gl.uniform1i(u.uShape, stroke.tip ? 1 : 0);
     const c = hex3(stroke.color);
     gl.uniform3fv(u.uColor, c);
     const coreOn = stroke.tool === 'glow' && !!stroke.core;
@@ -549,6 +588,19 @@ export class Renderer {
     this.drawSegments(stroke, 0);
     this.drawStrands(stroke, 0);
     this.bake(stroke, t);
+  }
+
+  /* one stroke alone, as see-through pixels, n by n: what the pen lays right now, by the pen's own light (α0.5). The stroke
+     sits in the middle of the story's bottom left n by n corner */
+  sample(stroke, n) {
+    const gl = this.gl;
+    const s = Object.assign({}, stroke, { pts: [n / 2, H - n / 2] });
+    this.clear(this.scratch, [0, 0, 0, 0]);
+    this.paintStroke(s, this.scratch);
+    this.copyInto(this.scratch, this.comp, false);
+    const px = this.readPicture(true, n);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return px;
   }
 
   copyInto(src, dst, blend) {
@@ -702,9 +754,9 @@ export class Renderer {
     return out;
   }
 
-  /* the composite turned into 8-bit pixels, top row first. seeThrough keeps light as coverage */
-  readPicture(seeThrough) {
-    const gl = this.gl;
+  /* the composite turned into 8-bit pixels, top row first. seeThrough keeps light as coverage. n: only the bottom left n by n */
+  readPicture(seeThrough, n) {
+    const gl = this.gl, w = n || W, h = n || H;
     const out = this.target('u8');
     const { p, u } = this.p.exp;
     gl.useProgram(p);
@@ -718,12 +770,12 @@ export class Renderer {
     gl.disable(gl.BLEND);
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    const px = new Uint8Array(W * H * 4);
-    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const px = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
     this.free(out);
     /* GL rows run bottom-up; a picture runs top-down */
-    const flipped = new Uint8ClampedArray(W * H * 4), row = W * 4;
-    for (let y = 0; y < H; y++) flipped.set(px.subarray((H - 1 - y) * row, (H - y) * row), y * row);
+    const flipped = new Uint8ClampedArray(w * h * 4), row = w * 4;
+    for (let y = 0; y < h; y++) flipped.set(px.subarray((h - 1 - y) * row, (h - y) * row), y * row);
     return flipped;
   }
 }

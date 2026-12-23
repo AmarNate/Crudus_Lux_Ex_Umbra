@@ -6,6 +6,7 @@ import { Guide } from './guide.js';
 import { askMotion } from './link.js';
 import { scanCode, unlockDirect } from './scan.js';
 import { PATCHES } from './patches.js';
+import { tipOf } from './shapes.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = DB.story.w;
@@ -489,7 +490,7 @@ export class UI {
 
   /* steady for this stroke: only in pen mode, only when raised above zero; null means every point goes straight through */
   steadyFor(tool) {
-    if (!this.pen) return null;
+    if (!this.pen || tipOf(tool, this.app.settings(tool))) return null;      /* a shape has no waves to calm (α0.5) */
     const v = (this.app.settings(tool).steady) || 0;
     if (v <= 0) return null;
     return new Steady(v, W / this.frame.sw / this.view.z);   /* zoomed in, a screen point is fewer story pixels (α0.4.2) */
@@ -639,6 +640,7 @@ export class UI {
       x0 = e.clientX;
       y0 = e.clientY;
       if (onHold) timer = setTimeout(() => {
+        if (this.pid !== undefined) return;      /* a line is under way: a finger resting on a lamp opens nothing under it (α0.5) */
         held = true;
         /* the lift that ends a hold is not a tap, wherever it lands after the chamber is redrawn */
         const id = e.pointerId;
@@ -973,10 +975,12 @@ export class UI {
     } else {
       el('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: paint, 'stroke-width': 1.4, 'stroke-dasharray': '2.5 3', filter: f }, g);
     }
+    const tip = tipOf(t.id, this.app.settings(t.id));
+    if (tip) this.tipMark(tip, x + 9, y - 10, 4.6, paint, g);       /* the lamp shows it holds a shape (α0.5) */
     if (live) {
       const hit = el('circle', { cx: x, cy: y, r: DB.shelf.target / 2 / DB.shelf.scale, fill: 'transparent', 'data-hit': 'tool-' + t.id }, g);
       this.press(hit,
-        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.mode = 'rest'; this.showNote(DB.toolNames[t.id], 'shelf'); },
+        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.mode = 'rest'; this.showNote(penName(this.app.piece), 'shelf'); },
         () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.setMode('strings'); },
         true);
     }
@@ -1119,12 +1123,17 @@ export class UI {
   strings() {
     const app = this.app, tool = app.piece.tool, s = app.settings(tool), c = app.piece.color;
     const lampC = (tool === 'shadow' || tool === 'eraser' || tool === 'blend' || c === '#000000') ? DB.lamp.catch : lampOf(c);
-    const names = this.pen ? DB.strings[tool].concat(['steady']) : DB.strings[tool];
+    const tip = tipOf(tool, s);
+    /* a shape has no tail to thin and no waves to calm: only the strings that do something rise (α0.5) */
+    const names = (this.pen ? DB.strings[tool].concat(['steady']) : DB.strings[tool]).filter(n => !tip || !['taper', 'steady'].includes(n));
     const t = this.tools.find(x => x.id === tool);
     const left = DB.lux.includes(tool);
-    const gap = 62, n = names.length, panelW = gap * (n - 1) + 64;
+    /* on the narrowest phones the strings stand closer, so the dab and its core chip keep their room (α0.5) */
+    const n = names.length, gap = Math.min(62, (this.vw - this.sl - this.sr - 132) / Math.max(1, n - 1)), panelW = gap * (n - 1) + 64;
     const x0 = left ? this.sl + 18 : this.vw - this.sr - 18 - panelW;   /* the safe sides count when sideways (α0.4) */
-    const y0 = t.y - 46, y1 = Math.max(this.vt + 120, t.y - 300);
+    /* upright, the tips stand above the strings: on a short screen the strings give way to them (α0.5) */
+    const room = DB.tipped.includes(tool) && !this.land ? 206 : 120;
+    const y0 = t.y - 46, y1 = Math.max(this.vt + room, t.y - 300);
     const T = this.T();
     this.membrane(x0, y1 - 36, panelW, (y0 - y1) + 46, lampC);
     names.forEach((name, i) => {
@@ -1172,8 +1181,10 @@ export class UI {
     const svgRoot = this.svg;
     this.svg = el('g', { 'data-tour': 'dab' }, svgRoot);
     const rad = Math.min(30, Math.max(0.5, DB.sizeRange[0] * Math.pow(DB.sizeRange[1] / DB.sizeRange[0], s.size) * scale));
-    const dx = left ? x0 + panelW + 40 : x0 - 40, dy = y1 + 30;
-    if (tool === 'glow') {
+    /* on the narrowest phones in pen mode the dab and the core chip draw in, so the chip stays on the screen (α0.5) */
+    const dx = left ? Math.min(x0 + panelW + 40, this.vw - this.sr - 23) : x0 - 40, dy = y1 + 30;
+    if (tip) this.shapeDab(tool, s, tip, dx, dy);
+    else if (tool === 'glow') {
       /* neon: faint halo, the colour edge with its tight glow, the white tube */
       el('circle', { cx: dx, cy: dy, r: rad + 3 + 6 * s.softness, fill: dabC, 'fill-opacity': 0.22 * s.opacity, filter: 'url(#gWide)' }, this.svg);
       el('circle', { cx: dx, cy: dy, r: rad, fill: dabC, 'fill-opacity': s.opacity, filter: 'url(#gTight)' }, this.svg);
@@ -1201,6 +1212,89 @@ export class UI {
     el('circle', { cx: dx, cy: dy, r: 16, fill: 'none', stroke: 'none' }, this.svg);
     this.svg = svgRoot;
     if (tool === 'glow') this.coreChip(dx, dy + 60, s, lampC);
+    if (DB.tipped.includes(tool)) this.tips(s, x0, y1 - 36, dx + 44, lampC);
+  }
+
+  /* ---------- the tips (α0.5): what a light pen lays: a line, a ball, a hexagon ---------- */
+
+  /* a small membrane over the strings; sideways, where there is no room above, beside the dab. left, foot: where it stands
+     upright; side: where it starts sideways */
+  tips(s, left, foot, side, lampC) {
+    const w = 208, hh = 100, T = this.T(), now = s.tip || 'line';
+    const above = !this.land;
+    const x0 = above ? left : Math.min(side, this.vw - this.sr - w - 8), y0 = above ? foot - 14 - hh : foot;
+    this.membrane(x0, y0, w, hh, lampC);
+    DB.tips.forEach((tip, i) => {
+      const x = x0 + 36 + i * 68, y = y0 + 28, on = tip === now;
+      const c = on ? lampOf(mix(lampC, '#ffffff', 0.35)) : T.text;
+      const g = el('g', { role: 'button', 'aria-label': 'tip: ' + tip, 'aria-pressed': String(on) }, this.svg);
+      if (tip === 'line') {
+        el('path', { d: `M${x - 9} ${y + 7} Q${x - 2} ${y - 9} ${x + 9} ${y - 6}`, stroke: c, 'stroke-width': 2.6, 'stroke-linecap': 'round', fill: 'none', filter: on ? 'url(#gTight)' : null }, g);
+      } else this.tipMark(tip, x, y, 10, on ? this.tipLight(x, y, lampC) : this.tipLight(x, y, DB.lamp.dim), g, on);
+      el('text', { x, y: y0 + 58, 'font-size': 12, fill: c, 'text-anchor': 'middle' }, g).textContent = tip;
+      const hit = el('rect', { x: x - 30, y: y0 + 6, width: 60, height: 58, fill: 'transparent', 'data-hit': 'tip-' + tip }, g);
+      this.press(hit, () => this.pickTip(s, tip));
+    });
+    const say = now === 'line' ? 'draws where you go' : 'touch, drag out, go round, lift';
+    el('text', { x: x0 + w / 2, y: y0 + 84, 'font-size': 11, fill: T.text, 'text-anchor': 'middle', 'data-tip-say': '1' }, this.svg).textContent = say;
+  }
+
+  pickTip(s, tip) {
+    if (tip === 'line') delete s.tip;
+    else s.tip = tip;
+    this.app.scheduleSave();
+    this.render();
+  }
+
+  /* light falling across a small shape from its top left, in one colour */
+  tipLight(x, y, c) {
+    const id = 'tl' + (this.gid++);
+    const g = el('radialGradient', { id, gradientUnits: 'userSpaceOnUse', cx: x - 4, cy: y - 4.5, r: 17 }, this.defs);
+    el('stop', { offset: 0, 'stop-color': lampOf(mix(c, '#ffffff', 0.4)) }, g);
+    el('stop', { offset: 0.4, 'stop-color': c }, g);
+    el('stop', { offset: 1, 'stop-color': mix(c, '#000000', 0.85) }, g);
+    return `url(#${id})`;
+  }
+
+  /* a ball or a hexagon, small: on a tip's place in the strings and on the pen's lamp */
+  tipMark(tip, x, y, r, paint, g, lit) {
+    const f = lit ? 'url(#gTight)' : 'url(#gSoft)';
+    if (tip === 'ball') {
+      el('circle', { cx: x, cy: y, r, fill: paint, filter: f }, g);
+      return;
+    }
+    const at = (k, i) => `${x + k * r * Math.sin(i * Math.PI / 3)} ${y - k * r * Math.cos(i * Math.PI / 3)}`;
+    const ring = k => 'M' + [0, 1, 2, 3, 4, 5].map(i => at(k, i)).join(' L') + ' Z';
+    el('path', { d: ring(1.08), fill: paint, filter: f }, g);
+    if (r < 8) return;
+    const seams = ring(0.56) + [0, 1, 2, 3, 4, 5].map(i => ` M${at(0.56, i)} L${at(1.08, i)}`).join('');
+    el('path', { d: seams, stroke: '#000', 'stroke-opacity': 0.45, 'stroke-width': 0.9, fill: 'none' }, g);
+  }
+
+  /* what a tap would lay right now, made by the pen itself, so the dab is the real light and not a drawing of it. Kept until
+     something about the pen changes */
+  shapeDab(tool, s, tip, x, y) {
+    const c = this.app.piece.color, n = 360, k = this.frame.sw / W, r = this.app.r;
+    const key = [tool, tip, c, s.size, s.softness, s.opacity, s.core].join();
+    if (this.app.live) return;             /* making it borrows the buffers the line is drawn in */
+    if (!this.dab || this.dab.key !== key) {
+      const op = { k: 'stroke', tool, tip, color: c, size: s.size, softness: s.softness, opacity: s.opacity, seed: 0, turn: DB.shape.turn[tip] };
+      if (tool === 'glow' && s.core) op.core = s.core;
+      op.rad = Math.min(30 / k, r.radius(op));
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = n;
+      const g = cv.getContext('2d');
+      g.putImageData(new ImageData(r.sample(op, n), n, n), 0, 0);
+      const fade = g.createRadialGradient(n / 2, n / 2, n * 0.3, n / 2, n / 2, n / 2);       /* a wide glow ends softly */
+      fade.addColorStop(0, '#000');
+      fade.addColorStop(1, 'transparent');
+      g.globalCompositeOperation = 'destination-in';
+      g.fillStyle = fade;
+      g.fillRect(0, 0, n, n);
+      this.dab = { key, url: cv.toDataURL() };
+      this.app.request();
+    }
+    el('image', { href: this.dab.url, x: x - n * k / 2, y: y - n * k / 2, width: n * k, height: n * k, 'pointer-events': 'none', 'data-dab': tip }, this.svg);
   }
 
   /* the light pen (α0.4, after Instagram's): the glow pen's core colour. White is the neon; black or any colour is a
@@ -1741,6 +1835,12 @@ export class UI {
       ].join('\n');
     }
   }
+}
+
+/* the pen in hand by name, with its shape when it holds one (α0.5) */
+export function penName(piece) {
+  const tip = tipOf(piece.tool, piece.tools[piece.tool] || {});
+  return (DB.toolNames[piece.tool] || piece.tool) + (tip ? ' · ' + tip : '');
 }
 
 /* a PC's six letters, as the PC shows them */

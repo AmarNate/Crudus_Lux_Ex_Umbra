@@ -173,7 +173,7 @@ export class Keep {
 
   /* a kept piece, read: null when it must be left alone. A damaged one is copied aside whole before anything is mended */
   async receive(got) {
-    if (got.piece.v > 1) {
+    if (got.piece.v > DB.piece.shapes) {
       this.closed = true;
       this.say({ why: 'newer' });
       return null;
@@ -361,6 +361,11 @@ function soundOp(op) {
   fix('w', w => nums(w) && w.length === op.pts.length / 2, null);
   fix('core', hex);
   fix('scale', num);
+  fix('tip', t => DB.tips.includes(t) && t !== 'line' && DB.tipped.includes(op.tool));
+  if (op.tip) {
+    fix('rad', r => num(r) && r > 0);
+    fix('turn', num, DB.shape.turn[op.tip]);
+  }
   fix('strands', s => nums(s) && s.length % 8 === 0);               /* woven again from its line */
   return mended;
 }
@@ -405,6 +410,7 @@ function soundTools(kept) {
     const d = FEEL.defaults[t], own = Object.assign({}, d, kept && kept[t]);
     for (const k in d) if (num(d[k]) && !num(own[k])) own[k] = d[k];
     if (own.core && !hex(own.core)) delete own.core;
+    if (own.tip && !(DB.tipped.includes(t) && DB.tips.includes(own.tip))) delete own.tip;
     out[t] = own;
   }
   return out;
