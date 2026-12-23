@@ -13,7 +13,7 @@
   [
    "the code holds the app and the PC's name",
    "PASS",
-   "http://127.0.0.1:8000/#link=culx8mqysk"
+   "http://127.0.0.1:8000/#link=culxuwfktd"
   ],
   [
    "the phone links to the PC",
@@ -43,7 +43,7 @@
   [
    "a mesh line (its web and seed): the same picture",
    "PASS",
-   "2036322581 / 2036322581"
+   "230771527 / 230771527"
   ],
   [
    "the pen follows",
@@ -58,12 +58,12 @@
   [
    "a pencil line in sapphire: the same picture",
    "PASS",
-   "3358885726 / 3358885726"
+   "4179446204 / 4179446204"
   ],
   [
    "a line drawn zoomed in (\u03b10.4.2): the same picture, the PC on the whole piece",
    "PASS",
-   "3663431937 / 3663431937"
+   "1265493067 / 1265493067"
   ],
   [
    "the PC never zooms",
@@ -73,27 +73,27 @@
   [
    "a blend line (\u03b10.4.2): the same melt on both",
    "PASS",
-   "2252494828 / 2252494828"
+   "4217232351 / 4217232351"
   ],
   [
    "a ball under the finger: the PC shows the very same one",
-   "FAIL",
-   "[[\"ball\", 226.4, -0.5585, 1147762430], [\"ball\", 226.4, -0.5586, 1070599657]]"
+   "PASS",
+   "[[\"ball\", 226.4, -0.5586, 432881852], [\"ball\", 226.4, -0.5586, 432881852]]"
   ],
   [
    "a ball laid (pencil): the same picture",
    "PASS",
-   "1147762430 / 1147762430"
+   "432881852 / 432881852"
   ],
   [
    "a hexagon under the finger: the PC shows the very same one",
-   "FAIL",
-   "[[\"hexagon\", 226.4, -0.5585, 1367652685], [\"hexagon\", 226.4, -0.5586, 154971330]]"
+   "PASS",
+   "[[\"hexagon\", 226.4, -0.5586, 1294475297], [\"hexagon\", 226.4, -0.5586, 1294475297]]"
   ],
   [
    "a hexagon laid (glow): the same picture",
    "PASS",
-   "1367652685 / 1367652685"
+   "1294475297 / 1294475297"
   ],
   [
    "the PC speaks the shapes too, so the phone asks for no reload",
@@ -108,22 +108,22 @@
   [
    "a tap is a dot on both",
    "PASS",
-   "4250415421 / 4250415421"
+   "3948940509 / 3948940509"
   ],
   [
    "undo twice: the same picture",
    "PASS",
-   "1147762430 / 1147762430"
+   "432881852 / 432881852"
   ],
   [
    "redo: the same picture",
    "PASS",
-   "1367652685 / 1367652685"
+   "1294475297 / 1294475297"
   ],
   [
    "a new layer with a line: the same picture",
    "PASS",
-   "2767456762 / 2767456762"
+   "3947702298 / 3947702298"
   ],
   [
    "the layers follow",
@@ -247,7 +247,7 @@
   ]
  ],
  "totals": {
-  "PASS": 47,
-  "FAIL": 2
+  "PASS": 49,
+  "FAIL": 0
  }
 }
