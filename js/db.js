@@ -1,12 +1,12 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.5';
+export const VERSION = 'α0.6';
 
 export const DB = {
   /* the piece's own version: 1, or 2 as soon as a shape is in it (α0.5), so an app from before the shapes never draws one
      wrong and saves over it */
-  piece: { plain: 1, shapes: 2 },
+  piece: { plain: 1, shapes: 2, flat: 3 },   /* 3: a flat shape is in it (α0.6) */
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
   layerCap: 12,                               /* the most layers ever offered; the phone's own ceiling is measured under it */
   tools: ['pencil', 'glow', 'blend', 'mesh', 'shadow', 'eraser'],   /* the blend brush: α0.4.2, his ask for a gradient between colours */
@@ -29,11 +29,18 @@ export const DB = {
   /* which strings each pen carries (DESIGN.md: pen settings) */
   /* the tips (α0.5, his ask: "change the pen shape … stamp a little hexagon or a ball"): what a light pen lays. line is the
      pen as it always was. One more shape is one entry here, its light in js/shapes.js, its glyph in js/ui.js */
-  tips: ['line', 'ball', 'hexagon'],
+  tips: ['line', 'ball', 'hexagon', 'disc', 'ring', 'plate', 'eye'],
+  /* the flat ones (α0.6, his words: "just 2D pen shapes too … bokeh can only be 2D"): light out of focus is printed in the shape
+     of the lens's opening, so it has no side to turn. disc: the lens wide open. ring: a mirror lens. plate: a hexagon, six
+     blades half closed. eye: a cat's eye, what a disc becomes near the edge of a photo */
+  flat: ['disc', 'ring', 'plate', 'eye'],
+  tipNames: { plate: 'hexagon', eye: 'cat\'s eye' },      /* where the word on the screen isn't the name in here */
   tipped: ['pencil', 'glow'],                 /* the pens that carry a tip */
   /* turn: which way a shape faces when it is only tapped, in radians, upright on the screen (0 right, -1.57 up); most: the widest
      radius a drag can give, in story pixels */
-  shape: { turn: { ball: -2.2, hexagon: -1.5708 }, most: 2400 },
+  shape: { turn: { ball: -2.2, hexagon: -1.5708, disc: 0, ring: 0, plate: -1.5708, eye: 0 }, most: 2400 },
+  /* a flat shape has no tail and no waves; it has a rim instead: how much of its light gathers at its edge (α0.6) */
+  tipDrops: ['taper', 'steady'],
   strings: {
     pencil: ['size', 'softness', 'opacity', 'taper'],
     glow: ['size', 'softness', 'opacity', 'taper'],
@@ -135,7 +142,7 @@ export const DB = {
     nameTries: 3,
     nameMs: 2000,
     darkMs: 5000,
-    speaks: 2                       /* 2: the shapes (α0.5) */
+    speaks: 3                       /* 2: the shapes (α0.5); 3: the flat ones (α0.6) */
   },
   /* the PC (α0.4, statute Art. 8): a fixed 1920 x 1080 stage scaled to the window; every piece at its seat.
      frame: the story frame's height upright; wide: its width when the phone is held sideways (the frame turns with it) */
@@ -153,8 +160,8 @@ export const DB = {
 /* Tuning: Claude's starting values, to be set by feel on Nate's phone. Each is a number between 0 and 1 unless named. */
 export const FEEL = {
   defaults: {
-    pencil: { size: 0.467, softness: 0.0, opacity: 1.0, taper: 0.0, steady: 0.0 },
-    glow:   { size: 0.529, softness: 0.45, opacity: 0.85, taper: 0.0, steady: 0.0 },
+    pencil: { size: 0.467, softness: 0.0, opacity: 1.0, taper: 0.0, steady: 0.0, rim: 0.35 },
+    glow:   { size: 0.529, softness: 0.45, opacity: 0.85, taper: 0.0, steady: 0.0, rim: 0.35 },
     /* catch starts at zero: he raises it when the piece wants it */
     mesh:   { size: 0.749, softness: 0.0, opacity: 0.6, taper: 0.0, catch: 0.0, steady: 0.0 },
     /* the blend brush (α0.4.2): opacity is its strength, softness how gently its edge fades into what it leaves alone */

@@ -10,7 +10,7 @@
 
 import { DB, VERSION } from './db.js';
 import { PCLink, loadScript } from './link.js';
-import { tipOf } from './shapes.js';
+import { stringsOf } from './shapes.js';
 import { lampOf, mix, penName } from './ui.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -193,8 +193,7 @@ export class PCView {
     add('circle', { cx: 150, cy: 60, r: 38, fill: lamp, 'fill-opacity': 0.12 });
     add('circle', { cx: 150, cy: 60, r: 20, fill: lamp, 'fill-opacity': 0.35 });
     add('circle', { cx: 150, cy: 60, r: 11, fill: mix(lamp, '#ffffff', 0.45) });
-    const tip = tipOf(p.tool, p.tools[p.tool] || {});
-    const names = (DB.strings[p.tool] || []).filter(n => !tip || n !== 'taper'), vals = p.tools[p.tool] || {};
+    const vals = p.tools[p.tool] || {}, names = stringsOf(p.tool, vals, false);
     names.forEach((n, i) => {
       const y = 130 + i * 26, v = Math.max(0, Math.min(1, vals[n] || 0));
       add('line', { x1: 40, y1: y, x2: 260, y2: y, stroke: DB.lamp.off, 'stroke-width': 1.5, 'stroke-linecap': 'round' });

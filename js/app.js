@@ -5,6 +5,7 @@ import { Renderer } from './gl.js';
 import { askToKeep, getSetting, setSetting, newestKnown } from './store.js';
 import { Keep } from './keep.js';
 import { UI } from './ui.js';
+import { Chamber } from './chamber.js';
 import * as web from './web.js';
 import * as shapes from './shapes.js';
 import { Home } from './home.js';
@@ -175,6 +176,7 @@ export const app = {
     const tip = shapes.tipOf(tool, s);
     if (tip) {
       const f = this.ui.frame;
+      if (shapes.isFlat(tip)) spec.rim = s.rim === undefined ? FEEL.defaults[tool].rim : s.rim;
       Object.assign(spec, { tip, taper: 0, slop: shapes.slopFor(W / f.sw / (this.zoom || 1)), turn: shapes.facing(tip, f.turn) });
     }
     if (this.zoom > 1) spec.scale = Math.round(1e4 / this.zoom) / 1e4;   /* drawn zoomed in: the same size on screen (α0.4.2) */
@@ -218,6 +220,7 @@ export const app = {
     if (s.core) op.core = s.core;
     if (s.scale) op.scale = s.scale;
     if (s.tip) Object.assign(op, { tip: s.tip, rad: s.rad, turn: s.turn });
+    if (s.rim !== undefined) op.rim = s.rim;
     if (s.tool === 'mesh') { op.catch = s.catch; op.strands = s.strands.map((v, i) => i % 8 < 6 ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000); }
     const L = this.layer(op.layer);
     if (L) { this.r.beginStroke(); this.r.drawSegments(op, 0); this.r.drawStrands(op, 0); this.r.bake(op, L.t); }
@@ -234,6 +237,9 @@ export const app = {
     if (this.link) this.link.liveCancel();
     this.changed(false);
   },
+
+  /* a mesh stroke gets its strands (the pen's room shows one before it is ever drawn, α0.6) */
+  weave(op) { ensureWeb(this.r, op); },
 
   /* a laid stroke painted onto its layer (α0.4: the PC paints what the phone laid) */
   paintOp(op) {
@@ -296,7 +302,8 @@ export const app = {
   /* the piece as it is kept: everything but the light on the phone's graphics */
   plain() {
     const p = this.piece;
-    const v = [...p.ops, ...p.redo].some(op => op.tip) ? DB.piece.shapes : DB.piece.plain;
+    const tips = [...p.ops, ...p.redo].map(op => op.tip).filter(Boolean);
+    const v = tips.some(shapes.isFlat) ? DB.piece.flat : tips.length ? DB.piece.shapes : DB.piece.plain;
     return Object.assign({}, p, { v, layers: p.layers.map(meta), ops: p.ops.slice(), redo: p.redo.slice() });
   },
   /* something about the keeping changed: the build page's numbers follow */
@@ -515,7 +522,9 @@ async function start() {
     startPC();
     return;
   }
-  window.__home = new Home(); /* the home comes up first, on every open; the chamber loads under it */
+  const lux = new Chamber(document.getElementById('lux'));   /* the chamber's light (α0.6), the home's too */
+  window.__lux = lux;
+  window.__home = new Home(lux); /* the home comes up first, on every open; the chamber loads under it */
   const canvas = document.getElementById('art');
   try { app.r = new Renderer(canvas); }
   catch (e) { window.__home.dismiss(true); document.getElementById('fail').textContent = String(e.message || e); document.getElementById('fail').hidden = false; return; }
@@ -529,7 +538,7 @@ async function start() {
   app.stats.coalesced = typeof PointerEvent !== 'undefined' && 'getCoalescedEvents' in PointerEvent.prototype;
   app.link = new PhoneLink(app, { getSetting, setSetting });
   const tone = getSetting('tone', DB.defaultTone);
-  app.ui = new UI(app, { tone: DB.tones[tone] ? tone : DB.defaultTone, setSetting, getSetting, version: VERSION });
+  app.ui = new UI(app, { lux, tone: DB.tones[tone] ? tone : DB.defaultTone, setSetting, getSetting, version: VERSION });
   app.changed(false);
   linkOpened();
   window.addEventListener('hashchange', linkOpened);

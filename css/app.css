@@ -17,13 +17,33 @@ html, body {
 
 #safe { position: fixed; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); visibility: hidden; pointer-events: none; }
 
-#art { position: fixed; touch-action: none; display: block; transform-origin: 50% 50%; }
+#art { position: fixed; touch-action: none; display: block; transform-origin: 50% 50%; transition: transform .5s cubic-bezier(.2, .85, .2, 1); }
+/* stepped back beside an open menu (α0.6): a print standing in the dark, its edge just catching the light */
+#art.back { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--pen) 45%, var(--edge)), 0 0 60px color-mix(in srgb, var(--pen) 22%, transparent); border-radius: 3px; }
+
+/* the chamber's light (α0.6): under the words and the touch areas, over the drawing. While the home is up it covers everything */
+#lux { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+body.home #lux { z-index: 49; }
+body.home #chrome, body.home #panel { opacity: 0; pointer-events: none; }
+body.drawing #lux { visibility: hidden; }
+/* a big pen's glow runs past the swash's room: it fades there instead of being cut */
+#swash {
+  position: fixed; pointer-events: none; animation: develop .45s ease both;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent), linear-gradient(transparent, #000 5%, #000 95%, transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent) intersect, linear-gradient(transparent, #000 5%, #000 95%, transparent);
+}
+#swash[hidden] { display: none; }
+@keyframes develop { from { opacity: 0; clip-path: inset(-20px 100% -20px 0); } to { opacity: 1; clip-path: inset(-20px -20px -20px -20px); } }
 
 #chrome { position: fixed; left: 0; top: 0; pointer-events: none; touch-action: none; transition: opacity .25s ease; }
 #chrome text { font-family: inherit; user-select: none; }
 
+#chrome .enter { animation: come-up .32s ease .14s both; }
+@keyframes come-up { from { opacity: 0; } }
+
 /* finger down: every lamp goes out */
-body.drawing #chrome, body.drawing #panel, body.drawing #readout { opacity: 0; pointer-events: none; transition: none; }
+body.drawing #chrome, body.drawing #panel, body.drawing #folding, body.drawing #unfolding, body.drawing #readout { opacity: 0; pointer-events: none; transition: none; }
 /* α0.4.1: the menus vanish at once when a line starts (no fade running under the pen), and each is its own layer for
    the phone to fade, so the glows in them are not redrawn every frame of the fade back */
 #chrome, #panel, #readout { will-change: opacity; }
@@ -122,7 +142,8 @@ textarea::placeholder { color: var(--head); }
 .picture .opt { justify-content: center; }
 
 /* ---------- the home (α0.1.2): the diamond drawing itself out of the Core; shown on every open, gone on "draw" ---------- */
-#home { position: fixed; inset: 0; z-index: 50; background: #000; --words: 0; transition: opacity .4s ease; touch-action: none; }
+#home { position: fixed; inset: 0; z-index: 50; background: none; --words: 0; transition: opacity .4s ease; touch-action: none; }
+#home.plain { background: #000; }
 #home canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #home.gone { opacity: 0; pointer-events: none; }
 .home-name {
@@ -135,6 +156,7 @@ textarea::placeholder { color: var(--head); }
   font-size: 18px; letter-spacing: .04em; color: #ff8fb5; opacity: var(--words);
   text-shadow: 0 0 10px rgba(255, 79, 138, .55);
 }
+#home.gone .home-go { transform: scale(1.12); transition: transform .35s ease; }
 .home-go::after {
   content: ''; position: absolute; left: 38px; right: 38px; bottom: 12px; height: 1.5px; border-radius: 1px;
   background: linear-gradient(90deg, transparent, #3f6b70 12%, #ff4f8a 50%, #3f6b70 88%, transparent);
@@ -220,7 +242,7 @@ button.lit { color: var(--pen-text, #e07aa0); position: relative; padding-bottom
 
 
 /* ---------- the big screen (α0.4): the PC's own layout on a fixed 1920 x 1080 stage (DESIGN.md rule 17) ---------- */
-body.pc #chrome, body.pc #panel, body.pc #readout { display: none; }
+body.pc #chrome, body.pc #panel, body.pc #readout, body.pc #lux { display: none; }
 .pc-stage { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; }
 body.pc #art { position: absolute; transform-origin: 50% 50%; transition: transform .35s ease; }
 /* depth only outside the drawing: the floor carries the pen's colour at its lowest, the ceiling the deep teal; behind the frame it is black */
@@ -268,3 +290,31 @@ body.pad #art { opacity: 0; }
 .patch.now .pv, .patch.open .pt { color: var(--pen-text, #e07aa0); }
 .patch .pd { font-size: 11px; color: var(--head); margin-left: auto; letter-spacing: .03em; }
 .patches p { margin: 2px 0 8px 54px; font-size: 13px; }
+
+/* ---------- the menus as sheets of dark glass (α0.6, DESIGN.md rule 30) ----------
+   A menu unfolds from the wall its lamp stands on: each sheet swings in on its edge, one after another, and the light runs
+   once along its lit side as it lands. Closing, the whole stack folds back; the real one is already gone, so nothing waits. */
+#panel.arriving { opacity: 0; transition: none; }
+#unfolding > * { transform-origin: 100% 50%; animation: unfold .5s cubic-bezier(.18, .9, .24, 1.04) both; animation-delay: calc(var(--i, 0) * 42ms); }
+#unfolding.mode-guide > * { transform-origin: 50% 0; animation-name: drop-in; }
+#unfolding > .mem::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--pen, #d12d69) 34%, transparent) 50%, transparent 65%) 130% 0 / 260% 100% no-repeat;
+  animation: glint .6s ease-out both; animation-delay: calc(var(--i, 0) * 42ms + 160ms);
+}
+#folding, #unfolding { perspective: 900px; position: fixed; width: 204px; right: 12px; overflow: hidden; pointer-events: none; }
+:is(#folding, #unfolding):is(.mode-guide, .mode-picture) { left: 12px; right: 12px; width: auto; }
+#folding > * { transform-origin: 100% 50%; animation: fold .24s ease-in both; }
+#folding.mode-guide > * { transform-origin: 50% 0; animation-name: rise-out; }
+@keyframes unfold { from { opacity: 0; transform: translateX(26px) rotateY(-68deg); } to { opacity: 1; transform: none; } }
+@keyframes fold { to { opacity: 0; transform: translateX(18px) rotateY(-58deg); } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-18px) rotateX(-52deg); } to { opacity: 1; transform: none; } }
+@keyframes rise-out { to { opacity: 0; transform: translateY(-14px) rotateX(-40deg); } }
+@keyframes glint { to { background-position: -60% 0; } }
+.opt i, .sw, .eye, .lock { transition: box-shadow .25s ease, background-color .25s ease, width .25s ease, height .25s ease, color .25s ease; }
+.opt:active i, .sw:active, .eye:active, .lock:active { transform: scale(.82); }
+
+@media (prefers-reduced-motion: reduce) {
+  #art { transition: none; }
+  #swash { animation: none; }
+}

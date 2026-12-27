@@ -1,5 +1,30 @@
 # Changelog
 
+## α0.6 · raw light, folded shadow · 27 Dec 2026
+
+What was asked (27 Dec, right after the Scripture Forge): "You're officialy overhauling layout and animations for the other apps that are important", Crudus Lux first; and "for Lux, can we ad just 2 d pen shapes too? Cause like i maybe want to create bokeh and bokeh can only be 2d can't be 3d".
+
+What the test before touching showed: α0.5 untouched, every function 196 pass, 0 fail, 7 his hands; shapes 38; sideways 38; keeping 47.
+
+What was done:
+- **The chamber's light** (`js/chamber.js`, `js/chamber-glsl.js`, new). A second WebGL canvas between the drawing and the words. The lamps are solid things (signed distance shapes, one small square of screen each) lit by the Core; the basin is folded black satin; the colours are drops of one liquid; the strings are drawn there too. The interface still places everything and owns every touch area; at the end of each render it hands the light a description of the scene, and the light eases from what was to what is.
+- **Movement**: the light runs from the Core to the pen picked; the colours are thrown out of the Core and fall back into it, and the new colour rolls out through the folds; strings rise one after another and hum when let go; undo and redo turn; the eraser's pieces, the drops, the sheets and the book each have their own small movement.
+- **The home** is drawn by the same light: raw rays on the left, cloth in its mesh on the right. "draw" parts them and the light falls to its seat.
+- **It stays out of the way**: gone at once when a line starts, back 0.09 s after the lift, only drawn while something moves, sharper once it holds still. The plain drawn lamps of α0.5 stay as the stand-in when a screen's graphics are taken away. The build page says which of the two is on.
+- **A pen's room** without boxes: a swash laid by the pen itself (`js/swash.js`), the tips in one row, the strings across the screen.
+- **Layers, save, the link**: the drawing steps back beside them. Menus unfold as sheets; the real menu is in place from the first moment and a copy does the unfolding, so a tap never misses.
+- **Flat shapes**: disc, ring, hexagon, cat's eye, on the pencil and the glow pen, with a string of their own, rim. A piece with one in it says version 3, so an app from before α0.6 refuses to save over it; an older page on the PC is told to reload.
+
+Not touched: every line of every pen (finger identity), the ball and the hexagon, keeping, the link itself, the PC's own layout.
+
+**The cold review** (somebody who didn't build it, running it) found ten, all fixed, each with its own check line: a tap in the dark beside a menu no longer closed it; turned sideways with a menu open, a lit frame stayed round the drawing; squares written as powers, which some phones' graphics answer with no number at all; the graphics lost on the way in from the home left the chamber unseen; the picture to press and hold vanished on a redraw; a black pencil showed nothing over its strings; a lamp touched on the way in opened a menu nobody could see; "draw" tapped before the app had loaded froze the diamond; the basin bounced when redrawn mid-slide; with reduced motion the drawing showed through behind the home. The checks found one more before it: menus could not be pressed while they unfolded. And filming it found one that α0.5 has too: when the screen was drawn again between a press and its lift (a pen's name running out does it), the tap was lost and the pen's strings opened by themselves.
+
+Browser guidance: none looked up for this one; built from the app's own engine and from what the Scripture Forge taught.
+
+Checks, all on the version that ships: the chamber's light (new, `tools/chamber_check.py`) 35 pass; every function 195 pass, 0 fail, 7 his hands (α0.5's 196: two lines about the boxes round the strings and the satin paint became one, the satin now lives in the chamber check); the shapes 47; sideways 38; keeping 47; the link 49; the link when things go wrong 33; finger drawing pixel for pixel against α0.5. ESLint: no new findings (166, as before), none in the new files. Stylelint clean.
+
+His hands: how smooth it runs on the iPhone (the build page has the numbers for lines), and how the bokeh feels under the pen.
+
 ## α0.5 · the shapes · 23 Dec 2026
 
 What was asked (23 Dec): "maybe we could also add an option to … change the pen shape", "I could stamp a little like example hexagon or like a ball, but then we could have it like feather from the edges, so when you animate it, it can look like … 3D but on 2D". For keyframes: he draws one moment of a song in layers, Claude animates the seconds after it. The first one: a little ball of light, energy lines round it, growing.

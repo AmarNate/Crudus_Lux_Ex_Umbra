@@ -6,7 +6,8 @@ import { Guide } from './guide.js';
 import { askMotion } from './link.js';
 import { scanCode, unlockDirect } from './scan.js';
 import { PATCHES } from './patches.js';
-import { tipOf } from './shapes.js';
+import { isFlat, stringsOf, tipOf } from './shapes.js';
+import { preview } from './swash.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = DB.story.w;
@@ -48,6 +49,8 @@ export class UI {
   constructor(app, opts) {
     this.app = app;
     this.opts = opts;
+    this.lux = opts.lux;                          /* the chamber's light (α0.6): it draws the lamps, this places them */
+    this.lux.onLost = () => this.render();        /* the graphics went or came back: the drawn lamps stand in meanwhile */
     this.tone = opts.tone;
     this.mode = 'rest';          /* rest | strings | colours | ramp | layers | save | guide | picture */
     this.rampBase = null;
@@ -59,6 +62,7 @@ export class UI {
     this.svg = document.getElementById('chrome');
     this.panel = document.getElementById('panel');
     this.canvas = document.getElementById('art');
+    this.swash = document.getElementById('swash');
     this.readoutEl = document.getElementById('readout');
     this.app.r.bright = opts.getSetting('bright', 1);
     this.applyTone();
@@ -97,7 +101,14 @@ export class UI {
     } catch (err) { /* already gone */ }
     this.touches.delete(id);
     this.app.endStroke(false);
-    document.body.classList.remove('drawing');
+    this.dark(false);
+  }
+
+  /* a line is down: every lamp is out at once. It lifts: the light comes back from the Core outward (α0.6) */
+  dark(on) {
+    document.body.classList.toggle('drawing', on);
+    if (on) this.lux.hush();
+    else this.lux.lightUp();
   }
 
   /* ---------- where everything sits ---------- */
@@ -114,6 +125,7 @@ export class UI {
     this.sr = this.land ? parseFloat(cs.paddingRight) || 0 : 0;
     if (this.land) this.layoutTurned();
     else this.layoutUpright();
+    this.back = null;
     this.svg.setAttribute('width', vw); this.svg.setAttribute('height', vh);
     this.svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
     this.core = { x: vw / 2, y: this.vb - (this.land ? DB.land.coreUp : 56) };
@@ -211,6 +223,7 @@ export class UI {
 
   setMode(m, extra) {
     this.mode = m;
+    if (m === 'scoop') this.stepBack(false, true);
     if (m !== 'colours' && m !== 'ramp') this.coreMode = false;   /* the core's colours close with the fan (α0.4) */
     if (extra) Object.assign(this, extra);
     this.render();
@@ -234,6 +247,11 @@ export class UI {
       return v.z > 1 ? [v.x + x / v.z, v.y + y / v.z] : [x, y];
     };
     this.rawMap = raw;
+    /* beside a drawing that stepped back there is only dark: a tap there closes the menu, as a tap on the drawing does (α0.6) */
+    window.addEventListener('pointerdown', e => {
+      const dark = e.target === document.body || e.target === document.documentElement;
+      if (dark && this.back && !(this.pen && isPalm(e))) this.setMode('rest');
+    });
     /* a finger lifted anywhere is no longer on the canvas: the pinch never counts a finger that is gone */
     const gone = e => {
       this.touches.delete(e.pointerId);
@@ -248,6 +266,7 @@ export class UI {
     this.map = map;
     c.addEventListener('pointerdown', e => {
       e.preventDefault();
+      this.lux.endHome();
       if (this.pen && isPalm(e)) return;          /* a resting hand: nothing happens, the lamps stay on */
       if (this.pen) this.handGivesWay(e);         /* α0.4.3: a hand resting since before never holds the pen up */
       if (e.pointerType === 'touch' && this.pinchDown(e)) return;   /* a second finger: the pinch (α0.4.2) */
@@ -291,7 +310,7 @@ export class UI {
       this.calm = null;
       this.pid = undefined;
       app.endStroke(lifted);
-      document.body.classList.remove('drawing');
+      this.dark(false);
     };
     c.addEventListener('pointerup', end(true));
     c.addEventListener('pointercancel', end(false));
@@ -408,10 +427,26 @@ export class UI {
     return [(cy - r.top) * k, (r.right - cx) * k];
   }
 
+  /* the drawing steps back beside an open menu instead of lying under it (α0.6), and comes forward again. at once: a line
+     is starting, so it must already be where the finger is */
+  stepBack(on, atOnce) {
+    const c = this.canvas.style, want = on && !this.land;
+    if (this.back === want && !atOnce) return;
+    this.back = want;
+    this.canvas.classList.toggle('back', want);
+    c.transition = atOnce || this.lux.still ? 'none' : '';
+    if (this.land) return;
+    const f = this.frame, room = this.vw - 204 - 12 - 26, k = Math.min(1, room / f.w);
+    const x = 13 + room / 2 - (f.x + f.w / 2), y = (this.vt + 56 + this.edgeY()) / 2 - (f.y + f.h / 2);
+    c.transform = want ? `translate(${x}px, ${y}px) scale(${k})` : '';
+  }
+
   /* a line begins under the pointer: from the canvas, or handed over from a lamp the pen slid off (pen mode) */
   beginLine(e) {
     const c = this.canvas, app = this.app;
     if (this.pid !== undefined) return;
+    this.lux.endHome();
+    this.stepBack(false, true);
     this.pid = e.pointerId;
     try { c.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
     const [x, y] = this.map(e);
@@ -422,7 +457,7 @@ export class UI {
     this.from = [e.clientX, e.clientY];
     this.travel = 0;
     app.lastEventTime = e.timeStamp;
-    document.body.classList.add('drawing');
+    this.dark(true);
     app.request();
   }
 
@@ -523,7 +558,7 @@ export class UI {
       this.canvas.releasePointerCapture(id);
     } catch (err) { /* already gone */ }
     this.app.cancelStroke();
-    document.body.classList.remove('drawing');
+    this.dark(false);
   }
 
   /* the short word under the switch goes again */
@@ -630,6 +665,13 @@ export class UI {
      instead of silently switching the pen (his test, 19 Dec 2026). */
   press(node, onTap, onHold, handOff, slop) {
     let timer = 0, held = false, down = false, x0 = 0, y0 = 0;
+    const lift = e => {
+      clearTimeout(timer);
+      /* slop (the rim, α0.3): a press that wandered past a tap's reach is not a tap, wherever it lifts */
+      const strayed = slop && Math.hypot(e.clientX - x0, e.clientY - y0) > FEEL.tapSlop;
+      if (down && !held && onTap && !strayed) onTap(e);
+      down = false;
+    };
     node.style.pointerEvents = 'all';
     node.addEventListener('pointerdown', e => {
       e.stopPropagation(); e.preventDefault();
@@ -637,6 +679,8 @@ export class UI {
       if (this.pen && isPalm(e)) return;      /* a resting hand never presses a lamp */
       held = false;
       down = true;
+      this.lux.endHome();                     /* touched on the way in from the home: the chamber is simply there */
+      this.lux.press(node.dataset.hit);
       x0 = e.clientX;
       y0 = e.clientY;
       if (onHold) timer = setTimeout(() => {
@@ -649,17 +693,29 @@ export class UI {
         onHold(e);
       }, FEEL.holdMs);
       if (handOff && this.pen && this.mode === 'rest') this.watchSlide(e, () => { clearTimeout(timer); down = false; });
+      this.watchLift(e.pointerId, node, lift);
     });
     node.addEventListener('pointerup', e => {
       e.stopPropagation(); e.preventDefault();
-      clearTimeout(timer);
-      /* slop (the rim, α0.3): a press that wandered past a tap's reach is not a tap, wherever it lifts */
-      const strayed = slop && Math.hypot(e.clientX - x0, e.clientY - y0) > FEEL.tapSlop;
-      if (down && !held && onTap && !strayed) onTap(e);
-      down = false;
+      lift(e);
     });
     node.addEventListener('pointerleave', () => clearTimeout(timer));
     node.addEventListener('pointercancel', () => clearTimeout(timer));
+  }
+
+  /* the chamber can be drawn again between a press and its lift (a pen's name running out does it): the lamp pressed is gone
+     by then, its lift was lost and its hold still fired. The lift is watched for from outside too (α0.6) */
+  watchLift(id, node, lift) {
+    const up = e => {
+      if (e.pointerId !== id) return;
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', up, true);
+      if (node.isConnected || e.type === 'pointercancel') return;
+      e.stopPropagation();
+      lift(e);
+    };
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', up, true);
   }
 
   /* a press on a lamp that slides past a tap's reach becomes a line from where the press began */
@@ -697,6 +753,7 @@ export class UI {
     const svg = this.svg;
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     this.gid = 0;
+    this.scene = { lamps: [], beads: [], strings: null };
     this.defs = el('defs', {}, svg);
     this.glow('gTight', 2.2, 0.9); this.glow('gWide', 7, 0.55); this.glow('gSoft', 1.2, 0.6);
     this.grainFilter();
@@ -710,10 +767,12 @@ export class UI {
     /* the basin draws into its own group, so the lever can slide all of it away (α0.4.2) */
     const basin = el('g', { class: 'basin', 'data-basin': '1' }, svg);
     /* lowered, the basin still shows for anything opened from it and for the guide's tour */
-    if (!this.lowered || m !== 'rest' || (this.guide && this.guide.tour)) {
+    const up = !this.lowered || m !== 'rest' || (this.guide && this.guide.tour);
+    if (up || this.lux.ok) {
       this.svg = basin;
       try {
         this.drawBasin(basin, c, m);
+        if (!up) basin.replaceChildren();        /* its lamps are told to the light, which slides them away; nothing stays to press */
       } finally {
         this.svg = svg;
       }
@@ -726,13 +785,45 @@ export class UI {
     this.keepLine();
     this.panels();
     if (this.guide) this.guide.follow();
+    this.swash.hidden = m !== 'strings';
+    this.stepBack(['layers', 'save', 'link'].includes(m));
+    this.light();
     if (app.link) app.link.changed();     /* α0.4: the pen, its colour and its strings follow on the PC */
+  }
+
+  /* everything the chamber's light has to show, handed over at the end of every render (α0.6). The veil is the cloth of
+     Shadow climbing over the drawing: all the way behind a pen's strings and the guide, just past the outer arc behind the
+     colours */
+  light() {
+    const c = this.app.piece.color, m = this.mode, black = c === '#000000', whole = this.core.y - this.vt + 160;
+    const veil = m === 'strings' || m === 'guide' ? 1 : m === 'colours' || m === 'ramp' ? Math.min(1, 330 / whole) : 0;
+    const hidden = this.lowered && m === 'rest' && !(this.guide && this.guide.tour);
+    this.lux.set(Object.assign(this.scene, {
+      vw: this.vw, vh: this.vh, top: this.vt, seam: this.basin, veil, ink: black ? DB.lamp.catch : lampOf(c), dark: black,
+      core: { x: this.core.x, y: this.core.y, r: m === 'colours' || m === 'ramp' ? 12 : 9 },
+      drop: this.sliding ? this.sliding + 10 : hidden ? this.vh - this.edgeY() + 30 : 0
+    }));
+  }
+
+  /* one lamp for the chamber's light; true when it takes it, false when this screen has to draw the lamp itself */
+  lamp(id, kind, at, r, more) {
+    this.scene.lamps.push(Object.assign({ id, kind, x: at.x, y: at.y, r, alpha: 1 }, more));
+    return this.lux.ok;
+  }
+
+  /* what opens with words in it lets the cloth climb first: its words come up a moment after (α0.6). Only on opening, never
+     while he slides something in it */
+  entering(into, draw) {
+    const root = this.svg;
+    this.svg = el('g', { class: this.shown !== this.mode && !this.lux.still ? 'enter' : null }, into);
+    draw();
+    this.svg = root;
   }
 
   /* the basin: the pens on its slope, the seam, the rim, the Core and what opens from it */
   drawBasin(basin, c, m) {
     const p = this.app.piece;
-    const shelfOp = m === 'rest' ? 1 : m === 'strings' ? 0.35 : m === 'colours' ? 0.18 : m === 'ramp' ? 0.12 : m === 'scoop' ? 0.1 : 0.25;
+    const shelfOp = m === 'rest' ? 1 : m === 'strings' ? 0.16 : m === 'colours' ? 0.18 : m === 'ramp' ? 0.12 : m === 'scoop' ? 0.1 : 0.25;
     const shelf = el('g', { opacity: shelfOp }, basin);
     for (const t of this.tools) this.tool(t, t.id === p.tool, c, shelf, m === 'rest' || m === 'layers' || m === 'save' || m === 'guide');
     this.shelfEdge(c, m);
@@ -740,7 +831,7 @@ export class UI {
     if (m === 'colours' || m === 'ramp') this.colours();
     this.drawCore(c, m === 'colours' || m === 'ramp');
     if (this.note && this.note.at === 'shelf' && m === 'rest') this.shelfNote();
-    if (m === 'strings') this.strings();
+    if (m === 'strings') this.entering(basin, () => this.strings());
   }
 
   /* ---------- the lever (α0.4.2, his ask: "a lever to pull down the lower ui … it's very awkward trying to draw over
@@ -752,8 +843,7 @@ export class UI {
     const y = low ? this.vb - DB.lever.low : this.edgeY() + DB.lever.drop;
     const lampC = this.app.piece.color === '#000000' ? DB.lamp.dim : lampOf(this.app.piece.color);
     const g = el('g', { 'data-hit': 'lever', 'aria-label': low ? 'bring the basin back' : 'pull the basin down' }, this.svg);
-    el('rect', { x: x - DB.lever.w / 2, y: y - 2, width: DB.lever.w, height: 4, rx: 2, fill: mix(lampC, DB.lamp.off, 0.35), filter: 'url(#gSoft)' }, g);
-    el('rect', { x: x - DB.lever.w / 4, y: y - 1, width: DB.lever.w / 2, height: 2, rx: 1, fill: mix(lampC, '#ffffff', 0.25), opacity: 0.85 }, g);
+    el('rect', { x: x - DB.lever.w / 2, y: y - 1.5, width: DB.lever.w, height: 3, rx: 1.5, fill: lampOf(mix(lampC, '#ffffff', 0.3)), filter: 'url(#gTight)' }, g);
     /* its touch box reaches up over the crest (the drawing's side) and stops where the lamps' reach begins; lowered it
        reaches up from the bottom edge */
     const hy = low ? this.vb - DB.lever.hitH : this.edgeY() + DB.basinClear - DB.lever.hitH;
@@ -799,6 +889,7 @@ export class UI {
   }
   setLowered(down, basin) {
     const drop = this.vh - this.edgeY() + 20;
+    this.lux.slide(down ? drop + 10 : 0);
     const slide = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (down) {
       if (slide && basin) {
@@ -855,7 +946,7 @@ export class UI {
     el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0 }, fl);
     el('stop', { offset: 0.55, 'stop-color': '#000', 'stop-opacity': 0.72 }, fl);
     el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0.9 }, fl);
-    if (!this.lowered) el('rect', { x: 0, y: this.vb - 210, width: this.vw, height: this.vh - (this.vb - 210), fill: 'url(#floor)', 'pointer-events': 'none' }, this.svg);
+    if (!this.lowered && !this.lux.ok) el('rect', { x: 0, y: this.vb - 210, width: this.vw, height: this.vh - (this.vb - 210), fill: 'url(#floor)', 'pointer-events': 'none' }, this.svg);
     const tp = el('linearGradient', { id: 'ceil', x1: 0, y1: 1, x2: 0, y2: 0 }, this.defs);
     el('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0 }, tp);
     el('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0.8 }, tp);
@@ -868,7 +959,7 @@ export class UI {
     const X = DB.realLux, f = this.frame, c = this.app.piece.color;
     const tint = c === '#000000' ? DB.lamp.dim : lampOf(c);
     const lowY = f.y + f.h;
-    if (this.vh - lowY > 2 && !this.lowered) {
+    if (this.vh - lowY > 2 && !this.lowered && !this.lux.ok) {
       const g = el('radialGradient', { id: 'basinFloor', gradientUnits: 'userSpaceOnUse', cx: this.core.x, cy: this.vh, r: this.vw * 0.62 }, this.defs);
       el('stop', { offset: 0, 'stop-color': tint, 'stop-opacity': X.floor }, g);
       el('stop', { offset: 0.45, 'stop-color': mix(tint, X.deep, 0.6), 'stop-opacity': X.floor * 0.45 }, g);
@@ -899,7 +990,7 @@ export class UI {
     el('stop', { offset: 0, 'stop-color': DB.lamp.off, 'stop-opacity': 0 }, g);
     el('stop', { offset: 0.5, 'stop-color': mix(lampC, DB.lamp.off, 0.55) }, g);
     el('stop', { offset: 1, 'stop-color': DB.lamp.off, 'stop-opacity': 0 }, g);
-    const op = m === 'rest' || m === 'strings' ? 0.9 : 0.35;
+    const op = this.lux.ok ? 0 : m === 'rest' || m === 'strings' ? 0.9 : 0.35;    /* the light draws the lip itself (α0.6) */
     const d = `M${x0} ${this.basinY(x0)} A${B.rx} ${B.ry} 0 0 1 ${x1} ${this.basinY(x1)}`;
     el('path', { d, stroke: `url(#${id})`, 'stroke-width': 1, fill: 'none', 'stroke-opacity': op, filter: 'url(#gSoft)', 'data-edge': '1' }, this.svg);
   }
@@ -934,12 +1025,17 @@ export class UI {
     const r = big ? 12 : 9, x = this.core.x, y = this.core.y;
     const lampC = c === '#000000' ? DB.lamp.dim : lampOf(c);
     c = c === '#000000' ? c : lampC;
+    if (!this.lux.ok) this.drawnCore(g, x, y, r, c, lampC);
+    const hit = el('circle', { cx: x, cy: y, r: 24, fill: 'transparent', 'data-hit': 'core' }, g);
+    this.press(hit, () => this.setMode(this.mode === 'colours' || this.mode === 'ramp' ? 'rest' : 'colours'), null, true);
+  }
+
+  /* the Core drawn plain, for a screen without the chamber's light */
+  drawnCore(g, x, y, r, c, lampC) {
     el('circle', { cx: x, cy: y, r: r + 9, fill: 'none', stroke: lampC, 'stroke-opacity': 0.22, 'stroke-width': 1, filter: 'url(#gSoft)' }, g);
     el('circle', { cx: x, cy: y, r: r + 2, fill: lampC, 'fill-opacity': 0.35, filter: 'url(#gWide)' }, g);
     el('circle', { cx: x, cy: y, r, fill: c, stroke: c === '#000000' ? DB.lamp.dim : 'none', filter: 'url(#gTight)' }, g);
     el('circle', { cx: x, cy: y, r: r * 0.45, fill: c === '#000000' ? '#000000' : lampOf(mix(c, '#ffffff', 0.62)) }, g);
-    const hit = el('circle', { cx: x, cy: y, r: 24, fill: 'transparent', 'data-hit': 'core' }, g);
-    this.press(hit, () => this.setMode(this.mode === 'colours' || this.mode === 'ramp' ? 'rest' : 'colours'), null, true);
   }
 
   tool(t, active, c, parent, live) {
@@ -949,8 +1045,10 @@ export class UI {
     const lit = active ? lampOf(mix(lampC, '#ffffff', 0.35)) : DB.lamp.catch;
     const paint = this.coreLit(t.x, t.y, base, lit);
     const f = active ? 'url(#gTight)' : 'url(#gSoft)';
-    const x = t.x, y = t.y;
-    if (t.id === 'pencil') {
+    const x = t.x, y = t.y, op = this.mode === 'strings' && active && !this.land ? 1 : Number(parent.getAttribute('opacity'));
+    if (this.lamp('tool-' + t.id, t.id, t, 18, { on: active, lights: true, rides: true, alpha: op, vary: t.id === 'blend' && active ? 1 : 0 })) {
+      /* the chamber's light draws it (α0.6); what follows is the plain drawing for a screen without it */
+    } else if (t.id === 'pencil') {
       el('path', { d: `M${x - 9} ${y + 9} L${x + 7} ${y - 7} L${x + 10} ${y - 4} L${x - 6} ${y + 12} Z`, fill: paint, filter: f }, g);
     } else if (t.id === 'glow') {
       el('path', { d: `M${x - 10} ${y + 10} L${x + 10} ${y - 10}`, stroke: paint, 'stroke-width': 3, 'stroke-linecap': 'round', filter: active ? 'url(#gWide)' : 'url(#gSoft)' }, g);
@@ -995,12 +1093,10 @@ export class UI {
     const ty = this.vt + 30, vw = this.vw, off = DB.lamp.dim;
     const b = { x: this.sl + 30, y: ty }, M = { x: vw / 2, y: ty };
     const S = { x: vw - this.sr - 30, y: ty }, K = { x: vw - this.sr - 82, y: ty };
-    /* the book: the guide and the feedback box */
-    this.icon(`M${b.x} ${b.y - 6} V${b.y + 8} M${b.x} ${b.y - 6} Q${b.x - 5} ${b.y - 9} ${b.x - 10} ${b.y - 7} V${b.y + 7} Q${b.x - 5} ${b.y + 5} ${b.x} ${b.y + 8} M${b.x} ${b.y - 6} Q${b.x + 5} ${b.y - 9} ${b.x + 10} ${b.y - 7} V${b.y + 7} Q${b.x + 5} ${b.y + 5} ${b.x} ${b.y + 8}`, 0, 0, this.mode === 'guide' ? DB.lamp.catch : off);
-    /* the half moon: menu tone */
-    el('circle', { cx: M.x, cy: M.y, r: 8, fill: 'none', stroke: off, 'stroke-width': 1.4 }, this.svg);
-    el('path', { d: `M${M.x} ${M.y - 8} A8 8 0 0 ${this.tone === 'dusk' ? 0 : 1} ${M.x} ${M.y + 8} Z`, fill: this.T().edge, 'fill-opacity': 0.9 }, this.svg);
-    this.icon(`M${S.x} ${S.y - 9} V${S.y + 3} M${S.x - 5} ${S.y - 2} L${S.x} ${S.y + 3} L${S.x + 5} ${S.y - 2} M${S.x - 9} ${S.y + 9} H${S.x + 9}`, 0, 0, this.mode === 'save' ? DB.lamp.catch : off);
+    const calm = this.mode === 'strings' || this.mode === 'colours' || this.mode === 'ramp' ? 0.4 : 1;
+    this.lamp('guide', 'guide', b, 13, { vary: this.mode === 'guide' ? 1 : 0, alpha: calm });
+    this.lamp('save', 'save', S, 13, { vary: this.mode === 'save' ? 0.6 : 0, alpha: calm });
+    if (!this.lamp('tone', 'tone', M, 13, { vary: this.tone === 'dusk' ? 1 : 0, alpha: calm })) this.drawnTop(b, M, S, off);
     this.linkLamp(K);
     const hits = [
       [K, 'link', () => this.setMode(this.mode === 'link' ? 'rest' : 'link')],
@@ -1015,6 +1111,7 @@ export class UI {
       const hit = el('rect', { x: pt.x - 22, y: pt.y - 22, width: 44, height: 44, fill: 'transparent', 'data-hit': name }, this.svg);
       this.press(hit, fn);
     }
+    if (this.mode !== 'rest' && this.lux.ok) return;     /* an open menu or a pen's room has the left edge to itself (α0.6) */
     /* view brightness: one seam on the left edge, dims his screen and never the file */
     const viewH = this.vb - this.vt;
     const bx = this.sl + 9, b1 = this.vt + viewH * 0.36, b2 = this.vt + viewH * 0.56;
@@ -1043,6 +1140,16 @@ export class UI {
     });
   }
 
+  /* the book, the half moon and the save arrow drawn plain, for a screen without the chamber's light */
+  drawnTop(b, M, S, off) {
+    /* the book: the guide and the feedback box */
+    this.icon(`M${b.x} ${b.y - 6} V${b.y + 8} M${b.x} ${b.y - 6} Q${b.x - 5} ${b.y - 9} ${b.x - 10} ${b.y - 7} V${b.y + 7} Q${b.x - 5} ${b.y + 5} ${b.x} ${b.y + 8} M${b.x} ${b.y - 6} Q${b.x + 5} ${b.y - 9} ${b.x + 10} ${b.y - 7} V${b.y + 7} Q${b.x + 5} ${b.y + 5} ${b.x} ${b.y + 8}`, 0, 0, this.mode === 'guide' ? DB.lamp.catch : off);
+    /* the half moon: menu tone */
+    el('circle', { cx: M.x, cy: M.y, r: 8, fill: 'none', stroke: off, 'stroke-width': 1.4 }, this.svg);
+    el('path', { d: `M${M.x} ${M.y - 8} A8 8 0 0 ${this.tone === 'dusk' ? 0 : 1} ${M.x} ${M.y + 8} Z`, fill: this.T().edge, 'fill-opacity': 0.9 }, this.svg);
+    this.icon(`M${S.x} ${S.y - 9} V${S.y + 3} M${S.x - 5} ${S.y - 2} L${S.x} ${S.y + 3} L${S.x + 5} ${S.y - 2} M${S.x - 9} ${S.y + 9} H${S.x + 9}`, 0, 0, this.mode === 'save' ? DB.lamp.catch : off);
+  }
+
   /* the basin's rim (α0.3): undo and redo up the left wall, layers and the finger / pen switch up the right wall.
      They stand furthest from the Core, so they catch the least of its light; what is in use catches more. */
   rimLamps(m) {
@@ -1054,8 +1161,8 @@ export class UI {
     const fns = {
       undo: t => this.icon(arrow(t, -1), 0, 0, paint(t, false), { 'stroke-opacity': p.ops.length ? 1 : 0.4 }, g),
       redo: t => this.icon(arrow(t, 1), 0, 0, paint(t, false), { 'stroke-opacity': p.redo.length ? 1 : 0.4 }, g),
-      layers: t => this.layersLamp(t, paint(t, m === 'layers'), g),
-      pen: t => this.penLamp(t, paint(t, this.pen), g)
+      layers: (t, took) => this.layersLamp(t, paint(t, m === 'layers'), g, took),
+      pen: (t, took) => this.penLamp(t, paint(t, this.pen), g, took)
     };
     const taps = {
       undo: () => {
@@ -1069,8 +1176,15 @@ export class UI {
       layers: () => this.setMode(m === 'layers' ? 'rest' : 'layers'),
       pen: () => this.togglePen()
     };
+    const more = {
+      undo: { alpha: p.ops.length ? 1 : 0.35 }, redo: { alpha: p.redo.length ? 1 : 0.35 },
+      layers: { vary: m === 'layers' ? 1 : 0 }, pen: {}
+    };
     for (const t of this.rim) {
-      fns[t.id](t);
+      const spec = Object.assign({ rides: true, alpha: 1 }, more[t.id]);
+      spec.alpha *= shown;
+      const took = this.lamp(t.id, t.id === 'pen' ? (this.pen ? 'nib' : 'finger') : t.id, t, t.id === 'layers' ? 15 : 12, spec);
+      if (!took || t.id === 'layers' || t.id === 'pen') fns[t.id](t, took);
       if (!live) continue;
       const hit = el('rect', { x: t.x - 22, y: t.y - 22, width: 44, height: 44, fill: 'transparent', 'data-hit': t.id }, g);
       this.press(hit, taps[t.id], null, true, true);
@@ -1078,19 +1192,21 @@ export class UI {
   }
 
   /* the layers lamp: three sheets, the middle one in the pen's colour, the count just above it */
-  layersLamp(L, paint, g) {
+  layersLamp(L, paint, g, took) {
     const p = this.app.piece;
-    [-6, 0, 6].forEach((dy, i) => this.icon(`M${L.x - 10 + i * 2} ${L.y + dy} H${L.x + 10 - i * 2}`, 0, 0,
+    if (!took) [-6, 0, 6].forEach((dy, i) => this.icon(`M${L.x - 10 + i * 2} ${L.y + dy} H${L.x + 10 - i * 2}`, 0, 0,
       i === 1 ? mix(p.color === '#000000' ? DB.lamp.dim : lampOf(p.color), '#000000', 0.15) : paint, {}, g));
-    const cnt = el('text', { x: L.x, y: L.y - 12, 'font-size': 11, fill: DB.lamp.dim, 'text-anchor': 'middle', 'font-variant-numeric': 'tabular-nums' }, g);
+    const cnt = el('text', { x: L.x, y: L.y - (took ? 15 : 12), 'font-size': 11, fill: DB.lamp.dim, 'text-anchor': 'middle', 'font-variant-numeric': 'tabular-nums' }, g);
     cnt.textContent = String(p.layers.length);
   }
 
   /* the finger / pen switch (α0.2): a fingertip in finger mode, a nib in pen mode, lit by the Core like every lamp;
      sits top right with the other things set once and left (the top row keeps what is rare) */
-  penLamp(N, lit, g) {
+  penLamp(N, lit, g, took) {
     const x = N.x, y = N.y;
-    if (this.pen) {
+    if (took) {
+      /* the chamber's light draws it (α0.6) */
+    } else if (this.pen) {
       this.icon(`M${x - 3} ${y - 10} L${x + 3} ${y - 10} L${x + 3} ${y + 2} L${x} ${y + 10} L${x - 3} ${y + 2} Z M${x} ${y + 2} V${y + 6}`, 0, 0, lit, {}, g);
     } else {
       this.icon(`M${x - 5} ${y + 10} V${y - 4} A5 5 0 0 1 ${x + 5} ${y - 4} V${y + 10} M${x - 2.5} ${y - 4} A2.5 2.5 0 0 1 ${x + 2.5} ${y - 4}`, 0, 0, lit, {}, g);
@@ -1119,124 +1235,129 @@ export class UI {
     el('path', { d: `M${x + 0.5} ${y + hh - 14} V${y + 14} A13.5 13.5 0 0 1 ${x + 14} ${y + 0.5} H${x + w - 14}`, stroke: `url(#${ed})`, 'stroke-width': 1, fill: 'none' }, this.svg);
   }
 
-  /* ---------- pen strings ---------- */
+  /* ---------- a pen's room (α0.6): the pen in hand, what it lays, its tips and its strings ----------
+     Nothing stands in a box: the cloth of Shadow climbs over the drawing, and the strings rise out of the pen's own lamp
+     across the whole width, each with a drop of light on it. Over them a swash the pen itself makes, at its real size. */
+
+  /* where the room's parts stand. Upright: the swash, the tips, the strings, from the top down. Sideways: the swash and the
+     tips on the left, the strings on the right */
+  room(cols, tipped) {
+    const land = this.land, top = this.vt + (land ? 54 : 60), k = this.frame.sw / W;
+    if (land) {
+      const left = this.sl + 28, wide = 188, foot = this.vb - 90, x0 = left + wide + 50, x1 = this.vw - this.sr - 34;
+      const tall = Math.max(46, Math.min(110, foot + 40 - top - (tipped ? 108 : 0)));
+      return {
+        swash: { x: left, y: top, w: Math.min(wide, W * k), h: tall }, tips: { x: left + 23, y: top + tall + 26, gap: 47, row: 4, down: 50 },
+        x: this.spread(cols, x0, x1), head: top + 30, foot
+      };
+    }
+    const foot = this.edgeY() - 14, tips = tipped ? 82 : 14, free = foot - top - tips - 30;
+    const len = Math.max(110, Math.min(300, free * 0.66)), tall = Math.max(56, Math.min(230, free - len));
+    const w = Math.min(this.vw - 48, this.frame.sw - 6), side = Math.max(26, Math.min(40, this.vw * 0.08));
+    return {
+      swash: { x: (this.vw - w) / 2, y: top, w, h: tall }, tips: { x: side, y: top + tall + 22, gap: (this.vw - 2 * side) / 6, row: 7, down: 0 },
+      x: this.spread(cols, 48, this.vw - 48), head: foot - len, foot
+    };
+  }
+
+  /* n places spread over a width, no further apart than they need to be */
+  spread(n, x0, x1) {
+    const gap = Math.min(82, (x1 - x0) / Math.max(1, n - 1)), from = (x0 + x1) / 2 - gap * (n - 1) / 2;
+    return Array.from({ length: n }, (_, i) => from + gap * i);
+  }
+
   strings() {
     const app = this.app, tool = app.piece.tool, s = app.settings(tool), c = app.piece.color;
     const lampC = (tool === 'shadow' || tool === 'eraser' || tool === 'blend' || c === '#000000') ? DB.lamp.catch : lampOf(c);
-    const tip = tipOf(tool, s);
-    /* a shape has no tail to thin and no waves to calm: only the strings that do something rise (α0.5) */
-    const names = (this.pen ? DB.strings[tool].concat(['steady']) : DB.strings[tool]).filter(n => !tip || !['taper', 'steady'].includes(n));
-    const t = this.tools.find(x => x.id === tool);
-    const left = DB.lux.includes(tool);
-    /* on the narrowest phones the strings stand closer, so the dab and its core chip keep their room (α0.5) */
-    const n = names.length, gap = Math.min(62, (this.vw - this.sl - this.sr - 132) / Math.max(1, n - 1)), panelW = gap * (n - 1) + 64;
-    const x0 = left ? this.sl + 18 : this.vw - this.sr - 18 - panelW;   /* the safe sides count when sideways (α0.4) */
-    /* upright, the tips stand above the strings: on a short screen the strings give way to them (α0.5) */
-    const room = DB.tipped.includes(tool) && !this.land ? 206 : 120;
-    const y0 = t.y - 46, y1 = Math.max(this.vt + room, t.y - 300);
-    const T = this.T();
-    this.membrane(x0, y1 - 36, panelW, (y0 - y1) + 46, lampC);
-    names.forEach((name, i) => {
-      const x = x0 + 32 + i * gap;
-      const key = name === 'softness' ? 'softness' : name;
-      const v = s[key];
-      const yv = y0 + (y1 - y0) * v;
-      el('path', { d: `M${t.x} ${t.y - 18} C${t.x} ${y0 + 4} ${x} ${y0 + 20} ${x} ${y0}`, stroke: DB.lamp.dim, 'stroke-width': 1, fill: 'none', 'stroke-opacity': 0.7 }, this.svg);
-      el('path', { d: `M${x} ${y0} V${y1}`, stroke: DB.lamp.off, 'stroke-width': 2, 'stroke-linecap': 'round' }, this.svg);
-      const sg = 'sg' + (this.gid++);
-      const gr = el('linearGradient', { id: sg, gradientUnits: 'userSpaceOnUse', x1: x, y1: y0, x2: x, y2: y1 }, this.defs);
-      el('stop', { offset: 0, 'stop-color': lampC }, gr);
-      el('stop', { offset: 1, 'stop-color': mix(lampC, DB.realLux.deep, 0.55) }, gr);
-      el('path', { d: `M${x} ${y0} V${yv}`, stroke: `url(#${sg})`, 'stroke-width': 2, 'stroke-linecap': 'round', filter: 'url(#gSoft)' }, this.svg);
-      el('circle', { cx: x, cy: yv, r: 8, fill: '#000', stroke: lampC, 'stroke-width': 1.6, filter: 'url(#gTight)' }, this.svg);
-      el('circle', { cx: x, cy: yv, r: 2.8, fill: lampOf(mix(lampC, '#ffffff', 0.6)) }, this.svg);
-      const lab = el('text', { x, y: y1 - 14, 'font-size': 12, fill: lampOf(mix(lampC, '#ffffff', 0.35)), 'text-anchor': 'middle' }, this.svg);
-      lab.textContent = tool === 'blend' && name === 'opacity' ? 'strength' : name;   /* the blend's opacity is how far it melts */
-      const hit = el('rect', { x: x - 22, y: y1 - 10, width: 44, height: (y0 - y1) + 20, fill: 'transparent', 'data-hit': 'string-' + name }, this.svg);
-      hit.style.pointerEvents = 'all';
-      const set = e => {
-        const r = this.svg.getBoundingClientRect();
-        const yy = e.clientY - r.top;
-        s[key] = Math.round(Math.max(0, Math.min(1, (y0 - yy) / (y0 - y1))) * 100) / 100;
-      };
-      hit.addEventListener('pointerdown', e => {
-        const was = s[key];
-        const move = ev => {
-          set(ev);
-          this.soon();
-        };
-        const keep = () => {
-          this.render();
-          app.scheduleSave();
-        };
-        this.drag(e, move, keep, () => {
-          s[key] = was;
-          this.render();
-        });
-      });
-    });
-    /* the dab: what this pen lays right now, at its real size on the screen */
-    const dabC = lampOf(c);
-    const scale = this.frame.sw / W;
-    const svgRoot = this.svg;
-    this.svg = el('g', { 'data-tour': 'dab' }, svgRoot);
-    const rad = Math.min(30, Math.max(0.5, DB.sizeRange[0] * Math.pow(DB.sizeRange[1] / DB.sizeRange[0], s.size) * scale));
-    /* on the narrowest phones in pen mode the dab and the core chip draw in, so the chip stays on the screen (α0.5) */
-    const dx = left ? Math.min(x0 + panelW + 40, this.vw - this.sr - 23) : x0 - 40, dy = y1 + 30;
-    if (tip) this.shapeDab(tool, s, tip, dx, dy);
-    else if (tool === 'glow') {
-      /* neon: faint halo, the colour edge with its tight glow, the white tube */
-      el('circle', { cx: dx, cy: dy, r: rad + 3 + 6 * s.softness, fill: dabC, 'fill-opacity': 0.22 * s.opacity, filter: 'url(#gWide)' }, this.svg);
-      el('circle', { cx: dx, cy: dy, r: rad, fill: dabC, 'fill-opacity': s.opacity, filter: 'url(#gTight)' }, this.svg);
-      const coreFill = s.core ? (s.core === '#000000' ? '#000' : lampOf(s.core)) : lampOf(mix(dabC, '#ffffff', 0.85));
-      el('circle', { cx: dx, cy: dy, r: Math.max(0.4, rad - Math.max(0.6, Math.min(2.5, rad * 0.14))), fill: coreFill, 'fill-opacity': s.opacity }, this.svg);
-    } else if (tool === 'blend') {
-      /* two colours meeting, melted where they touch */
-      const id = 'bd' + (this.gid++), gr = el('linearGradient', { id, x1: 0, y1: 0, x2: 1, y2: 0 }, this.defs);
-      el('stop', { offset: 0, 'stop-color': dabC }, gr);
-      el('stop', { offset: 0.5 - 0.35 * s.opacity, 'stop-color': dabC }, gr);
-      el('stop', { offset: 0.5 + 0.35 * s.opacity, 'stop-color': DB.lamp.catch }, gr);
-      el('stop', { offset: 1, 'stop-color': DB.lamp.catch }, gr);
-      el('circle', { cx: dx, cy: dy, r: Math.max(6, rad), fill: `url(#${id})`, 'fill-opacity': 0.9 }, this.svg);
-    } else if (tool === 'shadow' || tool === 'eraser') {
-      el('circle', { cx: dx, cy: dy, r: rad, fill: 'none', stroke: DB.lamp.catch, 'stroke-width': 1, 'stroke-dasharray': tool === 'eraser' ? '3 3' : null }, this.svg);
-    } else if (tool === 'mesh') {
-      /* a little web: strands of uneven weight across the band, see-through by the opacity */
-      const R = Math.max(6, rad), sc = c === '#000000' ? DB.lamp.dim : dabC;
-      const lines = [[-0.9, -0.3, 0.8, 0.5, 1.6], [-0.7, 0.6, 0.9, -0.4, 0.8], [-0.2, -0.95, 0.3, 0.9, 2.4], [-0.95, 0.1, 0.6, -0.8, 0.6], [0.1, 0.95, 0.85, -0.2, 1.2], [-0.6, -0.8, 0.95, 0.15, 0.7]];
-      for (const [x0, y0, x1, y1, w] of lines) el('path', { d: `M${dx + x0 * R} ${dy + y0 * R} Q${dx + (x0 + x1) * R * 0.6} ${dy + (y0 + y1) * R * 0.2} ${dx + x1 * R} ${dy + y1 * R}`, stroke: sc, 'stroke-width': w, 'stroke-opacity': Math.max(0.25, s.opacity), fill: 'none', 'stroke-linecap': 'round' }, this.svg);
-    } else {
-      el('circle', { cx: dx, cy: dy, r: rad, fill: dabC, 'fill-opacity': s.opacity, stroke: c === '#000000' ? DB.lamp.dim : 'none' }, this.svg);
-    }
-    /* the dab's touch-free frame, so the guide's tour can light it at any size */
-    el('circle', { cx: dx, cy: dy, r: 16, fill: 'none', stroke: 'none' }, this.svg);
-    this.svg = svgRoot;
-    if (tool === 'glow') this.coreChip(dx, dy + 60, s, lampC);
-    if (DB.tipped.includes(tool)) this.tips(s, x0, y1 - 36, dx + 44, lampC);
+    const names = stringsOf(tool, s, this.pen), tipped = DB.tipped.includes(tool), glow = tool === 'glow';
+    const t = this.tools.find(x => x.id === tool), R = this.room(names.length + (glow ? 1 : 0), tipped);
+    if (!this.lux.ok) el('rect', { x: 0, y: this.vt + 48, width: this.vw, height: this.edgeY() - this.vt - 48, fill: '#020506', 'fill-opacity': 0.9 }, this.svg);
+    this.scene.strings = { list: names.map((n, i) => ({ id: n, x: R.x[i], v: this.level(s, n) })), foot: R.foot, head: R.head, pen: { x: t.x, y: this.land ? R.foot : t.y - 7 }, c: lampC };
+    names.forEach((name, i) => this.string(name, R, R.x[i], s, tool, lampC));
+    if (glow) this.coreChip(R.x[names.length], R.head + 6, s, lampC);
+    if (tipped) this.tips(s, R.tips, lampC);
+    this.showSwash(R.swash, tool, s);
   }
 
-  /* ---------- the tips (α0.5): what a light pen lays: a line, a ball, a hexagon ---------- */
+  /* a string's value; a pen kept from before the rim starts where a new one does */
+  level(s, name) { return s[name] === undefined ? FEEL.defaults.glow[name] : s[name]; }
 
-  /* a small membrane over the strings; sideways, where there is no room above, beside the dab. left, foot: where it stands
-     upright; side: where it starts sideways */
-  tips(s, left, foot, side, lampC) {
-    const w = 208, hh = 100, T = this.T(), now = s.tip || 'line';
-    const above = !this.land;
-    const x0 = above ? left : Math.min(side, this.vw - this.sr - w - 8), y0 = above ? foot - 14 - hh : foot;
-    this.membrane(x0, y0, w, hh, lampC);
+  /* one string: its name over it, and the slide */
+  string(name, R, x, s, tool, lampC) {
+    const T = this.T(), y0 = R.foot, y1 = R.head;
+    if (!this.lux.ok) this.drawnString(x, y0, y1, this.level(s, name), lampC);
+    const tight = R.x.length > 1 && R.x[1] - R.x[0] < 50;                      /* the narrowest phones: the long word gives way */
+    const word = tool === 'blend' && name === 'opacity' ? 'strength' : tight && name === 'softness' ? 'soft' : name;   /* the blend's opacity is how far it melts */
+    el('text', { x, y: y1 - 14, 'font-size': 12, fill: T.text, 'text-anchor': 'middle' }, this.svg).textContent = word;
+    const hit = el('rect', { x: x - 22, y: y1 - 10, width: 44, height: (y0 - y1) + 20, fill: 'transparent', 'data-hit': 'string-' + name }, this.svg);
+    hit.style.pointerEvents = 'all';
+    const set = e => {
+      const yy = e.clientY - this.svg.getBoundingClientRect().top;
+      s[name] = Math.round(Math.max(0, Math.min(1, (y0 - yy) / (y0 - y1))) * 100) / 100;
+    };
+    hit.addEventListener('pointerdown', e => {
+      const was = s[name];
+      let near = this.level(s, name), quick = 0;
+      const move = ev => {
+        set(ev);
+        quick = quick * 0.6 + Math.abs(s[name] - near);
+        near = s[name];
+        this.soon();
+      };
+      const keep = () => {
+        this.render();
+        this.lux.pluck(name, 1.5 + quick * 22);          /* let go, the string hums for a moment */
+        this.app.scheduleSave();
+      };
+      this.drag(e, move, keep, () => {
+        s[name] = was;
+        this.render();
+      });
+    });
+  }
+
+  /* a string drawn plain, for a screen without the chamber's light */
+  drawnString(x, y0, y1, v, lampC) {
+    const yv = y0 + (y1 - y0) * v;
+    el('path', { d: `M${x} ${y0} V${y1}`, stroke: DB.lamp.off, 'stroke-width': 2, 'stroke-linecap': 'round' }, this.svg);
+    el('path', { d: `M${x} ${y0} V${yv}`, stroke: lampC, 'stroke-width': 2, 'stroke-linecap': 'round', filter: 'url(#gSoft)' }, this.svg);
+    el('circle', { cx: x, cy: yv, r: 8, fill: '#000', stroke: lampC, 'stroke-width': 1.6, filter: 'url(#gTight)' }, this.svg);
+    el('circle', { cx: x, cy: yv, r: 2.8, fill: lampOf(mix(lampC, '#ffffff', 0.6)) }, this.svg);
+  }
+
+  /* what the pen lays right now, laid by the pen itself, at its real size on the screen (js/swash.js). Made again only when
+     something about the pen changes */
+  showSwash(at, tool, s) {
+    const cv = this.swash, k = this.frame.sw / W, w = Math.min(W, Math.round(at.w / k)), high = Math.round(at.h / k);
+    Object.assign(cv.style, { left: at.x + 'px', top: at.y + 'px', width: at.w + 'px', height: at.h + 'px' });
+    cv.dataset.dab = tipOf(tool, s) || 'line';
+    const key = JSON.stringify([tool, s, this.app.piece.color, w, high]);
+    if (this.app.live || cv.dataset.key === key) return;     /* making it borrows the buffers the line is drawn in */
+    cv.dataset.key = key;
+    cv.width = w;
+    cv.height = high;
+    const px = this.app.r.sample(preview(tool, s, this.app.piece.color, w, high, this.app), w, high);
+    cv.getContext('2d').putImageData(new ImageData(px, w, high), 0, 0);
+    this.app.request();
+  }
+
+  /* ---------- the tips (α0.5): what a light pen lays: a line, a thing with light on it, or a flat shape of light (α0.6) ---------- */
+  tips(s, at, lampC) {
+    const T = this.T(), now = s.tip || 'line', wide = Math.min(58, at.gap);
     DB.tips.forEach((tip, i) => {
-      const x = x0 + 36 + i * 68, y = y0 + 28, on = tip === now;
+      const x = at.x + (i % at.row) * at.gap, y = at.y + Math.floor(i / at.row) * at.down, on = tip === now;
       const c = on ? lampOf(mix(lampC, '#ffffff', 0.35)) : T.text;
-      const g = el('g', { role: 'button', 'aria-label': 'tip: ' + tip, 'aria-pressed': String(on) }, this.svg);
+      const g = el('g', { role: 'button', 'aria-label': `tip: ${isFlat(tip) ? 'flat ' : ''}${DB.tipNames[tip] || tip}`, 'aria-pressed': String(on) }, this.svg);
       if (tip === 'line') {
-        el('path', { d: `M${x - 9} ${y + 7} Q${x - 2} ${y - 9} ${x + 9} ${y - 6}`, stroke: c, 'stroke-width': 2.6, 'stroke-linecap': 'round', fill: 'none', filter: on ? 'url(#gTight)' : null }, g);
-      } else this.tipMark(tip, x, y, 10, on ? this.tipLight(x, y, lampC) : this.tipLight(x, y, DB.lamp.dim), g, on);
-      el('text', { x, y: y0 + 58, 'font-size': 12, fill: c, 'text-anchor': 'middle' }, g).textContent = tip;
-      const hit = el('rect', { x: x - 30, y: y0 + 6, width: 60, height: 58, fill: 'transparent', 'data-hit': 'tip-' + tip }, g);
+        el('path', { d: `M${x - 9} ${y + 6} Q${x - 2} ${y - 9} ${x + 9} ${y - 6}`, stroke: c, 'stroke-width': 2.6, 'stroke-linecap': 'round', fill: 'none', filter: on ? 'url(#gTight)' : null }, g);
+      } else this.tipMark(tip, x, y, 10, isFlat(tip) ? (on ? lampC : T.text) : this.tipLight(x, y, on ? lampC : DB.lamp.dim), g, on);
+      if (!this.land) el('text', { x, y: y + 25, 'font-size': 11, fill: c, 'text-anchor': 'middle' }, g).textContent = tip === 'eye' ? 'eye' : DB.tipNames[tip] || tip;
+      const hit = el('rect', { x: x - wide / 2, y: y - 18, width: wide, height: this.land ? 45 : 48, fill: 'transparent', 'data-hit': 'tip-' + tip }, g);
       this.press(hit, () => this.pickTip(s, tip));
     });
-    const say = now === 'line' ? 'draws where you go' : 'touch, drag out, go round, lift';
-    el('text', { x: x0 + w / 2, y: y0 + 84, 'font-size': 11, fill: T.text, 'text-anchor': 'middle', 'data-tip-say': '1' }, this.svg).textContent = say;
+    if (this.land) return;
+    const say = now === 'line' ? 'draws where you go' : (isFlat(now) ? 'flat, like light out of focus' : 'a thing with light on it') + ' · touch, drag out, go round, lift';
+    el('text', { x: this.vw / 2, y: at.y + 45, 'font-size': 11, fill: T.head, 'text-anchor': 'middle', 'data-tip-say': '1' }, this.svg).textContent = say;
   }
 
   pickTip(s, tip) {
@@ -1259,6 +1380,10 @@ export class UI {
   /* a ball or a hexagon, small: on a tip's place in the strings and on the pen's lamp */
   tipMark(tip, x, y, r, paint, g, lit) {
     const f = lit ? 'url(#gTight)' : 'url(#gSoft)';
+    if (isFlat(tip)) {
+      this.flatMark(tip, x, y, r, paint, g, f);
+      return;
+    }
     if (tip === 'ball') {
       el('circle', { cx: x, cy: y, r, fill: paint, filter: f }, g);
       return;
@@ -1271,30 +1396,15 @@ export class UI {
     el('path', { d: seams, stroke: '#000', 'stroke-opacity': 0.45, 'stroke-width': 0.9, fill: 'none' }, g);
   }
 
-  /* what a tap would lay right now, made by the pen itself, so the dab is the real light and not a drawing of it. Kept until
-     something about the pen changes */
-  shapeDab(tool, s, tip, x, y) {
-    const c = this.app.piece.color, n = 360, k = this.frame.sw / W, r = this.app.r;
-    const key = [tool, tip, c, s.size, s.softness, s.opacity, s.core].join();
-    if (this.app.live) return;             /* making it borrows the buffers the line is drawn in */
-    if (!this.dab || this.dab.key !== key) {
-      const op = { k: 'stroke', tool, tip, color: c, size: s.size, softness: s.softness, opacity: s.opacity, seed: 0, turn: DB.shape.turn[tip] };
-      if (tool === 'glow' && s.core) op.core = s.core;
-      op.rad = Math.min(30 / k, r.radius(op));
-      const cv = document.createElement('canvas');
-      cv.width = cv.height = n;
-      const g = cv.getContext('2d');
-      g.putImageData(new ImageData(r.sample(op, n), n, n), 0, 0);
-      const fade = g.createRadialGradient(n / 2, n / 2, n * 0.3, n / 2, n / 2, n / 2);       /* a wide glow ends softly */
-      fade.addColorStop(0, '#000');
-      fade.addColorStop(1, 'transparent');
-      g.globalCompositeOperation = 'destination-in';
-      g.fillStyle = fade;
-      g.fillRect(0, 0, n, n);
-      this.dab = { key, url: cv.toDataURL() };
-      this.app.request();
-    }
-    el('image', { href: this.dab.url, x: x - n * k / 2, y: y - n * k / 2, width: n * k, height: n * k, 'pointer-events': 'none', 'data-dab': tip }, this.svg);
+  /* a flat shape, small: an even sheet with its light gathered at the rim (α0.6) */
+  flatMark(tip, x, y, r, paint, g, f) {
+    const hexagon = [0, 1, 2, 3, 4, 5].map(i => `${x + 1.05 * r * Math.sin(i * Math.PI / 3)} ${y - 1.05 * r * Math.cos(i * Math.PI / 3)}`).join(' L');
+    const q = r * 0.62, circle = (k, way) => `M${x - k} ${y} a${k} ${k} 0 1 ${way} ${2 * k} 0 a${k} ${k} 0 1 ${way} ${-2 * k} 0 Z`;
+    const d = {
+      disc: circle(r, 0), ring: circle(r, 0) + ' ' + circle(r * 0.44, 1), plate: `M${hexagon} Z`,
+      eye: `M${x - r * 1.1} ${y} Q${x} ${y - 2 * q} ${x + r * 1.1} ${y} Q${x} ${y + 2 * q} ${x - r * 1.1} ${y} Z`
+    }[tip];
+    el('path', { d, fill: paint, 'fill-opacity': 0.42, 'fill-rule': 'evenodd', stroke: paint, 'stroke-width': r < 8 ? 0.8 : 1.3, 'stroke-linejoin': 'round', filter: f }, g);
   }
 
   /* the light pen (α0.4, after Instagram's): the glow pen's core colour. White is the neon; black or any colour is a
@@ -1306,6 +1416,7 @@ export class UI {
     el('circle', { cx: x, cy: y, r: 6.5, fill, stroke: s.core === '#000000' ? DB.lamp.dim : 'none' }, g);
     const lab = el('text', { x, y: y + 26, 'font-size': 11, fill: this.T().text, 'text-anchor': 'middle' }, g);
     lab.textContent = 'core';
+    if (this.lux.ok) lab.setAttribute('y', y - 20);
     const hit = el('rect', { x: x - 22, y: y - 22, width: 44, height: 44, fill: 'transparent', 'data-hit': 'core-colour' }, g);
     this.press(hit, () => this.setMode('colours', { coreMode: true }));
   }
@@ -1320,24 +1431,35 @@ export class UI {
     return out;
   }
 
-  dot(p, c, sel, r, onTap, onHold, name) {
+  dot(p, c, sel, r, onTap, onHold, name, more) {
     const g = el('g', {}, this.svg);
-    const black = c === '#000000';
+    const black = c === '#000000', took = this.lux.ok;
     c = lampOf(c);
-    el('circle', { cx: p.x, cy: p.y, r: r + 1, fill: c, 'fill-opacity': black ? 1 : 0.28, filter: black ? null : 'url(#gWide)' }, g);
-    el('circle', { cx: p.x, cy: p.y, r, fill: c, stroke: black ? DB.lamp.dim : 'none', 'stroke-width': 1 }, g);
-    if (sel) el('circle', { cx: p.x, cy: p.y, r: r + 5, fill: 'none', stroke: lampOf(mix(black ? DB.lamp.dim : c, '#ffffff', 0.3)), 'stroke-width': 1.4, filter: 'url(#gSoft)' }, g);
+    this.scene.beads.push(Object.assign({ id: name, x: p.x, y: p.y, r, c: black ? '#05090a' : c, sel, alpha: 1 }, more));
+    if (!took) this.drawnDot(g, p, c, sel, r, black);
     const hit = el('circle', { cx: p.x, cy: p.y, r: 22, fill: 'transparent', 'data-hit': name }, g);
     this.press(hit, onTap, onHold);
     return g;
   }
 
-  colours() {
-    const T = this.T(), p = this.app.piece;
+  /* a colour drawn plain, for a screen without the chamber's light */
+  drawnDot(g, p, c, sel, r, black) {
+    el('circle', { cx: p.x, cy: p.y, r: r + 1, fill: c, 'fill-opacity': black ? 1 : 0.28, filter: black ? null : 'url(#gWide)' }, g);
+    el('circle', { cx: p.x, cy: p.y, r, fill: c, stroke: black ? DB.lamp.dim : 'none', 'stroke-width': 1 }, g);
+    if (sel) el('circle', { cx: p.x, cy: p.y, r: r + 5, fill: 'none', stroke: lampOf(mix(black ? DB.lamp.dim : c, '#ffffff', 0.3)), 'stroke-width': 1.4, filter: 'url(#gSoft)' }, g);
+  }
+
+  /* the dark the colours stand in, for a screen without the chamber's light */
+  pool(T) {
     const pool = el('radialGradient', { id: 'pool' }, this.defs);
     el('stop', { offset: 0.72, 'stop-color': T.face, 'stop-opacity': Math.min(0.9, T.alpha + 0.12) }, pool);
     el('stop', { offset: 1, 'stop-color': T.face, 'stop-opacity': 0 }, pool);
     el('circle', { cx: this.core.x, cy: this.core.y, r: 232, fill: 'url(#pool)', 'pointer-events': 'none' }, this.svg);
+  }
+
+  colours() {
+    const T = this.T(), p = this.app.piece;
+    if (!this.lux.ok) this.pool(T);
     const pick = c => () => {
       if (this.coreMode) {
         /* the colour goes to the glow pen's core; white puts the neon back (α0.4) */
@@ -1354,33 +1476,36 @@ export class UI {
     };
     const ramp = c => () => this.setMode('ramp', { rampBase: c });
     const dim = this.mode === 'ramp';
+    let from = this.core;                    /* a ramp pours out of its own colour (α0.6) */
     /* α0.4.4: on a narrower phone the outer arc draws in so every dot stays on the screen, and rises so none touch; under
        360 wide the inner one draws in with it */
     const O = DB.outerArc, out = Math.min(O.r, (this.vw / 2 - O.side) / Math.cos(O.to * Math.PI / 180));
     const up = O.r + Math.max(0, O.rise - out) * O.lift;
     this.arc(DB.own.length, Math.min(O.inner, out * O.share), 168, 12).forEach((pt, i) => {
       const c = DB.own[i].c;
-      const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 13, pick(c), ramp(c), 'own-' + i);
+      const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 13, pick(c), ramp(c), 'own-' + i, { alpha: dim && this.rampBase !== c ? 0.2 : 1 });
       if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
+      if (this.rampBase === c) from = pt;
     });
     this.arc(DB.igNine.length, out, O.from, O.to, up).forEach((pt, i) => {
       const c = DB.igNine[i];
-      const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 12, pick(c), ramp(c), 'ig-' + i);
+      const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 12, pick(c), ramp(c), 'ig-' + i, { alpha: dim && this.rampBase !== c ? 0.2 : 1 });
       if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
+      if (this.rampBase === c) from = pt;
     });
     if (this.coreMode) {
       const t = el('text', { x: this.core.x, y: this.core.y - 60, 'font-size': 13, fill: T.text, 'text-anchor': 'middle', 'data-tour': 'core-pick' }, this.svg);
       t.textContent = 'for the core';
-    } else this.scoopDrop(dim);
+    } else this.entering(this.svg, () => this.scoopDrop(dim));
     if (this.mode === 'ramp') {
       const steps = rampOf(this.rampBase);
       const sy = this.land ? Math.max(this.vt + DB.land.rampTop, this.core.y - 272) : this.core.y - 272;
       const sx0 = this.sl + 46, sx1 = this.vw - this.sr - 46;
-      this.membrane(sx0 - 30, sy - 34, sx1 - sx0 + 60, 82, lampOf(this.rampBase === '#000000' ? DB.lamp.catch : this.rampBase));
-      el('path', { d: `M${sx0} ${sy} H${sx1}`, stroke: '#263c40', 'stroke-width': 1 }, this.svg);
+      if (!this.lux.ok) this.membrane(sx0 - 30, sy - 34, sx1 - sx0 + 60, 82, lampOf(this.rampBase === '#000000' ? DB.lamp.catch : this.rampBase));
+      if (!this.lux.ok) el('path', { d: `M${sx0} ${sy} H${sx1}`, stroke: '#263c40', 'stroke-width': 1 }, this.svg);
       steps.forEach((c, i) => {
         const pt = { x: sx0 + (sx1 - sx0) * i / (steps.length - 1), y: sy };
-        this.dot(pt, c, p.color === c, i === 3 ? 16 : 13, pick(c), null, 'ramp-' + i);
+        this.dot(pt, c, p.color === c, i === 3 ? 16 : 13, pick(c), null, 'ramp-' + i, { fx: from.x, fy: from.y });
       });
       const lab = (x, t, col) => { const e = el('text', { x, y: sy + 36, 'font-size': 11, fill: col, 'text-anchor': 'middle' }, this.svg); e.textContent = t; };
       lab(sx0, 'black', T.text); lab(sx1, 'white', T.text);
@@ -1400,9 +1525,12 @@ export class UI {
 
   /* ---------- the membranes: layers, save, guide ---------- */
   panels() {
-    const P = this.panel;
+    const P = this.panel, fresh = this.shown !== this.mode;
+    if (fresh) this.foldAway(P);
+    this.landed();
     P.innerHTML = '';
     P.className = 'mode-' + this.mode;
+    this.shown = this.mode;
     /* the layers rise from their lamp on the basin's rim (α0.3); save and the guide hang from the top row */
     const fromRim = this.mode === 'layers';
     const pl = this.vw - 12 - 204, seam = Math.min(this.basinY(pl), this.basinY(this.vw - 12)) - 10;
@@ -1422,7 +1550,53 @@ export class UI {
     else if (this.mode === 'save') this.savePanel(P);
     else if (this.mode === 'guide') this.guidePanel(P);
     else if (this.mode === 'link') this.linkPanel(P);
+    else if (this.mode === 'picture') this.picturePanel(P);
     if (fromRim) P.scrollTop = P.scrollHeight;   /* the layers open at the end nearest their lamp: new layer, background */
+    /* the sheets unfold one after another, the one nearest its lamp first (α0.6) */
+    const kids = [...P.children];
+    kids.forEach((e, i) => e.style.setProperty('--i', fromRim ? kids.length - 1 - i : i));
+    if (fresh) this.unfold(P);
+  }
+
+  /* a picture of a menu as it stands, to move about: it holds nothing to press and no name the real one goes by */
+  copyOf(P, id) {
+    const copy = P.cloneNode(true), at = P.scrollTop, from = P.querySelectorAll('canvas');
+    copy.id = id;
+    copy.setAttribute('aria-hidden', 'true');
+    copy.inert = true;
+    for (const e of copy.querySelectorAll('[data-hit], [data-tour], [id]')) for (const k of ['data-hit', 'data-tour', 'id']) e.removeAttribute(k);
+    copy.querySelectorAll('canvas').forEach((c, i) => c.getContext('2d').drawImage(from[i], 0, 0));     /* a clone comes blank */
+    P.after(copy);
+    copy.scrollTop = at;
+    return copy;
+  }
+
+  /* a menu opens: the real one is in place and can be pressed from the first moment, unseen; its copy unfolds over it, and
+     goes when it has landed or as soon as he does anything in the menu */
+  unfold(P) {
+    if (!P.children.length || this.lux.still) return;
+    const copy = this.copyOf(P, 'unfolding'), ms = 780 + 42 * P.children.length;
+    copy.classList.add('opening');
+    P.classList.add('arriving');
+    P.addEventListener('scroll', () => this.landed(), { once: true });
+    P.addEventListener('focusin', () => this.landed(), { once: true });
+    this.landT = setTimeout(() => this.landed(), ms);
+  }
+  landed() {
+    clearTimeout(this.landT);
+    const copy = document.getElementById('unfolding');
+    if (copy) copy.remove();
+    this.panel.classList.remove('arriving');
+  }
+
+  /* a menu closes: its copy folds back while the real one is already gone, so nothing waits for it */
+  foldAway(P) {
+    const old = document.getElementById('folding');
+    if (old) old.remove();
+    if (!P.children.length || this.lux.still || this.pid !== undefined) return;
+    const copy = this.copyOf(P, 'folding');
+    copy.classList.remove('arriving');
+    setTimeout(() => copy.remove(), 260);
   }
 
   layersPanel(P) {
@@ -1595,18 +1769,18 @@ export class UI {
   }
 
   /* the fallback: the picture itself, so a long press saves it */
-  showPicture() {
-    const P = this.panel;
-    this.mode = 'picture';
-    this.render();
-    P.className = 'mode-picture';
+  showPicture() { this.setMode('picture'); }
+
+  picturePanel(P) {
+    if (!this.lastPicture) return;
     const wrap = h('div', 'mem picture', P);
     h('div', 'head', wrap, 'press and hold the picture to save it');
     const img = h('img', null, wrap);
     img.src = this.lastPicture.url;
     img.alt = 'your piece';
     const a = h('a', 'opt', wrap, 'or download it');
-    a.href = this.lastPicture.url; a.download = this.lastPicture.name;
+    a.href = this.lastPicture.url;
+    a.download = this.lastPicture.name;
   }
 
   /* the book (α0.3): the guide's rooms, and from its foot the feedback box and the build page */
@@ -1700,7 +1874,9 @@ export class UI {
     const c = lit || (this.mode === 'link' || st === 'lost' || st === 'linking' ? DB.lamp.catch : DB.lamp.dim);
     const d = `M${K.x - 11} ${K.y} L${K.x - 6} ${K.y - 5} L${K.x - 1} ${K.y} L${K.x - 6} ${K.y + 5} Z ` +
       `M${K.x + 1} ${K.y} L${K.x + 6} ${K.y - 5} L${K.x + 11} ${K.y} L${K.x + 6} ${K.y + 5} Z M${K.x - 1} ${K.y} H${K.x + 1}`;
-    this.icon(d, 0, 0, c, lit ? { filter: 'url(#gTight)' } : {});
+    if (!this.lamp('link', 'link', K, 13, { on: !!lit, vary: st === 'linked' ? 1 : 0, alpha: ['strings', 'colours', 'ramp'].includes(this.mode) ? 0.4 : 1 })) {
+      this.icon(d, 0, 0, c, lit ? { filter: 'url(#gTight)' } : {});
+    }
     if (this.note && this.note.at === 'link' && this.mode !== 'link') {
       const t = el('text', { x: this.vw - this.sr - 14, y: K.y + 36, 'font-size': 13, fill: DB.lamp.catch, 'text-anchor': 'end' }, this.svg);
       t.textContent = this.note.text;
@@ -1830,6 +2006,7 @@ export class UI {
         `from touch to light on the screen: ${s.delay ? s.delay + ' ms' : 'draw a line'}`,
         `every touch point arrives: ${s.coalesced ? 'yes' : 'no, one per screen refresh'}`,
         `layers this phone holds: ${this.app.ceiling}`,
+        `the chamber's light: ${this.lux.ok ? 'on' : 'off, the lamps are drawn plain'}`,
         `storage kept by the phone: ${s.persisted ? 'yes' : 'not promised'}`,
         keptWords(s, this.app.keep)
       ].join('\n');
@@ -1840,7 +2017,7 @@ export class UI {
 /* the pen in hand by name, with its shape when it holds one (α0.5) */
 export function penName(piece) {
   const tip = tipOf(piece.tool, piece.tools[piece.tool] || {});
-  return (DB.toolNames[piece.tool] || piece.tool) + (tip ? ' · ' + tip : '');
+  return (DB.toolNames[piece.tool] || piece.tool) + (tip ? ' · ' + (isFlat(tip) ? 'flat ' : '') + (DB.tipNames[tip] || tip) : '');
 }
 
 /* a PC's six letters, as the PC shows them */

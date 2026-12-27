@@ -1,0 +1,183 @@
+{
+ "totals": {
+  "PASS": 35,
+  "FAIL": 0
+ },
+ "lines": [
+  [
+   "no power of two of what can be negative, no fade from high to low",
+   "PASS",
+   "[]"
+  ],
+  [
+   "every lamp can be found in the dark",
+   "PASS",
+   "14 lamps, too faint: []"
+  ],
+  [
+   "a lamp is brightest on the side that faces the Core",
+   "PASS",
+   "[1.22, 2.18, 1.98]"
+  ],
+  [
+   "no white in the chamber, also with a white pen",
+   "PASS",
+   "whitest point 211 of 255"
+  ],
+  [
+   "nothing moves at rest, and nothing is drawn",
+   "PASS",
+   ""
+  ],
+  [
+   "a line starts while the light is still running: it stops at once",
+   "PASS",
+   "[False, 'hidden', True]"
+  ],
+  [
+   "while the line is down nothing of it runs or shows",
+   "PASS",
+   "brightest under the drawing 0"
+  ],
+  [
+   "quick lines one after another never light the chamber between them",
+   "PASS",
+   "[False, False, False, False]"
+  ],
+  [
+   "the hand is off: the lamps come back",
+   "PASS",
+   ""
+  ],
+  [
+   "the swash is laid by the pen, at its real size on the screen",
+   "PASS",
+   "[53489, 1062, 1062]"
+  ],
+  [
+   "a string slid: the value, the swash and the hum follow",
+   "PASS",
+   "[0.82, 2.0]"
+  ],
+  [
+   "every pen shows what it lays",
+   "PASS",
+   "[15818, 172898, 186952, 215725, 234111, 177245]"
+  ],
+  [
+   "a black pencil shows on a band of teal",
+   "PASS",
+   "[2031, 26529]"
+  ],
+  [
+   "a tap counts, and opens nothing, also when the screen is drawn again under it",
+   "PASS",
+   "['shadow', 'rest']"
+  ],
+  [
+   "layers: the drawing stands beside the menu, whole, nothing over it",
+   "PASS",
+   "[13, 246, 173, 530, 186, 414, 390, 710]"
+  ],
+  [
+   "save: the drawing stands beside the menu, whole, nothing over it",
+   "PASS",
+   "[13, 246, 173, 530, 186, 62, 390, 542]"
+  ],
+  [
+   "link: the drawing stands beside the menu, whole, nothing over it",
+   "PASS",
+   "[13, 246, 173, 530, 186, 62, 390, 337]"
+  ],
+  [
+   "a menu closed and a line begun at once: it lands under the finger, however far the drawing still had to come",
+   "PASS",
+   "0.00 story points off"
+  ],
+  [
+   "a tap beside the menu closes it, on the drawing or in the dark round it",
+   "PASS",
+   "['rest', 'rest', 'rest']"
+  ],
+  [
+   "turned sideways with a menu open, no frame stays round the drawing",
+   "PASS",
+   ""
+  ],
+  [
+   "a menu can be pressed while it still unfolds",
+   "PASS",
+   "['teal', 0, 'mode-layers']"
+  ],
+  [
+   "a closed menu is really gone while its copy folds back; the copy holds nothing to press and leaves",
+   "PASS",
+   "[True, 0, 0]"
+  ],
+  [
+   "a line drawn while the home still parts is a line, and the home is gone",
+   "PASS",
+   ""
+  ],
+  [
+   "the way in ends in the chamber, every lamp lit",
+   "PASS",
+   ""
+  ],
+  [
+   "a lamp touched on the way in works, and the way in is over",
+   "PASS",
+   "['layers', False]"
+  ],
+  [
+   "its graphics lost on the way in: the chamber is there, drawn plain",
+   "PASS",
+   ""
+  ],
+  [
+   "\"draw\" tapped while the app still loads: the diamond lives on, then parts by itself",
+   "PASS",
+   "[True, True]"
+  ],
+  [
+   "the picture to press and hold stays when the screen is drawn again",
+   "PASS",
+   ""
+  ],
+  [
+   "without its graphics every lamp is drawn plain, with its satin face",
+   "PASS",
+   "[4, 4, 4, 4, 4, 4]"
+  ],
+  [
+   "the strings and the colours too",
+   "PASS",
+   "[4, 10]"
+  ],
+  [
+   "given back, the light takes over again",
+   "PASS",
+   ""
+  ],
+  [
+   "the basin slides away in one go, also when the screen is drawn again meanwhile",
+   "PASS",
+   "[43, 135, 156, 167, 176, 180, 181, 182, 183]"
+  ],
+  [
+   "and comes back",
+   "PASS",
+   ""
+  ],
+  [
+   "with reduced motion asked for, everything is simply there",
+   "PASS",
+   ""
+  ],
+  [
+   "no page errors",
+   "PASS",
+   ""
+  ]
+ ]
+}

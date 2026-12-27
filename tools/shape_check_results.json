@@ -1,6 +1,6 @@
 {
  "totals": {
-  "PASS": 39,
+  "PASS": 47,
   "FAIL": 0
  },
  "lines": [
@@ -65,6 +65,46 @@
    "[255, 248, 82, 0]"
   ],
   [
+   "flat is flat: without a rim the light is even from side to side, and ends at the edge",
+   "PASS",
+   "biggest difference 0.0 of 255"
+  ],
+  [
+   "the rim gathers the light at the edge",
+   "PASS",
+   "[3.0, 2.6, 3.0, 3.0]"
+  ],
+  [
+   "blurred all the way there is no hollow middle and no ring",
+   "PASS",
+   "[0.0, 0.0, 0.0, 0.0]"
+  ],
+  [
+   "two discs of light add up where they cross, as real ones do",
+   "PASS",
+   "64 alone, 116 crossed"
+  ],
+  [
+   "with a dark core it is an eclipse",
+   "PASS",
+   "[[0, 0, 0], [144, 85, 236]]"
+  ],
+  [
+   "each is placed like any shape, and what he sees is what lands, pixel for pixel",
+   "PASS",
+   "[True, True, True, True]"
+  ],
+  [
+   "closed and opened again: the same picture; the piece says an older app cannot draw it",
+   "PASS",
+   "piece version 3"
+  ],
+  [
+   "a flat shape carries size, softness, opacity and rim",
+   "PASS",
+   ""
+  ],
+  [
    "a tap lays the shape at the pen's size",
    "PASS",
    "39.3"
@@ -72,7 +112,7 @@
   [
    "while the finger is down nothing is laid, and the edge is under the finger",
    "PASS",
-   "{'n': 2, 'rad': 240, 'turn': 0}"
+   "{'n': 5, 'rad': 240, 'turn': 0}"
   ],
   [
    "going round turns it",
@@ -82,7 +122,7 @@
   [
    "what he sees is what lands, pixel for pixel, also after sizing it back down",
    "PASS",
-   "4011934576 / 4011934576"
+   "3867961680 / 3867961680"
   ],
   [
    "undo takes it back, redo lays the same one",
@@ -107,7 +147,7 @@
   [
    "a finger resting on the lamp while a line is drawn opens nothing, and the drawing stays",
    "PASS",
-   "232, rest"
+   "153, rest"
   ],
   [
    "sideways, a tapped hexagon stands on its point on the screen, as its dab does",
@@ -117,7 +157,7 @@
   [
    "the guide walks every step with a shape in the pen, and gives the shape back",
    "PASS",
-   "10 of 10 steps, ball"
+   "11 of 11 steps, ball"
   ],
   [
    "it lives on its layer: the eye hides it and brings it back",
@@ -167,7 +207,7 @@
   [
    "the two light pens carry the tips, no other pen does",
    "PASS",
-   "{'pencil': 3, 'glow': 3, 'mesh': 0, 'blend': 0, 'shadow': 0, 'eraser': 0}"
+   "{'pencil': 7, 'glow': 7, 'mesh': 0, 'blend': 0, 'shadow': 0, 'eraser': 0}"
   ],
   [
    "the tips at thirteen screen sizes, both pens, finger and pen mode: on the screen, 44 or more, touching nothing",

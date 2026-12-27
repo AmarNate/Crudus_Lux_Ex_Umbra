@@ -395,6 +395,7 @@ export class PhoneLink {
     if (s.core) spec.core = s.core;
     if (s.scale) spec.scale = s.scale;
     if (s.tip) Object.assign(spec, { tip: s.tip, slop: s.slop, turn: s.turn });
+    if (s.rim !== undefined) spec.rim = s.rim;
     this.wire.send({ k: 'live0', spec, x: s.pts[0], y: s.pts[1], t: performance.timeOrigin + t, s: now() });
   }
 

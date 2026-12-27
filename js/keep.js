@@ -173,7 +173,7 @@ export class Keep {
 
   /* a kept piece, read: null when it must be left alone. A damaged one is copied aside whole before anything is mended */
   async receive(got) {
-    if (got.piece.v > DB.piece.shapes) {
+    if (got.piece.v > DB.piece.flat) {
       this.closed = true;
       this.say({ why: 'newer' });
       return null;
@@ -365,6 +365,7 @@ function soundOp(op) {
   if (op.tip) {
     fix('rad', r => num(r) && r > 0);
     fix('turn', num, DB.shape.turn[op.tip]);
+    if (DB.flat.includes(op.tip)) fix('rim', num, FEEL.defaults[op.tool].rim);
   }
   fix('strands', s => nums(s) && s.length % 8 === 0);               /* woven again from its line */
   return mended;

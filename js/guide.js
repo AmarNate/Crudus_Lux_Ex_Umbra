@@ -59,9 +59,13 @@ export const ROOMS = [
       },
       {
         title: 'the tip', sel: '[data-hit="tip-ball"]',
-        text: 'What the pen lays: a line, a ball or a hexagon. Touch where a shape goes, drag out to size it, go round to turn its light, lift to lay it.'
+        text: 'What the pen lays: a line, or a thing with light on it, a ball or a hexagon. Touch where it goes, drag out to size it, go round to turn its light, lift to lay it.'
       },
-      { title: 'the dab', sel: '[data-tour="dab"]', text: 'The dot beside the strings is exactly what the pen lays right now.' },
+      {
+        title: 'flat shapes', sel: '[data-hit="tip-disc"]',
+        text: 'Flat light, for bokeh (lights out of focus): a disc, a ring, a hexagon, a cat\'s eye. They get a rim string: how much light gathers at the edge. With the glow pen they brighten where they cross.'
+      },
+      { title: 'the swash', sel: '[data-tour="dab"]', text: 'Laid by the pen itself, at its real size: exactly what you will get.' },
       {
         title: 'the core', sel: '[data-hit="core-colour"]',
         text: 'On the glow pen: the colour of its core. White is neon; black or any colour makes a light pen, like Instagram\'s.'

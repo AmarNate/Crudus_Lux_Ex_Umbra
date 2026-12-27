@@ -13,6 +13,7 @@
 import { DB, FEEL } from './db.js';
 
 const TAU = Math.PI * 2;
+const EYE = 0.5333;         /* a cat's eye: how far its two circles stand from its middle, in its own half lengths */
 
 /* ---------- 1. placing ---------- */
 
@@ -24,6 +25,17 @@ const fine = v => Math.round(v * 1e4) / 1e4;
 export function tipOf(tool, settings) {
   const t = DB.tipped.includes(tool) ? settings.tip : null;
   return t && t !== 'line' && DB.tips.includes(t) ? t : null;
+}
+
+/* flat like bokeh, or a thing with light on it */
+export const isFlat = tip => DB.flat.includes(tip);
+
+/* the strings that do something for a pen as it is held: a shape has no tail and no waves, a flat one has a rim (α0.6) */
+export function stringsOf(tool, settings, pen) {
+  const tip = tipOf(tool, settings), all = pen ? DB.strings[tool].concat(['steady']) : DB.strings[tool];
+  if (!tip) return all;
+  const names = all.filter(n => !DB.tipDrops.includes(n));
+  return isFlat(tip) ? names.concat(['rim']) : names;
 }
 
 /* the way a tapped shape faces: upright on the screen, also when the piece lies across it (screenTurn: how far the piece is
@@ -59,7 +71,11 @@ export function outline(op, step) {
   for (let i = 0; i < n; i++) {
     const a = (TAU * i) / n;
     let r = R;
-    if (op.tip === 'hexagon') {
+    if (op.tip === 'eye') {
+      const up = Math.abs(Math.sin(a)) * EYE * R;          /* two circles crossing: the nearer one that way */
+      r = Math.sqrt(up * up + R * R) - up;
+    }
+    if (op.tip === 'hexagon' || op.tip === 'plate') {
       const side = ((a % (TAU / 6)) + TAU / 6) % (TAU / 6);
       r = (R * Math.cos(TAU / 12)) / Math.cos(side - TAU / 12);
     }
@@ -89,7 +105,8 @@ export const FS_SHAPE = `#version 300 es
 precision highp float;
 in vec2 vP;
 uniform float uR, uTurn, uSoft, uScale;
-uniform int uTip;       // 1 ball, 2 hexagon
+uniform int uTip;       // 1 ball, 2 hexagon; flat: 3 disc, 4 ring, 5 plate (a hexagon), 6 a cat's eye
+uniform float uRim;     // a flat shape: how much of its light gathers at its edge
 uniform int uGlow;      // 1 glow pen, 0 pencil
 uniform int uCoreOn;
 out vec4 o;
@@ -131,10 +148,38 @@ vec3 facets(vec2 q, float ap, vec3 L) {
   return vec3(light, max(between * 1.6 * (1.0 - table), onTable * 0.8), table);
 }
 
+/* a flat shape (α0.6): one even sheet of light in the shape of a lens's opening. Softness blurs its edge both ways, as focus
+   does; the rim gathers its light toward the edge, like a soap bubble */
+vec4 flatShape(vec2 q, float l) {
+  float inner = uR, past = l - uR;
+  if (uTip == 4) {
+    inner = uR * 0.29;
+    past = abs(l - uR * 0.71) - inner;
+  } else if (uTip == 5) {
+    inner = uR * 0.8660254;
+    past = hexagon(q, inner);
+  } else if (uTip == 6) {
+    inner = uR * 0.6;
+    past = max(length(q - vec2(0.0, 0.5333 * uR)), length(q + vec2(0.0, 0.5333 * uR))) - 1.13333 * uR;
+  }
+  float cover = 1.0 - smoothstep(-0.8 - 0.6 * uSoft * inner, 0.8 + 0.32 * uSoft * inner, past);
+  float w = 0.055 * uR + 0.22 * uSoft * inner + 0.6;
+  float in_ = (past + 0.75 * w + 0.12 * uSoft * inner) / w;       // squared by hand: some graphics give no number for pow of a negative
+  float band = exp(-in_ * in_);
+  float gather = uRim * (1.0 - uSoft * uSoft);           // blurred all the way there is no edge left to gather at
+  float level = mix(1.0, 0.4 + 1.05 * band, gather);
+  float kept = smoothstep(0.03, 0.14, -past / inner);
+  return vec4(cover, 0.0, level, uGlow == 1 ? (uCoreOn == 1 ? kept : 0.3 * gather * band) : 0.0);
+}
+
 void main() {
   vec2 way = vec2(cos(uTurn), sin(uTurn));
   float l = length(vP), inner = uR, past = l - uR;      // past: how far outside the edge
   vec2 q = vec2(dot(vP, way), dot(vP, vec2(-way.y, way.x)));   // turned so the finger's side is +x
+  if (uTip >= 3) {
+    o = flatShape(q, l);
+    return;
+  }
   float x = clamp(l / uR, 0.0, 1.0), z = sqrt(max(1.0 - x * x, 0.0));
   vec3 L = normalize(vec3(0.75, 0.0, 0.66)), n = vec3(q / max(uR, 1e-3), z);
   vec3 cut = vec3(0.0);

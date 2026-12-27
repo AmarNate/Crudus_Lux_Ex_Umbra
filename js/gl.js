@@ -400,6 +400,7 @@ export class Renderer {
 
   /* the reach of a stroke's soft profile past its radius */
   pad(stroke, r) {
+    if (DB.flat.includes(stroke.tip)) return 2 + 0.34 * r * stroke.softness;   /* a flat one blurs past its edge (α0.6) */
     if (stroke.tip && stroke.tool !== 'glow') return 2;   /* a pencil shape feathers inward: nothing past its edge */
     if (stroke.tool === 'glow') return (8 * (stroke.scale || 1) + 0.4 * r) * (0.4 + 1.3 * stroke.softness) * 3.2 + 2;
     if (stroke.tool === 'mesh') return padFor(this.radius(stroke));
@@ -471,6 +472,7 @@ export class Renderer {
     gl.uniform1f(u.uSoft, stroke.softness);
     gl.uniform1f(u.uScale, stroke.scale || 1);
     gl.uniform1i(u.uTip, DB.tips.indexOf(stroke.tip));
+    gl.uniform1f(u.uRim, stroke.rim || 0);
     gl.uniform1i(u.uGlow, stroke.tool === 'glow' ? 1 : 0);
     gl.uniform1i(u.uCoreOn, stroke.core ? 1 : 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.stroke.fb);
@@ -590,15 +592,18 @@ export class Renderer {
     this.bake(stroke, t);
   }
 
-  /* one stroke alone, as see-through pixels, n by n: what the pen lays right now, by the pen's own light (α0.5). The stroke
-     sits in the middle of the story's bottom left n by n corner */
-  sample(stroke, n) {
+  /* a few strokes alone, as see-through pixels, w by h: what the pen lays right now, by the pen's own light (α0.5; a whole
+     swash of it since α0.6). Their points are counted from the top left of a w by h picture */
+  sample(strokes, w, h) {
     const gl = this.gl;
-    const s = Object.assign({}, stroke, { pts: [n / 2, H - n / 2] });
     this.clear(this.scratch, [0, 0, 0, 0]);
-    this.paintStroke(s, this.scratch);
+    for (const s of strokes) {
+      const at = Object.assign({}, s, { pts: s.pts.map((v, i) => (i % 2 ? v + H - h : v)) });
+      if (at.strands) at.strands = s.strands.map((v, i) => ([1, 3, 5].includes(i % 8) ? v + H - h : v));
+      this.paintStroke(at, this.scratch);
+    }
     this.copyInto(this.scratch, this.comp, false);
-    const px = this.readPicture(true, n);
+    const px = this.readPicture(true, w, h);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return px;
   }
@@ -754,9 +759,10 @@ export class Renderer {
     return out;
   }
 
-  /* the composite turned into 8-bit pixels, top row first. seeThrough keeps light as coverage. n: only the bottom left n by n */
-  readPicture(seeThrough, n) {
-    const gl = this.gl, w = n || W, h = n || H;
+  /* the composite turned into 8-bit pixels, top row first. seeThrough keeps light as coverage. wide, high: only that much of
+     the bottom left */
+  readPicture(seeThrough, wide, high) {
+    const gl = this.gl, w = wide || W, h = high || H;
     const out = this.target('u8');
     const { p, u } = this.p.exp;
     gl.useProgram(p);

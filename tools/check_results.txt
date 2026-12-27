@@ -1,18 +1,14 @@
 PASS the home comes up on open
 PASS the home moves while it waits (its own loop is running)
-PASS the home loop keeps its frames (this machine, no graphics card)  · 58 fps, worst frame 33 ms
-/home/claude/crudus_lux_ex_umbra/tools/check.py:472: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
-  px = list(shot.getdata())
-PASS the home draws the diamond (lit pixels)  · 59078 lit
+PASS the home loop keeps its frames (this machine, no graphics card)  · 49 fps, worst frame 33 ms
+PASS the home draws the diamond (lit pixels)  · 222436 lit
 PASS the home has no white  · 0 near-white pixels
-/home/claude/crudus_lux_ex_umbra/tools/check.py:480: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
-  n = sum(1 for q in sh.getdata() if max(q) > 60)
-PASS the home at 0.3 s: the Core lights first  · 4021 lit of 59078 at rest
-PASS the home at 1.0 s: the light half is drawn  · 20987 lit of 59078 at rest
-PASS the home at 1.9 s: the mesh weaves in  · 51692 lit of 59078 at rest
+PASS the home at 0.3 s: the Core lights first  · 12209 lit of 222436 at rest
+PASS the home at 1.0 s: the light half is drawn  · 89479 lit of 222436 at rest
+PASS the home at 1.9 s: the mesh weaves in  · 214996 lit of 222436 at rest
 PASS "draw" takes the home away and the chamber is under the finger
 PASS loads with no page errors
-PASS the build carries its own version  · α0.4
+PASS the build carries its own version  · α0.6
 PASS the layer ceiling is measured and shown  · 12 layers
 PASS the clean line: every corner of a fast zigzag holds light at the turn  · corner light 241, 241, 241
 PASS no beads along a stroke (even light along its length)  · variation 0.0% of mean 241
@@ -30,16 +26,16 @@ PASS neon at max size: the colour lives at the edge, not inside  · edge saturat
 PASS neon at max size: the glow stays close (reach under one tube width)  · glow reaches 63 px past a 240 px tube
 PASS neon at default size: white core, colour edge  · core [245, 240, 242]
 PASS mesh: light in the gaps is as bright as bare light  · brightest gap 100% of bare
-PASS mesh: under a strand the light drops  · darkest strand 2% of bare
-PASS mesh: the web spreads across the band (not one line)  · 46% of the band under strands
-PASS mesh: strands stack darker where they cross (more than one depth of dark)  · darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
-PASS mesh: the strands are kept on the stroke  · 234 strands
+PASS mesh: under a strand the light drops  · darkest strand 1% of bare
+PASS mesh: the web spreads across the band (not one line)  · 49% of the band under strands
+PASS mesh: strands stack darker where they cross (more than one depth of dark)  · darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
+PASS mesh: the strands are kept on the stroke  · 245 strands
 PASS mesh: undo then redo draws the very same web
-PASS mesh: more passes let less light through  · 171 → 122
-PASS mesh: strands snap onto lines on another visible layer  · 56 strands end on the pencil line
+PASS mesh: more passes let less light through  · 169 → 114
+PASS mesh: strands snap onto lines on another visible layer  · 52 strands end on the pencil line
 PASS mesh: a hidden layer is not snapped to  · 0
-PASS mesh: a stroke saved before the web gets its web when it is drawn again  · 237 strands
-PASS mesh catch: strand edges catch the light they lie across  · 179 → 201
+PASS mesh: a stroke saved before the web gets its web when it is drawn again  · 228 strands
+PASS mesh catch: strand edges catch the light they lie across  · 182 → 202
 PASS tap the scoop: it waits for a touch on the picture
 PASS scoop: lifting takes the colour under the finger  · #f0f3f5 vs [240, 243, 245]
 PASS scoop: the drop closes and the pen is ready to draw
@@ -49,7 +45,7 @@ PASS shadow: the defined end is a hard edge  · edge 2 px wide
 PASS shadow: the muted end is a slow fade  · edge 44 px wide
 PASS pure black reads against the dark-colour background  · black 0 vs background 56
 PASS undo: the picture equals, pixel for pixel, the picture at that stroke  · 658543139 / 658543139
-PASS redo brings it back the same  · 3396098590 / 3396098590
+PASS redo brings it back the same  · 1391819179 / 1391819179
 PASS undo all the way back is an empty canvas
 PASS a new layer is added and becomes the one drawn on
 PASS the eye hides a layer (the picture returns to without it)
@@ -58,6 +54,13 @@ PASS holding a row shows remove
 PASS remove takes the layer away
 PASS undo brings a removed layer back, strokes and all
 PASS tapping a row makes it the layer drawn on
+PASS the layer drawn on says drawing here
+PASS the lock: a locked layer stays in sight, the other is still drawn on
+PASS the lock: a tap on a locked row does not pick it
+PASS the lock: the last open layer cannot be locked
+PASS the lock: the mesh catches no line on a locked layer  · anchors locked 9, unlocked 18
+PASS the lock: locking the layer drawn on moves the pen to the nearest open one
+PASS the lock: a locked layer brought back by undo does not take the pen
 PASS across layers the upper layer wins  · luminance where the upper light crosses lower dark 242
 PASS the sketch layer shows while drawing
 PASS the sketch layer never saves into the piece  · blue at the sketch line in the saved piece: 0
@@ -86,10 +89,12 @@ PASS tap selects the eraser
 PASS hold a pen: its strings rise (glow: size, softness, opacity, taper)  · 4 strings
 PASS sliding a string sets its value  · opacity 0.5
 PASS the strings stay open after the hold lifts
-PASS the pencil carries 3 strings
+PASS the pencil carries 4 strings
+PASS the blend carries 3 strings
 PASS the mesh carries 4 strings
 PASS the shadow carries 3 strings
 PASS the eraser carries 3 strings
+PASS the pencil's softness: a soft line feathers past where a hard one ends  · 1.5 radius out: hard 0, soft 21
 PASS tap the Core: the colours fan out (17)
 PASS tap a colour: the pen takes it and the fan closes
 PASS hold a colour: its ramp slides out (7 steps)
@@ -99,7 +104,7 @@ PASS the half moon switches the menus to dusk
 PASS and back to deep
 PASS the brightness seam dims the view  · 0.54
 PASS the book shows a card per room (7, with the link since α0.4) and no text pages
-PASS a room opens to one line and its numbered steps  · 67 chars, 7 steps
+PASS a room opens to one line and its numbered steps (the chamber: 10 since α0.4.2)  · 67 chars, 10 steps
 PASS every step title is short
 PASS every room's tour lights each real control, its card on screen and off the control
 PASS the tours give back the pen in hand  · pencil → pencil
@@ -161,21 +166,40 @@ PASS no two touch targets overlap
 PASS no white in the chrome
 PASS the top row keeps only what is rare: the guide, the moon, the link, save (α0.4)  · guide link save tone
 PASS undo and redo climb the left wall, layers and the switch the right  · [['undo', 'left', 30], ['redo', 'left', 82], ['layers', 'right', 30], ['pen', 'right', 82]]
-PASS the rim lamps are drawn (undo, redo, three sheets, the switch)  · 6 strokes
+PASS the rim lamps are given to the light (undo, redo, three sheets, the switch; how they look: chamber_check)  · ['undo', 'redo', 'layers', 'pen']
 PASS the rim goes out while the strings are open (nothing under them can be pressed)  · ['0', 0]
 PASS the rim goes out while the colours are open (nothing under them can be pressed)  · ['0', 0]
-PASS the layers rise from their lamp and stop above the seam  · bottom 712, seam 722
+PASS the layers rise from their lamp and stop above the seam  · bottom 710, seam 720
 PASS no white in the menus, the guide or the tour (words, faces, edges)
-PASS the basin holds at 375, 390, 440 and 402 wide: no touch areas overlap, the seam clears them, nothing off screen  · 375: overlaps 0, seam 6.1, off-screen 0; 390: overlaps 0, seam 6.0, off-screen 0; 440: overlaps 0, seam 6.1, off-screen 0; 402: overlaps 0, seam 6.1, off-screen 0
+PASS the basin holds at 375, 390, 440 and 402 wide: no touch areas overlap, the seam clears them, nothing off screen  · 375: overlaps 0, seam 6.1, off-screen 0; 390: overlaps 0, seam 6.1, off-screen 0; 440: overlaps 0, seam 6.0, off-screen 0; 402: overlaps 0, seam 6.1, off-screen 0
 PASS behind the drawing it stays pure black (nothing drawn: the story frame above the seam)  · brightest 0
-PASS the floor carries the pen's colour at its lowest, and relights when it changes  · (61, 13, 31) → (29, 54, 55)
+PASS the floor carries the pen's colour at its lowest, and relights when it changes  · (23, 5, 12) → (11, 20, 21)
 PASS the ceiling falls away in the deep teal  · (10, 19, 20)
-PASS every lamp wears its satin face and one sharp catch (four stops)  · [4, 4, 4, 4, 4]
-PASS the strings stand in a smoked membrane with grain and a lit edge, each string running colour into teal  · [1, 1, 4]
+PASS the strings and the tips stand free, in no box (α0.6), and the light carries every string  · [0, 4, 4]
 PASS the menus are smoked: grain, a real shadow, an edge lit from the pen into the teal  · [True, True, True]
+PASS zoom: a two-finger pinch zooms in, no line left behind  · {'z': 5, 'x': 482.4, 'y': 771.864990234375}
+PASS zoom: the piece point under the fingers stays under them
+PASS zoom: a line lands where the finger is in the piece, finer by the zoom (same size on screen)  · scale 0.2
+PASS zoom: the zoom word says how far in
+PASS zoom: a tap on the zoom word brings the whole piece back
+PASS the lever: on the crest, clear of the Core
+PASS the lever: a line that starts on its touch box still draws
+PASS the lever: pulled down, the basin slides away
+PASS the lever: the handle waits at the bottom edge
+PASS the lever: a tap on the handle brings the basin back
+PASS the blend brush: the hard edge between two colours melts into a gradient  · biggest step across the edge 141 -> 55
+PASS the blend brush: undo and redo give the very same melt
+PASS pen mode: a hand that lands small and spreads into a resting palm never stops the pen (5 of 5 lines)  · 5 of 5, zoom 1
+PASS pen mode: a hand that lands mid-line never turns the next lines into a pinch (5 of 5 lines)  · 5 of 5, zoom 1
+PASS pen mode: a hand edge resting before the pen gives way to it, and leaves no dot (5 of 5 lines, 0 from the hand)  · 5 of 5, 0 from the hand
+PASS pen mode: the pen that pauses as the hand lands keeps its line, from where it landed  · 1 line, starts 0 px off, 20 points
+PASS pen mode: a resting hand that shifts or spreads between lines never draws (cold review)  · 1 lines (1 is the pen), live 0
+PASS pen mode: a pen tap still leaves its dot  · 1 laid
+PASS pen mode: two fingers landing together still pinch, and leave no line  · 0 lines, zoom 5
+PASS the readout: frames a second is the rate while drawing (an outside clock agrees), not the pauses between quick lines  · readout 18, outside clock 18 a second while drawing
 HANDS the line keeps up with his finger (no lag he notices)  · only his hand on his phone can tell; the readout gives the number
 HANDS frames a second in the heaviest state  · the floor is 28 on the phone; the readout gives the number
 HANDS the feel of the glow, the mesh and the shadow edge  · set by his eyes, in the dark, on the feel strips
 
-{'PASS': 167, 'FAIL': 0, 'NEEDS HIS HANDS': 7}
+{'PASS': 195, 'FAIL': 0, 'NEEDS HIS HANDS': 7}
 exit 0

@@ -3,6 +3,18 @@
 
 export const PATCHES = [
   {
+    v: 'α0.6', date: '27 Dec 2026', title: 'raw light, folded shadow',
+    lines: [
+      'The lamps are real things now, made of Shadow and lit by the Core: a chisel, a glass tube, two drops, a web, a moon, a broken ring.',
+      'Pick a pen and the light runs out of the Core and lights it. Pick a colour and it falls into the Core, then rolls out through the folds and changes everything it passes.',
+      'The home: the light half fans out, the dark half unfolds as cloth in its mesh. "draw" parts them, and the light falls to its seat.',
+      'Flat shapes for bokeh: disc, ring, hexagon, cat\'s eye, on the pencil and the glow pen. A new string, rim, says how much light gathers at the edge.',
+      'A pen\'s room: no more boxes. The strings rise across the whole screen, and over them the pen lays a real swash of what it draws.',
+      'Layers, save and the link: your drawing steps back beside the menu instead of lying under it.',
+      'A line still puts everything out at once, and nothing moves while you draw or while you rest.'
+    ]
+  },
+  {
     v: 'α0.5', date: '23 Dec 2026', title: 'the shapes',
     lines: [
       'The pencil and the glow pen get a tip: line, ball or hexagon. Hold the pen and pick it above the strings.',

@@ -1,31 +1,33 @@
 /* Crudus Lux <> Ex Umbra: the home (α0.1.2, 7 Dec 2026; his yes on the storyboard).
    Contents:
      1. the timeline: what happens when, in seconds
-     2. drawing the diamond: the Core, the light half, the mesh, the seam, the spark
+     2. drawing the diamond plain, for a screen without the chamber's light (js/chamber.js draws it since α0.6)
      3. the home itself: shown on every open, gone on "draw", a quiet loop while it waits
 
    The chamber before a piece: the one light, the Core, lights in the Shadow; the light half of the diamond is drawn
    out of it like a stroke of the glow pen (top to left to bottom, red into pink, the needle of light at its tip); the
-   mesh weaves in strand by strand from the seam outward and the teal seam lights; then the name and "draw".
+   dark half unfolds beside it as cloth made of Shadow, and the mesh weaves over its folds (α0.6); then the name and "draw".
+   "draw" parts the two halves like a curtain, and the light falls between them to its seat in the chamber.
    While it waits: the Core breathes, a spark runs the light edge and cools, mesh strands catch the light unevenly.
    The colours are the icon's (A, the diamond), fixed: there is no pen in hand yet. No white anywhere. */
 
 const C = { red: '#ac3827', pink: '#ff4f8a', tip: '#ffb4cc', teal: '#63b8be', seam: '#3f6b70', field: '#000000' };
 
 /* ---------- 1. the timeline ---------- */
-const T = { core: 0.5, light: 1.4, mesh: 2.2, words: 2.0, wordsIn: 0.4, sparkEvery: 5.2, sparkFor: 1.3, breath: 4.2 };
+const T = { core: 0.5, light: 1.35, shade: 1.0, mesh: 2.3, words: 1.9, wordsIn: 0.4, sparkEvery: 5.2, sparkFor: 1.3, breath: 4.2 };
 
 const clamp = x => Math.min(1, Math.max(0, x));
 const ease = x => 1 - Math.pow(1 - clamp(x), 3);
 
 /* where every moving part is at time t (seconds since the home appeared); rest = the still for reduced motion */
 function at(t, rest) {
-  if (rest) return { core: 1, light: 1, mesh: 1, seam: 1, words: 1, breath: 0, spark: -1, shimmer: 1.2 };
+  if (rest) return { core: 1, light: 1, shade: 1, mesh: 1, seam: 1, words: 1, breath: 0, spark: -1, shimmer: 1.2 };
   const idle = Math.max(0, t - T.mesh), sp = idle % T.sparkEvery;
   return {
     core: ease(t / T.core),
     light: clamp((t - T.core) / (T.light - T.core)),
-    mesh: ease((t - T.light) / (T.mesh - T.light)),
+    shade: ease((t - T.shade) / 1.1),
+    mesh: ease((t - 1.45) / (T.mesh - 1.45)),
     seam: ease((t - T.mesh + 0.25) / 0.25),
     words: ease((t - T.words) / T.wordsIn),
     breath: idle > 0 ? Math.sin((idle / T.breath) * Math.PI * 2) : 0,
@@ -124,7 +126,9 @@ function diamond(g, d, s) {
 
 /* ---------- 3. the home ---------- */
 export class Home {
-  constructor() {
+  constructor(lux) {
+    this.lux = lux;
+    document.body.classList.add('home');
     const el = document.createElement('div');
     el.id = 'home';
     el.innerHTML = '<canvas aria-hidden="true"></canvas>' +
@@ -143,6 +147,8 @@ export class Home {
     this.onResize = () => this.shown && this.layout();
     this.onVis = () => (document.hidden ? this.stop() : this.run());
     window.addEventListener('resize', this.onResize);
+    /* its light taken away or given back while nothing moves: drawn again, whichever way it can be */
+    for (const e of ['webglcontextlost', 'webglcontextrestored']) lux.cv.addEventListener(e, () => this.shown && this.still && this.paint(at(0, true)));
     document.addEventListener('visibilitychange', this.onVis);
     this.run();
   }
@@ -159,11 +165,19 @@ export class Home {
   }
 
   paint(s) {
+    this.el.style.setProperty('--words', s.words.toFixed(3));
+    if (this.lux.ok) {
+      this.el.classList.remove('plain');
+      const now = performance.now(), dt = this.at ? Math.min(0.1, (now - this.at) / 1000) : 0;
+      this.at = now;
+      this.lux.homeFrame(s, this.d, dt);
+      return;
+    }
+    this.el.classList.add('plain');
     const g = this.cv.getContext('2d');
     g.setTransform(this.k, 0, 0, this.k, 0, 0);
     g.fillStyle = C.field; g.fillRect(0, 0, this.w, this.h);
     diamond(g, this.d, s);
-    this.el.style.setProperty('--words', s.words.toFixed(3));
   }
 
   run() {
@@ -179,14 +193,26 @@ export class Home {
 
   running() { return !!this.raf; }
 
-  /* "draw": the home pulls back (0.4 s) and the chamber is under the finger; instant for the checks */
+  /* "draw": the halves part, the light falls and the chamber lights up round it. The canvas is under the finger from the
+     first moment: a touch meanwhile simply draws. instant: for the checks */
   dismiss(instant) {
     if (!this.shown) return;
+    if (!instant && this.lux.ok && !this.lux.scene) {
+      /* the app is still loading: the words go, the diamond lives on, and it parts as soon as there is somewhere to go */
+      this.el.classList.add('gone');
+      this.lux.whenReady = () => this.dismiss();
+      return;
+    }
     this.shown = false;
     this.stop();
     window.removeEventListener('resize', this.onResize);
     document.removeEventListener('visibilitychange', this.onVis);
     this.el.classList.add('gone');
+    const inside = () => document.body.classList.remove('home');
+    if (instant) {
+      this.lux.quitHome();
+      inside();
+    } else this.lux.passHome(inside);
     setTimeout(() => this.el.remove(), instant ? 0 : 420);
   }
 

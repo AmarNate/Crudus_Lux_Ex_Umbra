@@ -1,6 +1,6 @@
 """The shapes (α0.5): a ball and a hexagon laid by the pencil and the glow pen. One line per thing that must hold.
 Usage: python3 tools/shape_check.py [<folder of an older build>]   (CUL_ROOT=<folder> checks another copy)
-The older build (any version before α0.5) proves that it never draws a piece with shapes wrong and saves over it."""
+The older build (any version before α0.6) proves that it never draws a piece with flat shapes wrong and saves over it."""
 import base64, colorsys, io, json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -135,6 +135,56 @@ def light(pg):
     alone(pg, 'pencil', 'ball', .6)
     a = picture(pg, 'see-through')[1072, 603:910, 3]
     line('saved see-through, the feather is really see-through', a[0] > 250 and 40 < a[270] < 230 and a[-1] == 0 and np.all(np.diff(a) <= 1), [int(a[i]) for i in (0, 150, 270, 300)])
+
+
+def flat(ctx, pg):
+    """the flat shapes (α0.6): light out of focus"""
+    names = ('disc', 'ring', 'plate', 'eye')
+    even, over = [], []
+    for tool in ('pencil', 'glow'):
+        for tip in names:
+            v = lum(alone(pg, tool, tip, 0, rim=0)[1072, 603:603 + 340, :3])
+            body = v[v > v.max() * .9]
+            even.append(float(np.ptp(body[3:-3])))
+            over.append(int(v[320:].max()))
+    line('flat is flat: without a rim the light is even from side to side, and ends at the edge', max(even) < 1.5 and max(over) == 0, f'biggest difference {max(even):.1f} of 255')
+    rims, rings = [], []
+    for tip in names:
+        v = lum(alone(pg, 'glow', tip, 0, rim=1)[1072, 603 + (0 if tip != 'ring' else 140):603 + 300, :3])
+        rims.append(round(float(v[-22:].max() / max(np.median(v[:60]), 1)), 1))
+        w = lum(alone(pg, 'glow', tip, 1, rim=1)[1072, 603 + (213 if tip == 'ring' else 0):603 + 400, :3])
+        rings.append(float(np.max(w[1:] - np.minimum.accumulate(w)[:-1])))
+    line('the rim gathers the light at the edge', min(rims) > 1.8, rims)
+    line('blurred all the way there is no hollow middle and no ring', max(rings) < 3, [round(x, 1) for x in rings])
+    one = lum(alone(pg, 'glow', 'disc', 0, rim=0, colour='#803020')[1072, 603:604, :3])[0]
+    ops = [dict(k='stroke', layer=1, tool='glow', tip='disc', color='#803020', size=.5, softness=0, opacity=1, taper=0, seed=.5, pts=[x, 1072], w=None, rad=200, turn=0, rim=0) for x in (500, 700)]
+    pg.evaluate('ops => { __app.piece.ops = ops; __app.rebuild(__app.piece.layers[0]); }', ops)
+    two = lum(picture(pg)[1072, 600:601, :3])[0]
+    line('two discs of light add up where they cross, as real ones do', two > one * 1.6, f'{one:.0f} alone, {two:.0f} crossed')
+    im = alone(pg, 'glow', 'disc', 0, colour='#9b5cff', core='#000000', rim=.35)
+    line('with a dark core it is an eclipse', im[1072, 603, :3].max() < 6 and im[1072, 603 + 296, 2] > 60, [im[1072, 603, :3].tolist(), im[1072, 899, :3].tolist()])
+    pg.evaluate("__app.piece.ops = []; __app.rebuild(__app.piece.layers[0]); __app.changed(false); __app.frame(performance.now())")
+    h, laid = Hand(pg), []
+    for i, tip in enumerate(names):
+        hold(pg, 'glow' if i % 2 else 'pencil', tip, '#ffaa46', size=.8, softness=.2, opacity=.6, rim=.7)
+        pg.evaluate("__app.ui.setMode('rest')")
+        h.drag((300 + 180 * i, 500 + 200 * i), (400 + 180 * i, 560 + 200 * i), up=False)
+        pg.wait_for_timeout(120)
+        pg.evaluate('__app.frame(performance.now())')          # a slow machine may still owe the last one
+        shown = pg.evaluate("(() => { __app._snap = __app.r.readPicture(false); return __app.hash(); })()")
+        h.up()
+        laid.append(shown == pix(pg) and last(pg)['tip'] == tip and last(pg)['rim'] == .7)
+    line('each is placed like any shape, and what he sees is what lands, pixel for pixel', all(laid), laid)
+    a = pix(pg)
+    pg.evaluate('__app.saveNow()')
+    pg.wait_for_timeout(500)
+    v = pg.evaluate("__app.plain().v")
+    pg.reload()
+    ready(pg)
+    line('closed and opened again: the same picture; the piece says an older app cannot draw it', pix(pg) == a and pg.evaluate('__app.keep.trouble') is None and v == 3, f'piece version {v}')
+    pg.evaluate("__app.piece.tool = 'glow'; __app.piece.tools.glow.tip = 'disc'; __app.ui.setMode('strings')")
+    line('a flat shape carries size, softness, opacity and rim', pg.evaluate("Array.from(document.querySelectorAll('[data-hit^=\"string-\"]')).map(e => e.dataset.hit.slice(7))") == ['size', 'softness', 'opacity', 'rim'])
+    pg.evaluate("delete __app.piece.tools.glow.tip; delete __app.piece.tools.pencil.tip; __app.ui.setMode('rest')")
 
 
 def placing(pg):
@@ -286,6 +336,12 @@ def kept(ctx, pg):
     ready(pg)
     line('closed and opened again: the same picture, nothing called damaged', pix(pg) == a and pg.evaluate('__app.keep.trouble') is None and v[0] == 2, f'piece version {v[0]}')
     if OLD:
+        hold(pg, 'glow', 'disc', '#ffaa46', size=.8)                  # a flat one, which no version before α0.6 can draw
+        Hand(pg).drag((700, 1500), (800, 1540))
+        a = pix(pg)
+        pg.evaluate('__app.saveNow()')
+        pg.wait_for_timeout(500)
+        v[1] = count(pg)
         ctx.unroute('http://app.test/**')
         serve(ctx, OLD)
         old = ctx.new_page()
@@ -318,14 +374,14 @@ def controls(pg):
         hold(pg, tool, None)
         pg.evaluate("__app.ui.setMode('strings')")
         seen[tool] = pg.locator('[data-hit^="tip-"]').count()
-    line('the two light pens carry the tips, no other pen does', seen == {'pencil': 3, 'glow': 3, 'mesh': 0, 'blend': 0, 'shadow': 0, 'eraser': 0}, seen)
+    line('the two light pens carry the tips, no other pen does', seen == {'pencil': 7, 'glow': 7, 'mesh': 0, 'blend': 0, 'shadow': 0, 'eraser': 0}, seen)
     ok, notes = True, []
     for w, hh in ((402, 874), (402, 740), (375, 812), (375, 667), (440, 956), (402, 600), (375, 547), (360, 640), (320, 568), (874, 402), (852, 393), (932, 430), (568, 320)):
         pg.set_viewport_size({'width': w, 'height': hh})
         pg.wait_for_timeout(120)
         for tool in ('pencil', 'glow'):
             for pen in ('false', 'true'):
-                for tip in (None, 'hexagon'):
+                for tip in (None, 'hexagon', 'plate'):
                     hold(pg, tool, tip)
                     pg.evaluate(f"__app.ui.pen = {pen}; __app.ui.layout(); __app.ui.setMode('strings')")
                     over = pg.evaluate(OVERLAP_JS)
@@ -365,7 +421,7 @@ def main():
     with sync_playwright() as p:
         b, ctx, pg, errs = phone(p)
         ready(pg)
-        for part, args in ((light, (pg,)), (placing, (pg,)), (interrupted, (pg,)), (sideways, (pg,)), (toured, (pg,)), (around, (pg,)), (kept, (ctx, pg)), (controls, (pg,))):
+        for part, args in ((light, (pg,)), (flat, (ctx, pg)), (placing, (pg,)), (interrupted, (pg,)), (sideways, (pg,)), (toured, (pg,)), (around, (pg,)), (kept, (ctx, pg)), (controls, (pg,))):
             if part is placing:
                 pg.reload()
                 ready(pg)

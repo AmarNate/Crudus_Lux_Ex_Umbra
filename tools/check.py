@@ -27,7 +27,7 @@ class P:
         pg.mouse.up(); pg.wait_for_timeout(60)
     def hit(s, name):
         loc = s.pg.locator(f'[data-hit="{name}"]').first
-        b = loc.bounding_box(); return (b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
+        b = loc.bounding_box() or (s.pg.wait_for_timeout(80), loc.bounding_box())[1]; return (b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
     def tap(s, name):
         x, y = s.hit(name); s.pg.mouse.click(x, y); s.pg.wait_for_timeout(80)
     def hold(s, name, ms=520):
@@ -228,7 +228,7 @@ def key_lines(pg, P, ready):
     line('save: background offers as drawn, see-through, on black and key colour', all(o == 1 for o in opts))
     pg.locator('[data-hit="save-key-colour"]').click(); pg.wait_for_timeout(120)
     ks = [pg.locator(f'[data-hit="key-{k}"]').count() for k in ('green', 'blue', 'magenta')]
-    sugg = pg.locator('.hint').inner_text() if pg.locator('.hint').count() else ''
+    sugg = pg.locator('#panel .hint').inner_text() if pg.locator('#panel .hint').count() else ''
     line('key colour: green, blue and magenta, the one furthest from the piece suggested', all(k == 1 for k in ks) and sugg.startswith('green'), sugg)
     pg.locator('[data-hit="key-blue"]').click(); pg.wait_for_timeout(120)
     line('key colour: he can pick another', a.ev('__app.ui.keyId()') == 'blue')
@@ -326,8 +326,8 @@ def rim_lines(pg, P):
       return [t.id, b.left + b.width / 2 < ui.vw / 2 ? 'left' : 'right', ui.vb - (b.top + b.height / 2)]; }); })()""")
     want = {'undo': 'left', 'redo': 'left', 'layers': 'right', 'pen': 'right'}
     line('undo and redo climb the left wall, layers and the switch the right', all(want[r[0]] == r[1] and r[2] < 110 for r in rim), str(rim))
-    lit = pg.evaluate("""(() => { const far = Array.from(document.querySelectorAll('[data-rim] path')).map(p => p.getAttribute('stroke')); return far.length; })()""")
-    line('the rim lamps are drawn (undo, redo, three sheets, the switch)', lit >= 6, f'{lit} strokes')
+    lit = pg.evaluate("['undo', 'redo', 'layers', 'pen'].filter(id => __lux.lamps.has(id) && __lux.lamps.get(id).alpha.to > 0)")
+    line('the rim lamps are given to the light (undo, redo, three sheets, the switch; how they look: chamber_check)', len(lit) == 4, str(lit))
     for m in ('strings', 'colours'):
         if m == 'strings': a.ev("__app.piece.tool = 'glow'")
         a.ev(f"__app.ui.setMode('{m}')")
@@ -493,12 +493,10 @@ def lux_lines(pg, P, ready):
     line('the floor carries the pen\'s colour at its lowest, and relights when it changes', pink[0] > pink[2] > pink[1] and teal[2] > teal[0] and teal[1] > teal[0] and max(pink) < 90, f'{pink} → {teal}')
     c = ceil()
     line('the ceiling falls away in the deep teal', c[1] >= c[0] and c[2] >= c[0] and 0 < max(c) < 40, str(c))
-    stops = a.ev("""Array.from(document.querySelectorAll('#chrome [data-hit^="tool-"]')).map(h => { const p = h.parentNode.querySelector('[fill^="url(#cl"],[stroke^="url(#cl"]');
-      const id = (p.getAttribute('fill') || '').startsWith('url') ? p.getAttribute('fill') : p.getAttribute('stroke'); return document.querySelector(id.slice(4, -1)).querySelectorAll('stop').length; })""")
-    line('every lamp wears its satin face and one sharp catch (four stops)', stops and all(n == 4 for n in stops), str(stops))
+    # the lamps' own light, their fallback and the strings' room are in tools/chamber_check.py (α0.6)
     a.ev("__app.piece.tool = 'glow'; __app.ui.setMode('strings')")
-    mem = a.ev("[document.querySelectorAll('#chrome rect[filter=\"url(#grain)\"]').length, document.querySelectorAll('#chrome path[stroke^=\"url(#me\"]').length, document.querySelectorAll('#chrome path[stroke^=\"url(#sg\"]').length]")
-    line('the strings and the tips over them (α0.5) stand in smoked membranes with grain and a lit edge, each string running colour into teal', mem == [2, 2, 4], str(mem))
+    free = a.ev("[document.querySelectorAll('#chrome rect[filter=\"url(#grain)\"]').length, document.querySelectorAll('[data-hit^=\"string-\"]').length, __app.ui.scene.strings.list.length]")
+    line('the strings and the tips stand free, in no box (α0.6), and the light carries every string', free == [0, 4, 4], str(free))
     a.ev("__app.ui.setMode('rest')")
     a.tap('layers')
     css = a.ev("(() => { const m = document.querySelector('#panel .mem'), cs = getComputedStyle(m), b = getComputedStyle(m, '::before'); return [cs.backgroundImage.includes('svg'), cs.boxShadow.includes('22px'), b.backgroundImage.includes('gradient')]; })()")
@@ -513,9 +511,9 @@ def guide_lines(pg, P, ready):
     rooms = pg.locator('[data-hit^="room-"]').count()
     line('the book shows a card per room (7, with the link since α0.4) and no text pages', rooms == 7 and pg.locator('#panel .page').count() == 0)
     pg.locator('[data-hit="room-chamber"]').click(); pg.wait_for_timeout(80)
-    lede = pg.locator('.room.open .lede').inner_text(); steps = pg.locator('.room.open .steps button').count()
+    lede = pg.locator('#panel .room.open .lede').inner_text(); steps = pg.locator('#panel .room.open .steps button').count()
     line('a room opens to one line and its numbered steps (the chamber: 10 since α0.4.2)', len(lede) < 110 and steps == 10, f'{len(lede)} chars, {steps} steps')
-    long = pg.evaluate("Array.from(document.querySelectorAll('.room.open .steps button span')).map(e => e.textContent).filter(t => t.split(' ').length > 4)")
+    long = pg.evaluate("Array.from(document.querySelectorAll('#panel .room.open .steps button span')).map(e => e.textContent).filter(t => t.split(' ').length > 4)")
     line('every step title is short', not long, ', '.join(long))
     a.ev("__app.piece.tool = 'pencil'"); tool_before = 'pencil'
     rooms_ok, notes = True, []
@@ -576,7 +574,7 @@ def guide_lines(pg, P, ready):
     off = a.ev("parseFloat(getComputedStyle(document.querySelector('.ex-draw')).strokeDashoffset)")
     line('the chamber card holds a glow pen line that draws itself', off is not None and off < 1, f'dash offset {off}')
     a.ev("__app.ui.guide.opened = 'layers'; __app.ui.setMode('guide')")
-    def fills(): return pg.evaluate("Array.from(document.querySelectorAll('.ex-cell svg')).map(s => s.querySelectorAll('path')[1].getAttribute('stroke'))")
+    def fills(): return pg.evaluate("Array.from(document.querySelectorAll('#panel .ex-cell svg')).map(s => s.querySelectorAll('path')[1].getAttribute('stroke'))")
     teal = fills(); pg.locator('[data-hit="ex-black"]').click(); pg.wait_for_timeout(40); black = fills()
     line('shadow vs eraser: apart on the teal, the same on black', teal[0] != teal[1] and black[0] == black[1], f'{teal} / {black}')
     a.ev("__app.ui.guide.opened = null; __app.ui.setMode('rest')")
@@ -597,7 +595,7 @@ with sync_playwright() as pw:
         line('the home moves while it waits (its own loop is running)', pg.evaluate("__home.running()"))
         line('the home loop keeps its frames (this machine, no graphics card)', fps[0] >= 28, f'{fps[0]:.0f} fps, worst frame {fps[1]:.0f} ms')
         pg.evaluate("__home.hold('rest')")
-        shot = Image.open(io.BytesIO(pg.locator('#home canvas').screenshot())).convert('RGB')
+        shot = Image.open(io.BytesIO(pg.screenshot())).convert('RGB')      # the chamber's light draws it since α0.6
         px = list(shot.getdata())
         lit = sum(1 for q in px if max(q) > 60)
         white = sum(1 for q in px if min(q) > 242)
@@ -605,7 +603,7 @@ with sync_playwright() as pw:
         line('the home has no white', white == 0, f'{white} near-white pixels')
         for t, name in [(0.3, 'the Core lights first'), (1.0, 'the light half is drawn'), (1.9, 'the mesh weaves in')]:
             pg.evaluate(f"__home.hold({t})")
-            sh = Image.open(io.BytesIO(pg.locator('#home canvas').screenshot())).convert('RGB')
+            sh = Image.open(io.BytesIO(pg.screenshot())).convert('RGB')
             n = sum(1 for q in sh.getdata() if max(q) > 60)
             line(f'the home at {t} s: {name}', 0 < n < lit, f'{n} lit of {lit} at rest')
         x, y = a.hit('home-draw')
@@ -895,7 +893,7 @@ with sync_playwright() as pw:
     a.tap('save')
     line('the save menu offers what, background and size', pg.locator('[data-hit="save-go"]').is_visible() and pg.locator('[data-hit="save-see-through"]').is_visible())
     pg.locator('[data-hit="save-go"]').click(); pg.wait_for_timeout(1500)
-    line('save to photos: the share sheet, or the picture shown to press and hold', pg.locator('.picture img').count() == 1 or a.ev("!!navigator.share"))
+    line('save to photos: the share sheet, or the picture shown to press and hold', pg.locator('#panel .picture img').count() == 1 or a.ev("!!navigator.share"))
     hands('save to photos lands in the camera roll', 'the share sheet only exists on his iPhone')
     a.ev("__app.ui.setMode('rest')")
 
@@ -930,7 +928,7 @@ with sync_playwright() as pw:
     a.hold('tool-glow')
     n = pg.locator('[data-hit^="string-"]').count()
     line('hold a pen: its strings rise (glow: size, softness, opacity, taper)', n == 4, f'{n} strings')
-    x, y = a.hit('string-opacity'); bx = pg.locator('[data-hit="string-opacity"]').bounding_box()
+    pg.wait_for_timeout(1300); x, y = a.hit('string-opacity'); bx = pg.locator('[data-hit="string-opacity"]').bounding_box()
     pg.mouse.move(x, bx['y'] + bx['height'] - 12); pg.mouse.down(); pg.mouse.move(x, bx['y'] + bx['height'] * 0.5); pg.mouse.up(); pg.wait_for_timeout(60)
     v = a.ev('__app.piece.tools.glow.opacity')
     line('sliding a string sets its value', 0.3 < v < 0.7, f'opacity {v}')
@@ -969,14 +967,14 @@ with sync_playwright() as pw:
     guide_lines(pg, P, ready)
     a = P(pg)
     a.tap('guide')
-    pg.locator('.chip', has_text='the build').click(); pg.wait_for_timeout(80)
+    pg.locator('#panel .chip', has_text='the build').click(); pg.wait_for_timeout(80)
     line('the build page shows the readout', 'layers this phone holds' in pg.locator('#buildstats').inner_text())
-    pg.locator('.toggle input').check(); pg.wait_for_timeout(50)
+    pg.locator('#panel .toggle input').check(); pg.wait_for_timeout(50)
     line('the readout can show on the screen', pg.locator('#readout').inner_text() != '')
-    pg.locator('.toggle input').uncheck()
-    pg.locator('.chip', has_text='feedback').click(); pg.wait_for_timeout(80)
+    pg.locator('#panel .toggle input').uncheck()
+    pg.locator('#panel .chip', has_text='feedback').click(); pg.wait_for_timeout(80)
     pg.locator('textarea').fill('the glow is lovely'); pg.reload(); ready(pg); a = P(pg)
-    a.tap('guide'); pg.locator('.chip', has_text='feedback').click(); pg.wait_for_timeout(80)
+    a.tap('guide'); pg.locator('#panel .chip', has_text='feedback').click(); pg.wait_for_timeout(80)
     line('the feedback box keeps what he typed', pg.locator('textarea').input_value() == 'the glow is lovely')
     hands('copy it for Claude puts the notes on the clipboard', 'clipboard needs his tap on the phone')
     a.tap('guide')
@@ -1007,7 +1005,7 @@ with sync_playwright() as pw:
     a = P(pg)
 
     # ---- typing on iOS: the keyboard can always be put away (feedback box, α0.2)
-    a.tap('guide'); pg.locator('.chip', has_text='feedback').click(); pg.wait_for_timeout(80)
+    a.tap('guide'); pg.locator('#panel .chip', has_text='feedback').click(); pg.wait_for_timeout(80)
     pg.locator('textarea').focus(); pg.wait_for_timeout(50)
     up = pg.locator('[data-hit="feedback-done"]').is_visible()
     tb = pg.locator('textarea').bounding_box(); db_ = pg.locator('[data-hit="feedback-done"]').bounding_box()

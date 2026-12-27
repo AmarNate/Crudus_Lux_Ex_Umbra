@@ -13,7 +13,7 @@
   [
    "full: the build page never says \"last saved\"",
    "PASS",
-   "not being kept since 9:25:14 PM: new lines are not being kept"
+   "not being kept since 10:13:11 PM: new lines are not being kept"
   ],
   [
    "full: a tap on the words opens save",
@@ -43,7 +43,7 @@
   [
    "killed while sketching without a rest: at most 6 seconds of lines are missing",
    "PASS",
-   "10 drawn, 10 back, tail 5"
+   "13 drawn, 12 back, tail 6"
   ],
   [
    "and the reopened piece is the same picture",
@@ -128,7 +128,7 @@
   [
    "damaged: the original is kept beside it, whole",
    "PASS",
-   "['aside-2026-12-23T20:28:37.601Z', 'current', 'rev', 'seal']"
+   "['aside-2026-12-27T21:16:28.844Z', 'current', 'rev', 'seal']"
   ],
   [
    "damaged: said once, copied once",

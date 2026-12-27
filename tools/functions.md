@@ -1,4 +1,4 @@
-# Functions · α0.5
+# Functions · α0.6
 
 One line per thing he presses, what it should do, and how it is proven. Every line runs in `tools/check.py` on every build; lines that only his phone can prove are marked **his hands**.
 
@@ -107,3 +107,8 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | a shape and everything else (α0.5) | its layer, undo, redo, the lock, the mesh on its edge, eraser, blend, shadow, zoom, the PC, saving, opening again | shape check: around and kept lines; link check: shape lines |
 | a piece with shapes in an app from before α0.5 | it says the piece is from a newer version and never saves over it | shape check: older app line |
 | a PC page from before α0.5 while shapes are drawn | the phone says the PC's page needs a reload | link check: older PC line |
+| tap a flat tip (α0.6: disc, ring, hexagon, cat's eye) | the pen lays a flat shape of light, placed like the ball and the hexagon | `tools/shape_check.py`: flat lines |
+| slide the rim string (α0.6, flat tips only) | how much of the light gathers at the edge | shape check: the rim line |
+| "draw" (α0.6) | the halves part, the light falls to its seat, the chamber lights up; a touch meanwhile draws | `tools/chamber_check.py`: the way in |
+| let a string go after a slide (α0.6) | it hums; the swash over it is laid again | chamber check: the string slid |
+| open layers, save or the link (α0.6) | the drawing steps back beside the menu; closed, it comes forward; a line begun at once lands under the finger | chamber check: steps back |

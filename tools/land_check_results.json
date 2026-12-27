@@ -93,7 +93,7 @@
   [
    "852x393: the piece lies across the screen",
    "PASS",
-   "matrix(0, -1, 1, 0, 0, 0) [77, 0, 775, 393]"
+   "matrix(0.000141626, -1, 1, 0.000141626, 0, 0) [77, 0, 775, 393]"
   ],
   [
    "852x393: every lamp on screen, no two touch areas overlapping",

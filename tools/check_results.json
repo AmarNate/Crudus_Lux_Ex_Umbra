@@ -13,12 +13,12 @@
   [
    "the home loop keeps its frames (this machine, no graphics card)",
    "PASS",
-   "37 fps, worst frame 83 ms"
+   "49 fps, worst frame 33 ms"
   ],
   [
    "the home draws the diamond (lit pixels)",
    "PASS",
-   "59078 lit"
+   "222436 lit"
   ],
   [
    "the home has no white",
@@ -28,17 +28,17 @@
   [
    "the home at 0.3 s: the Core lights first",
    "PASS",
-   "4021 lit of 59078 at rest"
+   "12209 lit of 222436 at rest"
   ],
   [
    "the home at 1.0 s: the light half is drawn",
    "PASS",
-   "20987 lit of 59078 at rest"
+   "89479 lit of 222436 at rest"
   ],
   [
    "the home at 1.9 s: the mesh weaves in",
    "PASS",
-   "51692 lit of 59078 at rest"
+   "214996 lit of 222436 at rest"
   ],
   [
    "\"draw\" takes the home away and the chamber is under the finger",
@@ -53,7 +53,7 @@
   [
    "the build carries its own version",
    "PASS",
-   "α0.5"
+   "α0.6"
   ],
   [
    "the layer ceiling is measured and shown",
@@ -143,22 +143,22 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 3% of bare"
+   "darkest strand 1% of bare"
   ],
   [
    "mesh: the web spreads across the band (not one line)",
    "PASS",
-   "45% of the band under strands"
+   "49% of the band under strands"
   ],
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
    "PASS",
-   "darkest 0.03; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+   "darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
   ],
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "240 strands"
+   "245 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,12 +168,12 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "176 → 123"
+   "169 → 114"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
    "PASS",
-   "50 strands end on the pencil line"
+   "52 strands end on the pencil line"
   ],
   [
    "mesh: a hidden layer is not snapped to",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "224 strands"
+   "228 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "186 → 206"
+   "182 → 202"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "2225257380 / 2225257380"
+   "1391819179 / 1391819179"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -841,9 +841,9 @@
    "[['undo', 'left', 30], ['redo', 'left', 82], ['layers', 'right', 30], ['pen', 'right', 82]]"
   ],
   [
-   "the rim lamps are drawn (undo, redo, three sheets, the switch)",
+   "the rim lamps are given to the light (undo, redo, three sheets, the switch; how they look: chamber_check)",
    "PASS",
-   "6 strokes"
+   "['undo', 'redo', 'layers', 'pen']"
   ],
   [
    "the rim goes out while the strings are open (nothing under them can be pressed)",
@@ -878,7 +878,7 @@
   [
    "the floor carries the pen's colour at its lowest, and relights when it changes",
    "PASS",
-   "(61, 13, 31) → (29, 54, 55)"
+   "(23, 5, 12) → (11, 20, 21)"
   ],
   [
    "the ceiling falls away in the deep teal",
@@ -886,14 +886,9 @@
    "(10, 19, 20)"
   ],
   [
-   "every lamp wears its satin face and one sharp catch (four stops)",
+   "the strings and the tips stand free, in no box (α0.6), and the light carries every string",
    "PASS",
-   "[4, 4, 4, 4, 4, 4]"
-  ],
-  [
-   "the strings and the tips over them (α0.5) stand in smoked membranes with grain and a lit edge, each string running colour into teal",
-   "PASS",
-   "[2, 2, 4]"
+   "[0, 4, 4]"
   ],
   [
    "the menus are smoked: grain, a real shadow, an edge lit from the pen into the teal",
@@ -953,7 +948,7 @@
   [
    "the blend brush: the hard edge between two colours melts into a gradient",
    "PASS",
-   "biggest step across the edge 141 -> 53"
+   "biggest step across the edge 141 -> 55"
   ],
   [
    "the blend brush: undo and redo give the very same melt",
@@ -998,7 +993,7 @@
   [
    "the readout: frames a second is the rate while drawing (an outside clock agrees), not the pauses between quick lines",
    "PASS",
-   "readout 14, outside clock 14 a second while drawing"
+   "readout 18, outside clock 18 a second while drawing"
   ],
   [
    "the line keeps up with his finger (no lag he notices)",
@@ -1017,7 +1012,7 @@
   ]
  ],
  "totals": {
-  "PASS": 196,
+  "PASS": 195,
   "FAIL": 0,
   "NEEDS HIS HANDS": 7
  }
