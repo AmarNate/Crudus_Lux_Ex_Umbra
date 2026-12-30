@@ -3,6 +3,15 @@
 
 export const PATCHES = [
   {
+    v: 'α0.8', date: '30 Dec 2026', title: 'the pen draws straight',
+    lines: [
+      'The glass pulls a thin pen toward the lines it feels touch on: that was the wave on every slope. Steady is rebuilt to take it out: hills keep their shape, corners stay corners, small round strokes are left alone, and short lines come out calm too.',
+      'When you lift the pen, the line settles once more, by a quarter of a millimetre at most.',
+      'Steady starts all the way up in pen mode. Zero is still the raw line.',
+      'The switch on the right says which one you are in: finger or pen.'
+    ]
+  },
+  {
     v: 'α0.7', date: '30 Dec 2026', title: 'the colour circle',
     lines: [
       'Tap the light at the bottom and a circle of every colour opens over your dots. Slide round it: red is at the very top, and your pen takes the colour as you slide.',

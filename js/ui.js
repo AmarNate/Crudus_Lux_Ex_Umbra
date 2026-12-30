@@ -62,6 +62,7 @@ export class UI {
     this.view = { z: 1, x: 0, y: 0 };             /* the zoom (α0.4.2): how far in, and the piece point at the view's top left */
     this.lowered = !!opts.getSetting('lowered', false);   /* the lever (α0.4.2): the basin pulled down, remembered on this phone */
     this.touches = new Map();                     /* fingers on the canvas, for the pinch */
+    this.steadyUp();
     this.svg = document.getElementById('chrome');
     this.panel = document.getElementById('panel');
     this.canvas = document.getElementById('art');
@@ -96,7 +97,7 @@ export class UI {
   turnEnds(turned) {
     if (this.pid === undefined || !(turned || window.innerWidth !== this.vw)) return;
     const id = this.pid;
-    if (this.calm) for (const q of this.calm.flush()) this.app.addPoint(q[0], q[1], q[2]);
+    if (this.calm) this.settleLine();
     this.calm = null;
     this.pid = undefined;            /* first, so the lost capture never ends it twice */
     try {
@@ -311,7 +312,7 @@ export class UI {
       if (e.pointerId !== this.pid) return;
       if (lifted && this.pen && isPalm(e)) { this.takeBack(); return; }   /* it read as a hand only as it lifted */
       if (lifted) { const [x, y] = map(e); this.lay(x, y, e.timeStamp); }
-      if (this.calm) for (const q of this.calm.flush()) app.addPoint(q[0], q[1], q[2]);
+      if (this.calm) this.settleLine();
       this.calm = null;
       this.pid = undefined;
       app.endStroke(lifted);
@@ -530,6 +531,15 @@ export class UI {
     return now - this.lineAt > R.ms && (this.travel || 0) < R.move;
   }
 
+  /* steady used to start at zero, where nobody found it: once, every pen still there goes up (α0.8, his yes, 30 Dec) */
+  steadyUp() {
+    if (this.opts.getSetting('steadyUp', false)) return;
+    this.opts.setSetting('steadyUp', true);
+    if (!this.opts.getSetting('steadyUp', false)) return;      /* a phone that cannot remember it would raise his zero every time */
+    for (const s of Object.values(this.app.piece.tools)) if (!s.steady) s.steady = 1;
+    this.app.scheduleSave();
+  }
+
   /* steady for this stroke: only in pen mode, only when raised above zero; null means every point goes straight through */
   steadyFor(tool) {
     if (!this.pen || tipOf(tool, this.app.settings(tool))) return null;      /* a shape has no waves to calm (α0.5) */
@@ -554,6 +564,14 @@ export class UI {
     if (!this.calm || this.pid === undefined) return;
     for (const q of this.calm.flush()) this.app.addPoint(q[0], q[1], q[2]);
     this.app.request();
+  }
+
+  /* the lift (α0.8): what was held back lands at the tip, and with the whole line known it settles, by a quarter of a
+     millimetre at most (DB.pen.steady.settle). The mesh keeps its path: its strands are already hung on it */
+  settleLine() {
+    const app = this.app;
+    for (const q of this.calm.flush()) app.addPoint(q[0], q[1], q[2]);
+    if (app.live && app.live.tool !== 'mesh') app.relay(this.calm.whole());
   }
 
   /* a line begun by a hand is taken back, as if it never started */
@@ -1224,6 +1242,11 @@ export class UI {
       this.icon(`M${x - 3} ${y - 10} L${x + 3} ${y - 10} L${x + 3} ${y + 2} L${x} ${y + 10} L${x - 3} ${y + 2} Z M${x} ${y + 2} V${y + 6}`, 0, 0, lit, {}, g);
     } else {
       this.icon(`M${x - 5} ${y + 10} V${y - 4} A5 5 0 0 1 ${x + 5} ${y - 4} V${y + 10} M${x - 2.5} ${y - 4} A2.5 2.5 0 0 1 ${x + 2.5} ${y - 4}`, 0, 0, lit, {}, g);
+    }
+    /* which of the two it is, in a word (α0.8): the waves are only calmed in pen mode, so he has to know which he is in */
+    const colours = this.mode === 'colours' || this.mode === 'ramp';      /* the dots and the circle stand there */
+    if (!colours && (!this.note || this.note.at !== 'switch')) {
+      el('text', { x, y: y - 17, 'font-size': 11, fill: this.T().text, 'text-anchor': 'middle', 'pointer-events': 'none', 'data-word': 'hand' }, g).textContent = this.pen ? 'pen' : 'finger';
     }
     if (this.note && this.note.at === 'switch') {
       const t = el('text', { x: x + 16, y: y - 28, 'font-size': 11, fill: DB.lamp.catch, 'text-anchor': 'end' }, g);

@@ -22,7 +22,7 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 7 Dec 2026 | Catch is his to choose, never automatic ("because it depends"): it starts at 0 on every mesh; plain and lit can live in one piece, stroke by stroke. | db: mesh catch default 0; check: catch line |
 | 7 Dec 2026 | The home (board 3, yes): the Core lights, the light half is drawn out of it, the mesh weaves in, then the name and "draw"; idle is a quiet loop, the homes only. | check: the home lines (up on open, lamp before light before mesh, no white, draw takes it away) |
 | 18 Dec 2026 | Pen mode beside finger mode; finger drawing untouched; both ship. | tools/finger_identity.py: pictures and points identical to α0.1.2 |
-| 19 Dec 2026 | No speed string: pen mode draws the width he sets. Steady only because the proof showed the wobble; it starts at zero. | db: steady 0 on every pen; no speed string exists |
+| 19 Dec 2026 | No speed string: pen mode draws the width he sets. Steady only because the proof showed the wobble. (It started at zero until 30 Dec, see there.) | no speed string exists |
 | 19 Dec 2026 | No font change; where controls sit is Claude's call. | css: system font unchanged |
 | 19 Dec 2026 | Steady: "I can't have delays and it popping up later cause I gotta know what I drew" / "I don't mind a slight delay". At most a few mm behind the tip, and the line lands at the tip when the pen pauses. | check: trails under 4 mm; lands on pause |
 | 19 Dec 2026 | He needs to see where the shelf ends; writing over it must not silently switch the pen. | check: the shelf's edge; slides off a lamp draw in pen mode; picked pens are named |
@@ -54,3 +54,5 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 30 Dec 2026 | "I need red red": a true red to pick without a code. | db: red red `#ff0a14`; wheel check: the red lines |
 | 30 Dec 2026 | "make it even a circle if you can … i don't know codes and don't wanna always interrupt the flow": the pen takes the colour while he slides, nothing to confirm. | wheel check: the ring lines |
 | 30 Dec 2026 | "how was i supposed to know if it's not clear, not good ux … Nothing is telling you to do that": what can't be seen gets its word on the screen. | wheel check: the word lines |
+| 30 Dec 2026 | "it's too wavy, i can't even draw a 2cm line without a wave" and "i have troubles doing hills/slopes )(": steady starts all the way up in pen mode (his yes), and keeps hills, corners and small round strokes. | `tools/pen_check.py` |
+| 19 and 30 Dec 2026 | Nothing pops in later: the line trails the tip by a few millimetres and lands at it on a pause; after the lift it moves by a quarter of a millimetre at most. That last move was Claude's, told to him with the build; it goes if he sees it. | pen check: the lift line |

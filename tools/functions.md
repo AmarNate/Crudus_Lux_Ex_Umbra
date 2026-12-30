@@ -1,4 +1,4 @@
-# Functions · α0.7
+# Functions · α0.8
 
 One line per thing he presses, what it should do, and how it is proven. Every line runs in `tools/check.py` on every build; lines that only his phone can prove are marked **his hands**.
 
@@ -49,8 +49,10 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | the finger / pen switch (α0.3: on the basin's right wall, high) | pen mode on / off, remembered; the word above it for a moment | mode read back, after a reload too |
 | pen mode, a palm-size contact | nothing: no line, lamps stay on, menus stay open | ops unchanged; chrome opacity 1 |
 | pen mode, a line begun by a hand (or reading as one on lift) | taken back | ops unchanged, no live line |
-| pen mode, hold a pen | steady joins its strings, at 0 | 5 strings on the glow pen |
-| steady above 0 | slow waves calmed, corners kept, trails ≤ ~3.6 mm, lands on pause | waves halved on his recorded line; zigzag gate; pause line |
+| pen mode, hold a pen | steady joins its strings, all the way up since α0.8 | 5 strings on the glow pen |
+| steady above 0 (rebuilt in α0.8) | the glass's wave goes; hills, corners and small round strokes stay; trails 3.5 mm and the gap to the next touch; lands on pause | check: waves, corner and pause lines; `tools/pen_check.py` |
+| lift the pen, steady above 0 (α0.8) | the line settles once more, a quarter of a millimetre at most (not the mesh) | pen check: the lift line |
+| the switch says "finger" or "pen" (α0.8) | steps aside while the colours are open | pen check: the switch line; wheel check: nothing touches |
 | a tap on a lamp | picks the pen and names it above the Core | text read |
 | pen mode, a press on a lamp that slides | a line, the pen unchanged | ops +1, tool unchanged |
 | save → key colour | the piece on black, bare ground in the key; green / blue / magenta, one suggested | corner pixel is the key; lit pixels equal on black; ffmpeg key leaves no green haze (4:4:4 and 4:2:0) |

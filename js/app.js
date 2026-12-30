@@ -208,6 +208,13 @@ export const app = {
     if (s.web) web.advance(s);
     if (this.link) this.link.livePoint(x, y, t);
   },
+  /* the line under way laid again where its points came to rest (steady, α0.8) */
+  relay(points) {
+    const s = this.live, kept = points.filter((p, i) => !i || Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) >= 0.01);
+    if (kept.length < 2) return;
+    s.pts = kept.flatMap(p => [p[0], p[1]]);
+    s.times = kept.map(p => p[2]);
+  },
   endStroke(lifted) {
     const s = this.live; if (!s) return;
     if (this.tooSmall(s)) {

@@ -162,7 +162,7 @@ export const ROOMS = [
       },
       {
         title: 'steady', sel: '[data-hit="string-steady"]', open: 'strings',
-        text: 'Hold a pen for one more string: steady calms the small waves a slow slanted line picks up. Zero is the raw line.'
+        text: 'The glass makes a thin pen wave on slopes. Steady takes that out, in pen mode only. Zero is the raw line.'
       }
     ]
   }

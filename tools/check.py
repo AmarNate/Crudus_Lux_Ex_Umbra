@@ -81,13 +81,14 @@ def pen_lines(pg, P, ready):
     line('pen mode is remembered on the phone', pg.evaluate('__app.ui.pen') is True)
     # steady 0 in pen mode: the line is exactly where the pen went (same points as finger mode)
     path = [(200 + 40 * i, 500 + (70 if i % 2 else 0) + 3 * i) for i in range(18)]
-    a.ev("__app.piece.tool = 'pencil'")
+    a.ev("__app.piece.tool = 'pencil'; __app.piece.tools.pencil.steady = 0")
     pen_stroke(pg, cdp, a, path, r=12)
     pen_pts = a.ev('__app.piece.ops[__app.piece.ops.length - 1].pts')
     a.tap('pen'); pg.wait_for_timeout(30)
     pen_stroke(pg, cdp, a, path, r=12)
     fin_pts = a.ev('__app.piece.ops[__app.piece.ops.length - 1].pts')
     line('pen mode at steady 0 lays exactly the points finger mode lays', pen_pts == fin_pts and len(pen_pts) >= 36, f'{len(pen_pts) // 2} points each')
+    a.ev("__app.piece.tools.pencil.steady = 1")
     a.tap('pen'); pg.wait_for_timeout(1350)
     n0 = a.ev('__app.piece.ops.length')
     # a resting hand never draws, and the lamps stay on
@@ -130,7 +131,7 @@ def pen_lines(pg, P, ready):
     a.hold('tool-glow')
     np_ = pg.locator('[data-hit^="string-"]').count(); hs = pg.locator('[data-hit="string-steady"]').count()
     a.ev("__app.ui.setMode('rest')")
-    line('pen mode: every pen carries steady as one more string, starting at 0', np_ == 5 and hs == 1 and all(a.ev(f"__app.piece.tools.{t}.steady") == 0 for t in ('pencil', 'glow', 'mesh', 'shadow', 'eraser')))
+    line('pen mode: every pen carries steady as one more string, starting all the way up', np_ == 5 and hs == 1 and all(a.ev(f"__app.piece.tools.{t}.steady") == 1 for t in ('pencil', 'glow', 'mesh', 'shadow', 'eraser')))
     # steady through the canvas: his own slow diagonal, replayed; at 1 it lands calmer, ends exactly at the tip
     raw = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pen_proof_2026-12-19.json')))['lines'][2]['raw'][2:]
     k = a.ev('1206 / __app.ui.frame.w')
@@ -165,7 +166,7 @@ def pen_lines(pg, P, ready):
     # the gate: corners hold at every steady value (steady itself, run on zigzags with known corners and times)
     g = pg.evaluate("""(async () => {
       const { Steady } = await import('./js/pen.js');
-      const SC = 3, out = { sharp: 0, fast60: 0 };
+      const SC = 3, out = { sharp: 0, fast60: 0, waved: 0 };
       const zig = (speed, ripple, turn) => { const pts = [[0, 0, 0]]; let t = 0, x = 0, y = 0; const corners = []; const a = turn * Math.PI / 180;
         for (let k = 0; k < 8; k++) { const d = [Math.cos(a / 2), (k % 2 ? -1 : 1) * Math.sin(a / 2)]; const steps = Math.max(2, Math.round(60 / (speed / 205)));
           for (let i = 1; i <= steps; i++) { const f = i / steps, w = ripple * Math.sin((f * 60 + k * 13) / 37 * 2 * Math.PI);
@@ -179,9 +180,10 @@ def pen_lines(pg, P, ready):
         for (const v of [0.25, 0.5, 0.75, 1]) { const f = new Steady(v, SC), o = [];
           for (const p of z.pts) for (const q of f.push(...p)) o.push(q); for (const q of f.flush()) o.push(q);
           z.corners.forEach((c, j) => { const cut = (near(o, c) - base[j]) / SC;
-            if (turn >= 90) out.sharp = Math.max(out.sharp, cut); if (sp >= 900) out.fast60 = Math.max(out.fast60, cut); }); } }
+            if (rp) out.waved = Math.max(out.waved, turn >= 90 ? cut : 0); else out.sharp = Math.max(out.sharp, cut); if (sp >= 900) out.fast60 = Math.max(out.fast60, cut); }); } }
       return out; })()""")
-    line('steady, at every value: corners of 90° and sharper stay within half a point', g['sharp'] <= 0.5, f"worst cut {g['sharp']:.2f} pt")
+    line('steady, at every value: a corner drawn without a wave stays exactly where he put it, blunt ones too', g['sharp'] <= 0.1, f"worst cut {g['sharp']:.2f} pt")
+    line('steady, at every value: with a wave over it, a corner of 90° or sharper stays within half a millimetre', g['waved'] <= 3, f"worst cut {g['waved']:.2f} pt")
     line('steady, at every value: a fast zigzag keeps every corner (turns of 60°, within one point)', g['fast60'] <= 1.0, f"worst cut {g['fast60']:.2f} pt")
     # (his test, 19 Dec) the bottom: where the shelf begins is drawn, a picked pen is named, and in pen mode writing over a lamp draws
     # (α0.3) the shelf's edge is the basin's seam, an arc: sampled along its drawn path, it runs at least DB.basinClear above

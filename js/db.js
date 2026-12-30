@@ -1,7 +1,7 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.7';
+export const VERSION = 'α0.8';
 
 export const DB = {
   /* the piece's own version: 1, or 2 as soon as a shape is in it (α0.5), so an app from before the shapes never draws one
@@ -100,14 +100,33 @@ export const DB = {
     palmR: 54,
     /* where the line lands against the tip: 0.3 mm off on his phone, less than the line's own width, so no correction */
     offset: [0, 0],
-    /* steady: the touch grid's waves are 37 points long on a slow diagonal (6 mm); at steady 1 the line is averaged over
-       reach (one wave). It must see `ahead` half-reaches of line past a point before laying it, so at steady 1 the line trails
-       the tip by at most ~3.6 mm while moving, and catches up fully the moment the pen pauses (FEEL.steadyPauseMs).
-       Slow and fast in points a second: below slow it works fully, above fast not at all (his slow lines ran 96 to 138, his
-       fast ones 364 to 387, and both waved). Turning in degrees, read over three chords: a turn sharper than turnTo is never
-       touched. Chosen by measurement on his five lines and on zigzags, 19 Dec 2026 (rebuilt after his test: the first reach
-       trailed up to 9.5 mm and froze when he paused, "the delay is huge right now"). */
-    steady: { reach: 37, ahead: 1, slow: 400, fast: 1200, turnFrom: 40, turnTo: 70, samples: 17, chords: [1, 0.75, 0.5] },
+    /* steady (rebuilt in α0.8), in screen points.
+       back, fore: how far the stretches it looks at reach behind a point and ahead of it. The furthest fore is what it trails
+         the tip by (21 points, 3.5 mm: "I gotta know what I drew"), plus the gap to the next touch.
+       wide: the same, both ways, once the pen has lifted and the whole line is known. settle: the furthest the lift may still move
+         a point (a quarter of a millimetre), worked out every so many points, at so many stops at most;
+         a line so long that they would stand further than `apart` stays as it lies.
+       wave: how far a line may stray from a gentle curve and still be taken for one with a wave on it. length: about one wave;
+       missed: averaged over that length, what is still off to one side is a bend of his that the curve missed. Up to the first
+         number the curve is trusted, from the second on it is not used.
+       bend: how many times better a curve has to fit than a straight line before it is believed.
+       least: the shortest stretch. middle: how much a stretch counts that only just reaches the point. samples: points read on it.
+       ends: over how much line it leaves its exact start and lands on the tip.
+       turn: what turns this many degrees, read over each of the chords, is a corner of his. corner: over how much line it leans to
+         the corner's own point.
+       crest, crests, round: read over `crest`, his small round strokes turn 56 degrees or more at the top and the glass's waves
+         under 50 nearly everywhere on his lines. From the first number to the second the line is let go, fully within `round`
+         of the crest, not at all past the second.
+       slow, fast: points a second. Below slow it works fully, above fast not at all.
+       Chosen 30 Dec 2026 on hills, slopes, brackets, rounds, corners and teeth with the wobble of his own recorded lines laid on
+       them (tools/pen_check.py). */
+    steady: {
+      back: [0, 8, 16, 26, 38, 52, 70], fore: [0, 7, 14, 21], ends: 22, slow: 400, fast: 1200,
+      wide: [0, 8, 16, 26, 38, 52, 70], settle: 1.5, every: 3, stops: 700, apart: 6,
+      wave: 8, length: 30, missed: [1.6, 2.6], bend: 4, least: 10, middle: 0.2, samples: 17,
+      turn: 56, chords: [7, 12, 18], corner: 10,
+      crest: 6, crests: [52, 62], round: [6, 14]
+    },
     /* a resting hand (α0.4.3): a contact down longer than ms (milliseconds) that has moved less than move (points, about
        1.7 mm on his phone) since it landed is the hand, not the pen; the next contact to land draws and its dot is taken back */
     rest: { ms: 250, move: 10 }
@@ -168,15 +187,16 @@ export const DB = {
 
 /* Tuning: Claude's starting values, to be set by feel on Nate's phone. Each is a number between 0 and 1 unless named. */
 export const FEEL = {
+  /* steady starts all the way up since α0.8 (his yes, 30 Dec); it only works in pen mode */
   defaults: {
-    pencil: { size: 0.467, softness: 0.0, opacity: 1.0, taper: 0.0, steady: 0.0, rim: 0.35 },
-    glow:   { size: 0.529, softness: 0.45, opacity: 0.85, taper: 0.0, steady: 0.0, rim: 0.35 },
+    pencil: { size: 0.467, softness: 0.0, opacity: 1.0, taper: 0.0, steady: 1.0, rim: 0.35 },
+    glow:   { size: 0.529, softness: 0.45, opacity: 0.85, taper: 0.0, steady: 1.0, rim: 0.35 },
     /* catch starts at zero: he raises it when the piece wants it */
-    mesh:   { size: 0.749, softness: 0.0, opacity: 0.6, taper: 0.0, catch: 0.0, steady: 0.0 },
+    mesh:   { size: 0.749, softness: 0.0, opacity: 0.6, taper: 0.0, catch: 0.0, steady: 1.0 },
     /* the blend brush (α0.4.2): opacity is its strength, softness how gently its edge fades into what it leaves alone */
-    blend:  { size: 0.78, softness: 0.7, opacity: 0.85, taper: 0.0, steady: 0.0 },
-    shadow: { size: 0.718, softness: 0.35, opacity: 1.0, taper: 0.0, steady: 0.0 },
-    eraser: { size: 0.686, softness: 0.2, opacity: 1.0, taper: 0.0, steady: 0.0 }
+    blend:  { size: 0.78, softness: 0.7, opacity: 0.85, taper: 0.0, steady: 1.0 },
+    shadow: { size: 0.718, softness: 0.35, opacity: 1.0, taper: 0.0, steady: 1.0 },
+    eraser: { size: 0.686, softness: 0.2, opacity: 1.0, taper: 0.0, steady: 1.0 }
   },
   glowCore: 1.6,      /* how bright the white tube inside the neon is (past the knee, so it reads white) */
   glowHalo: 1.0,      /* how strong the colour glow just outside the tube is */

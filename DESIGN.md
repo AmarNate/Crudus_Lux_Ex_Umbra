@@ -77,6 +77,7 @@ The shelf spells the name: **Lux** on the left (the light pens), **the Core** in
    - A colour held shows its ramp, and the circle steps aside for it. Sideways the circle stands left of the dots, the rods right of them.
 37. **It says what it is** (α0.7, his words: "how was i supposed to know if it's not clear, not good ux … nothing is telling you to do that"). Under the Core stands the word **colours**, lit with the lamps; over the dots, that they can be held; the word is part of what it names, so pressing it works; round the circle, what each end of a rod is. A control whose use can't be seen gets its word on the screen, not only in the guide.
 38. **A shape too small to see is a stray touch** (α0.7): a tap that would lay one under 1.2 points from its middle to its edge (a speck) lays nothing and says "drag out to size it". From there up, the pens' starting sizes included, a tap stamps.
+39. **The pen's line is his, without the glass** (α0.8, his words, 30 Dec: "i can't even draw a 2cm line without a wave"). Steady takes out what the glass adds and nothing he drew: hills, corners and small round strokes stay. It is up from the start, in pen mode only. The switch says **finger** or **pen**, and steps aside while the colours are open.
 
 ## The home and the way in (α0.6)
 

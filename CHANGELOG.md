@@ -1,5 +1,34 @@
 # Changelog
 
+## α0.8 · the pen draws straight · 30 Dec 2026
+
+What was asked (30 Dec, mid-sketch): "can you please see the code for the pen, it's too wavy, i can't even draw a 2cm line without a wave", and on the plan: "Yes pls it feels hard to do rn even a sketch feels rough as i have troubles doing hills/slopes )(".
+
+What the test before touching showed, on the five lines he recorded on 19 Dec: the glass feels touch on lines 25 screen points apart and pulls a thin tip toward them, so a slow slant waves about every 6 mm. Steady, which calms that, stood at zero on every pen and worked only in pen mode, and nothing on the screen said either. All the way up it was an average over a stretch: it cut every hill and bracket lower and left the wave on rounds.
+
+What was done:
+- **Steady rebuilt** (`js/pen.js`). For every point it lays straight lines and gentle curves through many stretches of the line round it and listens to the longest ones that fit. No stretch reaches across a corner. Small round strokes, which turn far more sharply than the glass's waves, are left as drawn.
+- **It starts all the way up** in pen mode. On a phone that has the app already, every pen still at zero goes up once; after that, zero is his.
+- **The lift**: with the whole line known, it settles once more, no point by more than 1.5 screen points (a quarter of a millimetre). The mesh keeps its path.
+- **A pause** mid-line no longer leaves a spike where the line landed at the tip.
+- **The word** "finger" or "pen" on the switch.
+
+Measured, his own wobble laid on known shapes, distance from the true line in screen points (raw / steady all the way up in α0.7 / now): slope 1.9 / 0.9 / 0.9, hill 1.7 / 1.0 / 0.9, ")" 1.9 / 1.2 / 0.8, round 1.8 / 1.9 / 1.1. How far its direction wanders on the same shapes, in degrees: slope 15 / 7 / 6, hill 15 / 7 / 6, ")" 16 / 9 / 7, round 15 / 13 / 8. What gains least: tight S bends, rounds under 5 mm across, and small strokes, which keep the glass's wobble because they are not touched.
+
+Tried and cut: learning his glass's own grid from his lines and taking the pull out directly. On halves of his lines it had not seen, it added nothing reliable.
+
+Beyond the ask: the settle on the lift; the word on the switch.
+
+Not touched: finger mode (pixel for pixel), the raw line at zero, corners drawn without a wave, the link, keeping.
+
+**The cold review** (somebody who didn't build it) found seven: small round strokes were ironed flat (the big one); very long lines came out worse after the lift; a pause left a spike; the trail was described shorter than it is on fast lines (it is 3.5 mm and the gap to the next touch; the words are corrected, the behaviour is as in α0.7); there and back on one line lost its tip; a phone turned mid-line skipped the settle; a phone that cannot remember the one-time raise would raise his zero every time. All but the wording were fixed in the code, each with a check line. The checks found two more: small teeth grew spikes at their tips, and the new word lay on a colour dot at some screen sizes.
+
+Browser guidance: none looked up; nothing here is a browser matter.
+
+Checks, all on the version that ships: the pen (new, `tools/pen_check.py`) 28 pass; every function 196 pass, 0 fail, 7 his hands; the circle 57; the chamber's light 35; the shapes 47; sideways 38; keeping 47; the link 49; the link when things go wrong 33; finger drawing pixel for pixel. ESLint: no new findings.
+
+His hands: how it feels under his pen, and whether he sees the line settle on the lift.
+
 ## α0.7 · the colour circle · 30 Dec 2026
 
 What was asked (30 Dec, mid-sketch): "girl how can i make red more red", "it's not really clear how do i choose the color slider", "how was i supposed to know if it's not clear, not good ux … Nothing is telling you to do that", and on the plan: "Yep can you please? I need red red, make it even a circle if you can additionally, i don't know codes and don't wanna always interrupt the flow".

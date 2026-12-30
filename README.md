@@ -2,7 +2,7 @@
 
 A phone app for drawing with light, in the dark. Designed and directed by Nate (Nenad Trubarac); built by Claude. Nate didn't write a line of the code.
 
-Where it stands: **α0.7** (30 Dec 2026): the colour circle. Before it: α0.6 (raw light, folded shadow: the whole look and motion rebuilt; flat shapes for bokeh); α0.5 (the shapes, a ball and a hexagon as tips of the light pens); α0.4.5 (the link settles); α0.4.4 (nothing drawn gets lost); α0.4.3 (the pen always lands); α0.4.2 (zoom, the lever, the blend brush); α0.4.1 (clean curves while drawing, the layer lock, pencil softness); α0.4: the link, the phone as a drawing tablet and the PC as the big screen (open the same address on the PC). Before it: α0.3 (the basin, the guide, REAL LUX), α0.2 (pen mode, key colour), α0.1.2 (the home), α0.1.1 (neon, the web, the scoop).
+Where it stands: **α0.8** (30 Dec 2026): the pen draws straight (steady rebuilt, up from the start in pen mode). Before it: α0.7 (the colour circle); α0.6 (raw light, folded shadow: the whole look and motion rebuilt; flat shapes for bokeh); α0.5 (the shapes, a ball and a hexagon as tips of the light pens); α0.4.5 (the link settles); α0.4.4 (nothing drawn gets lost); α0.4.3 (the pen always lands); α0.4.2 (zoom, the lever, the blend brush); α0.4.1 (clean curves while drawing, the layer lock, pencil softness); α0.4: the link, the phone as a drawing tablet and the PC as the big screen (open the same address on the PC). Before it: α0.3 (the basin, the guide, REAL LUX), α0.2 (pen mode, key colour), α0.1.2 (the home), α0.1.1 (neon, the web, the scoop).
 
 The app itself is `index.html` with `css/`, `js/`, `icons/` and `manifest.webmanifest`. Open it on the iPhone, then Share → Add to Home Screen for the home-screen app.
 

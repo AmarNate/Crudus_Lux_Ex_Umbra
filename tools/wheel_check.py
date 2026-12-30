@@ -84,7 +84,7 @@ def draw(a, y, x0=80, x1=300):
 
 
 def words(a):
-    got = a.ev("(document.querySelector('[data-word]') || {}).textContent")
+    got = a.ev("(document.querySelector('[data-word=colours]') || {}).textContent")
     line('the light at the bottom says what it opens', got == 'colours', got)
     a.send('touchStart', (120, 300))
     a.send('touchMove', (150, 320))
@@ -290,7 +290,7 @@ def interrupted(a):
     line('put away mid-slide, the colour is kept (cold review)', a.colour() == '#00ffff', a.colour())
     a.send('touchCancel')
     a.ev("__app.ui.setMode('rest')")
-    x, y = a.ev("(() => { const b = document.querySelector('[data-word]').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")
+    x, y = a.ev("(() => { const b = document.querySelector('[data-word=colours]').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")
     n = a.ev('__app.piece.ops.length')
     a.slide((x, y))
     line('the word "colours" itself can be pressed (cold review)', a.ev('__app.ui.mode') == 'colours' and a.ev('__app.piece.ops.length') == n)

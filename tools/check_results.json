@@ -13,12 +13,12 @@
   [
    "the home loop keeps its frames (this machine, no graphics card)",
    "PASS",
-   "54 fps, worst frame 33 ms"
+   "46 fps, worst frame 50 ms"
   ],
   [
    "the home draws the diamond (lit pixels)",
    "PASS",
-   "220580 lit"
+   "220565 lit"
   ],
   [
    "the home has no white",
@@ -28,17 +28,17 @@
   [
    "the home at 0.3 s: the Core lights first",
    "PASS",
-   "12182 lit of 220580 at rest"
+   "12189 lit of 220565 at rest"
   ],
   [
    "the home at 1.0 s: the light half is drawn",
    "PASS",
-   "89648 lit of 220580 at rest"
+   "89596 lit of 220565 at rest"
   ],
   [
    "the home at 1.9 s: the mesh weaves in",
    "PASS",
-   "213199 lit of 220580 at rest"
+   "213169 lit of 220565 at rest"
   ],
   [
    "\"draw\" takes the home away and the chamber is under the finger",
@@ -53,7 +53,7 @@
   [
    "the build carries its own version",
    "PASS",
-   "α0.7"
+   "α0.8"
   ],
   [
    "the layer ceiling is measured and shown",
@@ -143,22 +143,22 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 2% of bare"
+   "darkest strand 1% of bare"
   ],
   [
    "mesh: the web spreads across the band (not one line)",
    "PASS",
-   "47% of the band under strands"
+   "48% of the band under strands"
   ],
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
    "PASS",
-   "darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+   "darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
   ],
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "231 strands"
+   "246 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,12 +168,12 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "172 → 114"
+   "171 → 123"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
    "PASS",
-   "47 strands end on the pencil line"
+   "50 strands end on the pencil line"
   ],
   [
    "mesh: a hidden layer is not snapped to",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "217 strands"
+   "214 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "181 → 205"
+   "182 → 202"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "338332342 / 338332342"
+   "652560435 / 652560435"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -701,14 +701,14 @@
    ""
   ],
   [
-   "pen mode: every pen carries steady as one more string, starting at 0",
+   "pen mode: every pen carries steady as one more string, starting all the way up",
    "PASS",
    ""
   ],
   [
    "steady 1: his recorded slow diagonal lands with less than half its waves",
    "PASS",
-   "waves 6.1 → 1.4 story px (rms)"
+   "waves 6.1 → 1.0 story px (rms)"
   ],
   [
    "steady: the line starts and ends exactly at the tip",
@@ -718,7 +718,7 @@
   [
    "steady 1: while drawing, the line trails the tip by under 4 mm",
    "PASS",
-   "3.0 mm"
+   "3.4 mm"
   ],
   [
    "steady: the pen pauses, still down, and the line lands at the tip",
@@ -726,14 +726,19 @@
    "[333, 490.9212341308594] vs tip [333.0, 490.9]"
   ],
   [
-   "steady, at every value: corners of 90° and sharper stay within half a point",
+   "steady, at every value: a corner drawn without a wave stays exactly where he put it, blunt ones too",
    "PASS",
-   "worst cut 0.42 pt"
+   "worst cut 0.00 pt"
+  ],
+  [
+   "steady, at every value: with a wave over it, a corner of 90° or sharper stays within half a millimetre",
+   "PASS",
+   "worst cut 2.21 pt"
   ],
   [
    "steady, at every value: a fast zigzag keeps every corner (turns of 60°, within one point)",
    "PASS",
-   "worst cut 0.66 pt"
+   "worst cut 0.20 pt"
   ],
   [
    "the basin's seam runs above every lamp's touch reach, at that lamp",
@@ -1012,7 +1017,7 @@
   ]
  ],
  "totals": {
-  "PASS": 195,
+  "PASS": 196,
   "FAIL": 0,
   "NEEDS HIS HANDS": 7
  }
