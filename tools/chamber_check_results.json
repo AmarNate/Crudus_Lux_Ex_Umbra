@@ -22,7 +22,7 @@
   [
    "no white in the chamber, also with a white pen",
    "PASS",
-   "whitest point 211 of 255"
+   "whitest point 212 of 255"
   ],
   [
    "nothing moves at rest, and nothing is drawn",
@@ -57,7 +57,7 @@
   [
    "a string slid: the value, the swash and the hum follow",
    "PASS",
-   "[0.82, 2.0]"
+   "[0.82, 2.2]"
   ],
   [
    "every pen shows what it lays",
@@ -162,7 +162,7 @@
   [
    "the basin slides away in one go, also when the screen is drawn again meanwhile",
    "PASS",
-   "[43, 135, 156, 167, 176, 180, 181, 182, 183]"
+   "[76, 121, 147, 162, 171, 176, 180, 181, 182]"
   ],
   [
    "and comes back",

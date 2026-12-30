@@ -3,6 +3,16 @@
 
 export const PATCHES = [
   {
+    v: 'α0.7', date: '30 Dec 2026', title: 'the colour circle',
+    lines: [
+      'Tap the light at the bottom and a circle of every colour opens over your dots. Slide round it: red is at the very top, and your pen takes the colour as you slide.',
+      'Two slides beside it: pale to vivid, dark to light. The drop in the middle is your colour; tap it and draw.',
+      'Two new dots: red red and crimson.',
+      'The light now says "colours" under it, and the dots say you can hold them for darker and lighter.',
+      'A stray tap with a shape no longer leaves a speck: it says to drag it out.'
+    ]
+  },
+  {
     v: 'α0.6', date: '27 Dec 2026', title: 'raw light, folded shadow',
     lines: [
       'The lamps are real things now, made of Shadow and lit by the Core: a chisel, a glass tube, two drops, a web, a moon, a broken ring.',

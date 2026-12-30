@@ -19,7 +19,7 @@ export const ROOMS = [
     id: 'chamber', title: 'the chamber', example: 'neon',
     lede: 'One light in the dark, the Core: everything you touch is lit by it.',
     steps: [
-      { title: 'the Core', sel: '[data-hit="core"]', text: 'Your one light, in the colour your pen holds. Tap it for your colours.' },
+      { title: 'the Core', sel: '[data-hit="core"]', text: 'Your one light, in the colour your pen holds. Tap it for your colours: that is what the word under it says.' },
       {
         title: 'light pens', sel: '[data-hit="tool-glow"]',
         text: 'On the left, the pens that lay light: the pencil (flat colour) and the glow pen (neon).'
@@ -74,12 +74,16 @@ export const ROOMS = [
   },
   {
     id: 'colours', title: 'the colours', open: 'colours',
-    lede: 'Tap the Core and your colours fan out of it.',
+    lede: 'Tap the light at the bottom and your colours fan out of it.',
     steps: [
-      { title: 'your colours', sel: '[data-hit="own-0"]', text: 'The inner arc: your prism, Nate-RGB and your deep cosmic teal.' },
+      { title: 'the circle', sel: '[data-tour="wheel-circle"]', text: 'Every colour there is. Slide round it: red is at the very top. Your pen takes the colour as you slide.' },
+      { title: 'pale to vivid', sel: '[data-hit="wheel-vivid"]', text: 'Slide up for the full colour, down to wash it out toward white.' },
+      { title: 'dark to light', sel: '[data-hit="wheel-light"]', text: 'Slide down to sink it into black, up to bring it back.' },
+      { title: 'the drop', sel: '[data-tour="wheel-drop"]', text: 'Your colour, just as the pencil lays it. Tap it, or tap your drawing, and draw.' },
+      { title: 'your colours', sel: '[data-hit="own-0"]', text: 'The inner arc: your prism, Nate-RGB, red red and crimson, and your deep cosmic teal.' },
       { title: 'Instagram\'s nine', sel: '[data-hit="ig-0"]', text: 'The outer arc: the nine colours of Instagram\'s pen.' },
       {
-        title: 'a colour\'s ramp', sel: '[data-hit="own-7"]',
+        title: 'a colour\'s ramp', sel: '[data-hit="own-9"]',
         text: 'Hold any colour and its ramp slides out, from black through the colour to white.'
       },
       {
@@ -365,7 +369,7 @@ export class Guide {
     sp.top = (r.top - pad) + 'px';
     sp.width = (r.width + pad * 2) + 'px';
     sp.height = (r.height + pad * 2) + 'px';
-    sp.borderRadius = Math.min(r.width, r.height) < 60 ? '50%' : '12px';
+    sp.borderRadius = Math.min(r.width, r.height) < 60 || target.tagName === 'circle' ? '50%' : '12px';
     const lower = r.top + r.height / 2 > vh * 0.5;
     const top = lower ? Math.max(this.ui.vt + 70, r.top - 18 - ch) : Math.min(r.bottom + 18, vh - ch - 16);
     cs.top = top + 'px';

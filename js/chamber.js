@@ -14,6 +14,7 @@
    9. the home, and the way from it into the chamber */
 
 import * as LIGHT from './chamber-glsl.js';
+import { DB } from './db.js';
 
 /* ---------- 1. numbers ---------- */
 
@@ -98,6 +99,7 @@ export class Chamber {
     this.beads = new Map();
     this.strings = new Map();
     this.stringsOpen = new Soft(0, 11);
+    this.wheel = { open: new Spring(0, 120, 20) };      /* the colour circle (α0.7) */
     this.veil = new Soft(0, 9);
     this.wake = 1;
     this.drop = new Soft(0, 16);
@@ -142,7 +144,7 @@ export class Chamber {
       const make = fs => this.program(LIGHT.VS_QUAD, fs);
       this.p = {
         floor: make(LIGHT.FS_FLOOR), core: make(LIGHT.FS_CORE), leap: make(LIGHT.FS_LEAP), lamp: make(LIGHT.FS_LAMP),
-        beads: make(LIGHT.FS_BEADS), strings: make(LIGHT.FS_STRINGS), home: make(LIGHT.FS_HOME)
+        beads: make(LIGHT.FS_BEADS), strings: make(LIGHT.FS_STRINGS), wheel: make(LIGHT.FS_WHEEL), home: make(LIGHT.FS_HOME)
       };
       this.vao = gl.createVertexArray();
       this.ok = true;
@@ -183,7 +185,8 @@ export class Chamber {
 
   /* ---------- 4. the scene ---------- */
 
-  /* scene: vw, vh, top, core {x,y,r}, seam {rx,ry}, ink (hex), dark, drop, veil, lamps, beads, strings {list, foot, head, pen}.
+  /* scene: vw, vh, top, core {x,y,r}, seam {rx,ry}, ink (hex), dark, drop, veil, lamps, beads, strings {list, foot, head, pen},
+     wheel {x, y, r, slides, head, foot, h, s, v, c}, sliding (a colour is being slid: the chamber follows it at once).
      Whatever is new eases in, whatever is gone eases out */
   set(scene) {
     if (!this.ok) return;
@@ -195,6 +198,8 @@ export class Chamber {
     this.setLamps(scene.lamps);
     this.setBeads(scene.beads);
     this.setStrings(scene.strings);
+    this.wheel.open.to = scene.wheel ? 1 : 0;
+    if (scene.wheel) this.wheel.is = scene.wheel;
     if (this.veil.to !== scene.veil) this.turn.speed += scene.veil ? 7 : -7;      /* the cloth turns as it climbs, and back */
     this.veil.to = scene.veil;
     this.drop.to = scene.drop;
@@ -213,6 +218,12 @@ export class Chamber {
     if (first) {
       this.ink = this.was = ink;
       this.dark = scene.dark;
+    } else if (key !== this.inkKey && scene.sliding) {
+      /* slid on the circle (α0.7): no run of light for every step of it, the chamber simply is that colour */
+      this.next = null;
+      this.ink = this.was = ink;
+      this.dark = scene.dark;
+      this.front = FRONT_END;
     } else if (key !== this.inkKey) {
       /* a colour picked from the fan falls into the Core first; any other change starts at once */
       this.next = { ink, dark: scene.dark, in: this.beads.size && !scene.beads.length ? HOLD : 0 };
@@ -305,7 +316,7 @@ export class Chamber {
       m.up.end();
     }
     this.takeInk(0);
-    for (const v of [this.stringsOpen, this.veil, this.drop, this.turn, this.coreSize, this.stir]) v.end();
+    for (const v of [this.stringsOpen, this.wheel.open, this.veil, this.drop, this.turn, this.coreSize, this.stir]) v.end();
     this.front = FRONT_END;
     this.was = this.ink;
     this.leap = null;
@@ -431,7 +442,8 @@ export class Chamber {
       busy = true;
     }
     if (this.leap) busy = this.stepLeap(dt) || busy;
-    for (const v of [this.stringsOpen, this.veil, this.drop, this.turn, this.coreSize, this.stir]) busy = v.step(dt) || busy;
+    const soft = [this.stringsOpen, this.wheel.open, this.veil, this.drop, this.turn, this.coreSize, this.stir];
+    for (const v of soft) busy = v.step(dt) || busy;
     busy = this.stepLamps(dt) || busy;
     busy = this.stepBeads(dt) || busy;
     return this.stepStrings(dt) || busy;
@@ -538,6 +550,7 @@ export class Chamber {
     }
     if (this.stringsOpen.v > 0.01 && this.strings.size) this.drawStrings();
     for (const m of this.lamps.values()) this.drawLamp(m);
+    if (this.wheel.is && this.wheel.open.v > 0.01) this.drawWheel();
     if (this.beads.size) this.drawBeads();
     if (this.leap) this.drawLeap();
     if (!this.home) this.drawCore(S.core.x, y);        /* there is only one light, and it is still on its way */
@@ -639,6 +652,22 @@ export class Chamber {
     gl.uniform2f(u.uSpan, foot, head);
     gl.uniform2f(u.uPen, this.pen.x, this.pen.y);
     gl.uniform3fv(u.uInk, this.scene.strings && this.scene.strings.c ? rgb(this.scene.strings.c) : this.ink);
+    this.quad();
+  }
+
+  /* the colour circle and its two slides (α0.7) */
+  drawWheel() {
+    const gl = this.gl, w = this.wheel.is, room = 44, [a, b] = w.slides;
+    const x0 = Math.max(0, Math.min(w.x - w.r, a) - room), x1 = Math.min(this.vw, Math.max(w.x + w.r, b) + room);
+    const y0 = Math.max(0, Math.min(w.y - w.r, w.head) - room), y1 = Math.max(w.y + w.r, w.foot) + room;
+    const u = this.use('wheel', x0, y0, x1 - x0, y1 - y0);
+    gl.uniform3f(u.uAt, w.x, w.y, w.r);
+    gl.uniform3f(u.uSize, DB.wheel.tube, DB.wheel.knob, DB.wheel.drop * w.r);
+    gl.uniform4f(u.uSlide, a, b, w.head, w.foot);
+    gl.uniform3f(u.uHsv, w.h, w.s, w.v);
+    gl.uniform3fv(u.uCol, rgb(w.c));
+    gl.uniform1f(u.uOpen, clamp(this.wheel.open.v, 0, 1));
+    gl.uniform2f(u.uCore, this.scene.core.x, this.scene.core.y);
     this.quad();
   }
 

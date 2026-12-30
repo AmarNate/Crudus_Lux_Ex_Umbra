@@ -1,4 +1,4 @@
-# Functions · α0.6
+# Functions · α0.7
 
 One line per thing he presses, what it should do, and how it is proven. Every line runs in `tools/check.py` on every build; lines that only his phone can prove are marked **his hands**.
 
@@ -12,7 +12,7 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | tap a pen on the shelf | that pen is in use | one line per pen (pencil, glow, mesh, shadow, eraser) |
 | hold a pen | its strings rise (glow 4, mesh 4 with catch, pencil 4 with softness since α0.4.1, the blend brush 3 with strength since α0.4.2, the rest 3) | strings counted; they stay open after the lift |
 | slide a string | sets that value | opacity moves to the middle |
-| tap the Core | the colours fan out: 8 of his inside, Instagram's 9 outside | 17 dots |
+| tap the Core | the colours fan out: 10 of his inside (8 before α0.7), Instagram's 9 outside, the colour circle over them | 19 dots; wheel check: opening lines |
 | tap a colour | the pen takes it, the fan closes | colour read back |
 | hold a colour | its ramp, black → colour → white | 7 steps; the teal ramp is the measured one |
 | tap a ramp step | the pen takes it | colour read back |
@@ -112,3 +112,9 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | "draw" (α0.6) | the halves part, the light falls to its seat, the chamber lights up; a touch meanwhile draws | `tools/chamber_check.py`: the way in |
 | let a string go after a slide (α0.6) | it hums; the swash over it is laid again | chamber check: the string slid |
 | open layers, save or the link (α0.6) | the drawing steps back beside the menu; closed, it comes forward; a line begun at once lands under the finger | chamber check: steps back |
+| slide round the colour circle (α0.7) | the pen takes the colour as he slides; red at the very top | `tools/wheel_check.py`: the ring lines |
+| slide pale / vivid, dark / light (α0.7) | how strong and how bright; the ring keeps them after | wheel check: the rod lines |
+| tap the drop, or the drawing (α0.7) | back to drawing with that colour | wheel check: the way back |
+| the circle, opened from the glow pen's core (α0.7) | the core takes the colour; the drop goes back to the strings; pale all the way up is the neon | wheel check: the core line |
+| hold a colour while the circle is open (α0.7) | its ramp, the circle steps aside | wheel check: the ramp line |
+| a stray tap with a small shape (α0.7) | nothing is laid; "drag out to size it" | wheel check: the speck lines |

@@ -12,7 +12,8 @@
    5. the lamps: solid things made of Shadow, lit by the Core
    6. the beads: the colours, one liquid
    7. the strings
-   8. the home: < of raw light, > of folded Shadow */
+   8. the colour circle
+   9. the home: < of raw light, > of folded Shadow */
 
 /* ---------- 1. shared ---------- */
 
@@ -458,7 +459,93 @@ void main() {
   o = laid(light, cover);
 }`;
 
-/* ---------- 8. the home ---------- */
+/* ---------- 8. the colour circle (α0.7) ---------- */
+
+/* the Core's light, split: a glass ring holding every colour, one beam from the drop in the middle to the colour in hand, and
+   two glass rods, pale to vivid and dark to light, that show what each place on them would give */
+export const FS_WHEEL = `${HEAD}
+uniform vec3 uAt;                        // its middle, and its radius
+uniform vec3 uSize;                      // half the ring's thickness, the knob, the drop in the middle
+uniform vec4 uSlide;                     // where the two rods stand, their head and foot
+uniform vec3 uHsv;                       // the colour in hand: its place, how vivid, how light
+uniform vec3 uCol;                       // and as it is
+uniform float uOpen;
+uniform vec2 uCore;
+vec3 hsv(float h, float s, float v) {
+  vec3 k = mod(vec3(5.0, 3.0, 1.0) + h * 6.0, 6.0);
+  return v * (1.0 - s * clamp(min(k, 4.0 - k), 0.0, 1.0));
+}
+/* the very brightness a pen lays it at, so what he sees here is what he draws; only near-white is held back */
+vec3 asLaid(vec3 c) {
+  float m = max(max(c.r, c.g), c.b);
+  if (m > 0.78) c *= (0.78 + 0.19 * (1.0 - exp(-(m - 0.78) / 0.19))) / m;
+  return c - max(0.0, min(min(c.r, c.g), c.b) - 0.8);
+}
+/* a round thing of glass seen from above. at: from its middle (0) to its edge (1), and which way */
+vec3 glass(vec3 c, vec2 at, vec3 L) {
+  float k = min(length(at), 1.0), z = sqrt(1.0 - k * k);
+  vec3 n = vec3(at, z);
+  float side = max(dot(n, L), 0.0), shine = pow(max(dot(n, normalize(L + vec3(0.0, 0.0, 1.4))), 0.0), 26.0);
+  float dark = 1.0 - smoothstep(0.02, 0.22, max(max(c.r, c.g), c.b));
+  return c * (0.66 + 0.4 * side + 0.26 * z) + mix(c, vec3(1.0, 0.96, 0.97), 0.5) * 0.34 * shine + dark * CATCH * (0.42 * sq(1.0 - z) + 0.3 * shine);
+}
+void rod(float x, vec3 c, float value, vec3 L, inout vec3 light, inout float cover) {
+  const float T = 5.5, B = 10.0;
+  float y0 = uSlide.w, y1 = mix(uSlide.w, uSlide.z, uOpen);
+  vec2 d = vec2(vP.x - x, vP.y - clamp(vP.y, y1, y0));
+  float past = length(d) - T, c0 = clamp(0.5 - past / uPx, 0.0, 1.0);
+  light = mix(light + c * exp(-max(past, 0.0) / 5.0) * 0.2, glass(c, d / T, L), c0);
+  cover = max(cover, c0);
+  /* the drop that is slid: the colour in hand, held clear of its rod by a ring of dark */
+  vec2 b = vP - vec2(x, mix(uSlide.w, uSlide.z, value * uOpen));
+  float r = length(b), gap = clamp(0.5 - (r - B - 2.5) / uPx, 0.0, 1.0), on = clamp(0.5 - (r - B) / uPx, 0.0, 1.0);
+  light = mix(light, vec3(0.0), gap);
+  cover = max(cover, gap);
+  light += CATCH * exp(-sq((r - B - 3.2) / 0.8)) * 0.75;
+  light = mix(light, glass(uCol, b / B, L), on);
+}
+void main() {
+  vec2 p = vP - uAt.xy;
+  float r = length(p), a = atan(p.x, -p.y), h = fract(a / (2.0 * PI));
+  vec2 way = p / max(r, 0.01);
+  vec3 L = normalize(vec3((uCore - vP) / 160.0, 1.0)), all = hsv(h, 1.0, 1.0), light = vec3(0.0);
+  float cover = 0.0;
+  /* the light runs up both sides of the ring from the foot of it, where the Core is */
+  float run = (PI - abs(a)) * uAt.z, end = uOpen * PI * uAt.z, there = 1.0 - smoothstep(end - 14.0, end + 1.0, run) * step(uOpen, 0.995);
+  float past = abs(r - uAt.z) - uSize.x, ring = clamp(0.5 - past / uPx, 0.0, 1.0) * there;
+  float vein = noise(p * 0.055 + 3.0) * 0.6 + noise(p * 0.16) * 0.4;
+  light += all * there * (exp(-max(past, 0.0) / 5.0) * 0.26 + exp(-max(past, 0.0) / 17.0) * 0.09);
+  /* inside, the light on its way out to the ring: faint rays, and the one beam that is his */
+  float inner = smoothstep(uSize.z, uSize.z + 12.0, r) * (1.0 - smoothstep(uAt.z - uSize.x - 6.0, uAt.z, r));
+  light += all * inner * there * 0.13 * sq(noise(way * 5.0 + 9.0) * 0.55 + noise(way * 13.0) * 0.45);
+  float to = uHsv.x * 2.0 * PI;
+  vec2 aim = vec2(sin(to), -cos(to));
+  float along = dot(p, aim), off = abs(dot(p, vec2(-aim.y, aim.x)));
+  vec3 mine = hsv(uHsv.x, 1.0, 1.0);
+  float beam = step(0.0, along) * smoothstep(uSize.z - 2.0, uSize.z + 6.0, along) * step(along, uAt.z) * uOpen;
+  light += beam * mine * (exp(-sq(off / 1.1)) * 0.9 + exp(-off / 5.0) * 0.24);
+  light = mix(light, glass(all * (0.84 + 0.24 * vein), way * (r - uAt.z) / uSize.x, L), ring);
+  cover = max(cover, ring);
+  /* the knob on the ring */
+  vec2 k = p - aim * uAt.z;
+  float kr = length(k), K = uSize.y * uOpen + 0.01, gap = clamp(0.5 - (kr - K - 2.5) / uPx, 0.0, 1.0) * uOpen;
+  light = mix(light, vec3(0.0), gap);
+  cover = max(cover, gap);
+  light += mix(mine, vec3(1.0, 0.95, 0.96), 0.3) * exp(-sq((kr - K - 3.4) / 0.9)) * 0.85 * uOpen;
+  light = mix(light, glass(mine, k / K, L), clamp(0.5 - (kr - K) / uPx, 0.0, 1.0) * uOpen);
+  rod(uSlide.x, hsv(uHsv.x, clamp((uSlide.w - vP.y) / (uSlide.w - uSlide.z), 0.0, 1.0), max(uHsv.z, 0.3)), uHsv.y, L, light, cover);
+  rod(uSlide.y, hsv(uHsv.x, uHsv.y, clamp((uSlide.w - vP.y) / (uSlide.w - uSlide.z), 0.0, 1.0)), uHsv.z, L, light, cover);
+  o = laid(light, cover) * smoothstep(0.0, 0.25, uOpen);
+  /* the drop in the middle: his colour as the pen lays it, flat where he reads it, glass only at its edge */
+  float D = uSize.z * uOpen + 0.01, dr = r / D, mid = clamp(0.5 - (r - D) / uPx, 0.0, 1.0);
+  vec3 c = asLaid(uCol), edge = min(glass(c, p / D, L), vec3(0.83));
+  float dim = 1.0 - smoothstep(0.02, 0.22, max(max(c.r, c.g), c.b));
+  vec3 halo = (c * 0.34 + CATCH * dim * 0.12) * exp(-max(r - D, 0.0) / 7.0) * uOpen;
+  o.rgb += halo * (1.0 - o.a);
+  o = mix(o, vec4(mix(c, edge, smoothstep(0.8, 1.0, dr)) + CATCH * dim * 0.5 * smoothstep(0.88, 1.0, dr), 1.0), mid * uOpen);
+}`;
+
+/* ---------- 9. the home ---------- */
 
 export const FS_HOME = `${HEAD}
 uniform vec2 uAt, uSeat;                 // the diamond's middle; where the Core will sit in the chamber

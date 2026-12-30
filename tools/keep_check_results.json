@@ -13,7 +13,7 @@
   [
    "full: the build page never says \"last saved\"",
    "PASS",
-   "not being kept since 10:13:11 PM: new lines are not being kept"
+   "not being kept since 1:56:11 AM: new lines are not being kept"
   ],
   [
    "full: a tap on the words opens save",
@@ -128,7 +128,7 @@
   [
    "damaged: the original is kept beside it, whole",
    "PASS",
-   "['aside-2026-12-27T21:16:28.844Z', 'current', 'rev', 'seal']"
+   "['aside-2026-12-30T00:59:25.097Z', 'current', 'rev', 'seal']"
   ],
   [
    "damaged: said once, copied once",
@@ -213,27 +213,27 @@
   [
    "colours at 320 wide: every dot on the screen and none touching",
    "PASS",
-   "18 dots [] []"
+   "20 dots [] []"
   ],
   [
    "colours at 360 wide: every dot on the screen and none touching",
    "PASS",
-   "18 dots [] []"
+   "20 dots [] []"
   ],
   [
    "colours at 375 wide: every dot on the screen and none touching",
    "PASS",
-   "18 dots [] []"
+   "20 dots [] []"
   ],
   [
    "colours at 402 wide: every dot on the screen and none touching",
    "PASS",
-   "18 dots [] []"
+   "20 dots [] []"
   ],
   [
    "colours at 440 wide: every dot on the screen and none touching",
    "PASS",
-   "18 dots [] []"
+   "20 dots [] []"
   ]
  ],
  "totals": {

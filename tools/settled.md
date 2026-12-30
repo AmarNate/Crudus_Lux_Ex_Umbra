@@ -51,3 +51,6 @@ Every correction Nate gave, in his words where they were his, and what proves it
 | 23 Dec 2026 | With the tip on line every pen draws pixel for pixel as before; pieces drawn before open the same. | `tools/finger_identity.py` against α0.4.4 |
 | 27 Dec 2026 | "You're officialy overhauling layout and animations": the look and the motion of the whole phone app are Claude's. What he settled about drawing, black behind it, no white, no font change, nothing under the pen, stays. | `tools/chamber_check.py`; DESIGN.md rules 29 to 34 |
 | 27 Dec 2026 | "can we ad just 2 d pen shapes too? … i maybe want to create bokeh and bokeh can only be 2d can't be 3d": flat shapes on the two light pens, no light falling across them. | `tools/shape_check.py`: flat lines |
+| 30 Dec 2026 | "I need red red": a true red to pick without a code. | db: red red `#ff0a14`; wheel check: the red lines |
+| 30 Dec 2026 | "make it even a circle if you can … i don't know codes and don't wanna always interrupt the flow": the pen takes the colour while he slides, nothing to confirm. | wheel check: the ring lines |
+| 30 Dec 2026 | "how was i supposed to know if it's not clear, not good ux … Nothing is telling you to do that": what can't be seen gets its word on the screen. | wheel check: the word lines |

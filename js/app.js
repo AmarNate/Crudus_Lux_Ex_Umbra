@@ -210,6 +210,11 @@ export const app = {
   },
   endStroke(lifted) {
     const s = this.live; if (!s) return;
+    if (this.tooSmall(s)) {
+      this.cancelStroke();
+      this.ui.showNote('drag out to size it', 'shelf', 2400);
+      return;
+    }
     this.live = null;
     s.w = taperWidths(s, lifted);
     const op = {
@@ -226,6 +231,11 @@ export const app = {
     if (L) { this.r.beginStroke(); this.r.drawSegments(op, 0); this.r.drawStrands(op, 0); this.r.bake(op, L.t); }
     this.push(op);
     if (document.hidden) this.saveNow(true);   /* the app is already going away: this line is saved now, not after it sleeps */
+  },
+
+  /* a shape only tapped, too small on the screen to be seen as one: a stray touch, not something he laid (α0.7) */
+  tooSmall(s) {
+    return !!s.tip && !s.sizing && s.rad * this.ui.frame.sw / W * (this.zoom || 1) < DB.shape.least;
   },
 
   /* a line taken back before it was ever laid (pen mode: it was begun by a resting hand); nothing is kept */

@@ -13,7 +13,7 @@
   [
    "the code holds the app and the PC's name",
    "PASS",
-   "http://127.0.0.1:8000/#link=culxa9g49n"
+   "http://127.0.0.1:8000/#link=culxfqc5nr"
   ],
   [
    "the phone links to the PC",
@@ -43,7 +43,7 @@
   [
    "a mesh line (its web and seed): the same picture",
    "PASS",
-   "2323887629 / 2323887629"
+   "3158177346 / 3158177346"
   ],
   [
    "the pen follows",
@@ -58,12 +58,12 @@
   [
    "a pencil line in sapphire: the same picture",
    "PASS",
-   "2484559454 / 2484559454"
+   "388815897 / 388815897"
   ],
   [
    "a line drawn zoomed in (\u03b10.4.2): the same picture, the PC on the whole piece",
    "PASS",
-   "147006865 / 147006865"
+   "2993189022 / 2993189022"
   ],
   [
    "the PC never zooms",
@@ -73,27 +73,27 @@
   [
    "a blend line (\u03b10.4.2): the same melt on both",
    "PASS",
-   "2326753139 / 2326753139"
+   "1938365987 / 1938365987"
   ],
   [
    "a ball under the finger: the PC shows the very same one",
    "PASS",
-   "[[\"ball\", 226.4, -0.5586, 1925683117], [\"ball\", 226.4, -0.5586, 1925683117]]"
+   "[[\"ball\", 226.4, -0.5586, 3540534050], [\"ball\", 226.4, -0.5586, 3540534050]]"
   ],
   [
    "a ball laid (pencil): the same picture",
    "PASS",
-   "1925683117 / 1925683117"
+   "3540534050 / 3540534050"
   ],
   [
    "a hexagon under the finger: the PC shows the very same one",
    "PASS",
-   "[[\"hexagon\", 226.4, -0.5586, 2525134463], [\"hexagon\", 226.4, -0.5586, 2525134463]]"
+   "[[\"hexagon\", 226.4, -0.5586, 2198022255], [\"hexagon\", 226.4, -0.5586, 2198022255]]"
   ],
   [
    "a hexagon laid (glow): the same picture",
    "PASS",
-   "2525134463 / 2525134463"
+   "2198022255 / 2198022255"
   ],
   [
    "the PC speaks the shapes too, so the phone asks for no reload",
@@ -108,22 +108,22 @@
   [
    "a tap is a dot on both",
    "PASS",
-   "2041356343 / 2041356343"
+   "1958572487 / 1958572487"
   ],
   [
    "undo twice: the same picture",
    "PASS",
-   "1925683117 / 1925683117"
+   "3540534050 / 3540534050"
   ],
   [
    "redo: the same picture",
    "PASS",
-   "2525134463 / 2525134463"
+   "2198022255 / 2198022255"
   ],
   [
    "a new layer with a line: the same picture",
    "PASS",
-   "3052971680 / 3052971680"
+   "3502104012 / 3502104012"
   ],
   [
    "the layers follow",

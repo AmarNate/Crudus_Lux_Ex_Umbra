@@ -8,6 +8,7 @@ import { scanCode, unlockDirect } from './scan.js';
 import { PATCHES } from './patches.js';
 import { isFlat, stringsOf, tipOf } from './shapes.js';
 import { preview } from './swash.js';
+import { drawPlain, hexOf, partsOf, placeAt, seatOf } from './wheel.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = DB.story.w;
@@ -25,6 +26,8 @@ function h(tag, cls, parent, text) {
   if (parent) parent.appendChild(e);
   return e;
 }
+/* black, or so near it that nothing would show (α0.7: the dark slide makes these easy to reach) */
+const darkest = c => [1, 3, 5].every(i => parseInt(c.slice(i, i + 2), 16) < 26);
 /* the chrome never shows white, even when the pen is white */
 export function lampOf(c) {
   c = full(c);
@@ -224,6 +227,7 @@ export class UI {
   setMode(m, extra) {
     this.mode = m;
     if (m === 'scoop') this.stepBack(false, true);
+    if (m !== 'colours') this.mix = null;                         /* the circle starts from the colour in hand each time (α0.7) */
     if (m !== 'colours' && m !== 'ramp') this.coreMode = false;   /* the core's colours close with the fan (α0.4) */
     if (extra) Object.assign(this, extra);
     this.render();
@@ -267,7 +271,8 @@ export class UI {
     c.addEventListener('pointerdown', e => {
       e.preventDefault();
       this.lux.endHome();
-      if (this.pen && isPalm(e)) return;          /* a resting hand: nothing happens, the lamps stay on */
+      /* a resting hand: nothing happens, the lamps stay on; nor for a second finger while a colour is slid (α0.7) */
+      if (this.mixing || (this.pen && isPalm(e))) return;
       if (this.pen) this.handGivesWay(e);         /* α0.4.3: a hand resting since before never holds the pen up */
       if (e.pointerType === 'touch' && this.pinchDown(e)) return;   /* a second finger: the pinch (α0.4.2) */
       if (this.mode === 'scoop') { this.scoopDown(e, map); return; }
@@ -374,6 +379,7 @@ export class UI {
   }
   /* the zoom, said over the drawing while zoomed: how far in; a tap brings the whole piece back */
   zoomWord() {
+    if (this.mode === 'colours' || this.mode === 'ramp') return;      /* the circle and its words stand there (α0.7) */
     let g = this.svg.querySelector('[data-hit="zoom-out"]');
     if (this.view.z <= 1) {
       if (g) g.remove();
@@ -410,7 +416,8 @@ export class UI {
   }
 
   /* two fingertips drawing apart, in the middle of the drawing: only while the guide's tour is on */
-  pinchSign() {
+  pinchSign(m) {
+    if (m !== 'rest') return;
     const f = this.frame, x = f.x + f.w / 2, y = f.y + f.h * 0.42, c = DB.lamp.catch;
     const g = el('g', { 'data-tour': 'zoom', 'pointer-events': 'none' }, this.svg);
     for (const s of [-1, 1]) {
@@ -677,6 +684,7 @@ export class UI {
       e.stopPropagation(); e.preventDefault();
       if (this.pid !== undefined) return;     /* a second finger or a palm while drawing touches nothing */
       if (this.pen && isPalm(e)) return;      /* a resting hand never presses a lamp */
+      if (this.mixing) return;                /* nor a second finger while a colour is slid (α0.7) */
       held = false;
       down = true;
       this.lux.endHome();                     /* touched on the way in from the home: the chamber is simply there */
@@ -753,12 +761,12 @@ export class UI {
     const svg = this.svg;
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     this.gid = 0;
-    this.scene = { lamps: [], beads: [], strings: null };
+    this.scene = { lamps: [], beads: [], strings: null, wheel: null };
     this.defs = el('defs', {}, svg);
     this.glow('gTight', 2.2, 0.9); this.glow('gWide', 7, 0.55); this.glow('gSoft', 1.2, 0.6);
     this.grainFilter();
     const app = this.app, p = app.piece, c = p.color;
-    const penLamp = c === '#000000' ? DB.lamp.catch : lampOf(c);
+    const penLamp = darkest(c) ? DB.lamp.catch : lampOf(c);
     document.documentElement.style.setProperty('--pen', penLamp);
     document.documentElement.style.setProperty('--pen-text', lampOf(mix(penLamp, '#ffffff', 0.45)));
     this.shade();
@@ -778,9 +786,10 @@ export class UI {
       }
     }
     if (m === 'rest' && !(this.guide && this.guide.tour && this.lowered)) this.lever(basin);
-    if (this.guide && this.guide.tour) this.pinchSign();   /* the guide's zoom step points at a sign of the pinch */
+    if (this.guide && this.guide.tour) this.pinchSign(m);   /* the guide's zoom step points at a sign of the pinch */
     if (this.sliding) basin.style.transform = `translateY(${this.sliding}px)`;   /* a redraw mid-slide keeps the slide */
     if (m === 'scoop') this.scoopLayer();
+    if (!up && this.note && this.note.at === 'shelf') this.shelfNote();      /* the basin pulled down: its words still show (α0.7) */
     this.zoomWord();
     this.keepLine();
     this.panels();
@@ -795,11 +804,13 @@ export class UI {
      Shadow climbing over the drawing: all the way behind a pen's strings and the guide, just past the outer arc behind the
      colours */
   light() {
-    const c = this.app.piece.color, m = this.mode, black = c === '#000000', whole = this.core.y - this.vt + 160;
-    const veil = m === 'strings' || m === 'guide' ? 1 : m === 'colours' || m === 'ramp' ? Math.min(1, 330 / whole) : 0;
+    const c = this.app.piece.color, m = this.mode, black = darkest(c), whole = this.core.y - this.vt + 160;
+    const over = this.scene.wheel && !this.land ? this.core.y - this.scene.wheel.head + 90 : 330;      /* past the circle (α0.7) */
+    const veil = m === 'strings' || m === 'guide' ? 1 : m === 'colours' || m === 'ramp' ? Math.min(1, over / whole) : 0;
     const hidden = this.lowered && m === 'rest' && !(this.guide && this.guide.tour);
     this.lux.set(Object.assign(this.scene, {
-      vw: this.vw, vh: this.vh, top: this.vt, seam: this.basin, veil, ink: black ? DB.lamp.catch : lampOf(c), dark: black,
+      vw: this.vw, vh: this.vh, top: this.vt, seam: this.basin, veil, sliding: !!this.mixing,
+      ink: black ? DB.lamp.catch : lampOf(c), dark: black,
       core: { x: this.core.x, y: this.core.y, r: m === 'colours' || m === 'ramp' ? 12 : 9 },
       drop: this.sliding ? this.sliding + 10 : hidden ? this.vh - this.edgeY() + 30 : 0
     }));
@@ -1026,8 +1037,11 @@ export class UI {
     const lampC = c === '#000000' ? DB.lamp.dim : lampOf(c);
     c = c === '#000000' ? c : lampC;
     if (!this.lux.ok) this.drawnCore(g, x, y, r, c, lampC);
-    const hit = el('circle', { cx: x, cy: y, r: 24, fill: 'transparent', 'data-hit': 'core' }, g);
+    /* its touch reaches down over its word, so the word can be pressed too (α0.7) */
+    const hit = el('circle', { cx: x, cy: y + 9, r: 33, fill: 'transparent', 'data-hit': 'core' }, g);
     this.press(hit, () => this.setMode(this.mode === 'colours' || this.mode === 'ramp' ? 'rest' : 'colours'), null, true);
+    /* what it opens, in a word (α0.7: "how was i supposed to know"): lit with the lamps, gone while anything is open */
+    if (this.mode === 'rest') el('text', { x, y: y + 37, 'font-size': 12, fill: this.T().text, 'text-anchor': 'middle', 'pointer-events': 'none', 'data-word': 'colours' }, g).textContent = 'colours';
   }
 
   /* the Core drawn plain, for a screen without the chamber's light */
@@ -1459,7 +1473,11 @@ export class UI {
 
   colours() {
     const T = this.T(), p = this.app.piece;
-    if (!this.lux.ok) this.pool(T);
+    if (!this.lux.ok) {
+      /* the circle needs the same dark behind it that the cloth gives (α0.7) */
+      el('rect', { x: 0, y: this.vt + 48, width: this.vw, height: this.vh, fill: '#020506', 'fill-opacity': 0.9, 'pointer-events': 'none' }, this.svg);
+      this.pool(T);
+    }
     const pick = c => () => {
       if (this.coreMode) {
         /* the colour goes to the glow pen's core; white puts the neon back (α0.4) */
@@ -1481,7 +1499,7 @@ export class UI {
        360 wide the inner one draws in with it */
     const O = DB.outerArc, out = Math.min(O.r, (this.vw / 2 - O.side) / Math.cos(O.to * Math.PI / 180));
     const up = O.r + Math.max(0, O.rise - out) * O.lift;
-    this.arc(DB.own.length, Math.min(O.inner, out * O.share), 168, 12).forEach((pt, i) => {
+    this.arc(DB.own.length, Math.min(O.inner, out * O.share), DB.ownArc.from, DB.ownArc.to).forEach((pt, i) => {
       const c = DB.own[i].c;
       const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 13, pick(c), ramp(c), 'own-' + i, { alpha: dim && this.rampBase !== c ? 0.2 : 1 });
       if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
@@ -1497,6 +1515,7 @@ export class UI {
       const t = el('text', { x: this.core.x, y: this.core.y - 60, 'font-size': 13, fill: T.text, 'text-anchor': 'middle', 'data-tour': 'core-pick' }, this.svg);
       t.textContent = 'for the core';
     } else this.entering(this.svg, () => this.scoopDrop(dim));
+    if (!dim) this.wheel(seatOf(this, this.core.y - up, this.core.x + out * Math.cos(O.to * Math.PI / 180)));
     if (this.mode === 'ramp') {
       const steps = rampOf(this.rampBase);
       const sy = this.land ? Math.max(this.vt + DB.land.rampTop, this.core.y - 272) : this.core.y - 272;
@@ -1510,6 +1529,103 @@ export class UI {
       const lab = (x, t, col) => { const e = el('text', { x, y: sy + 36, 'font-size': 11, fill: col, 'text-anchor': 'middle' }, this.svg); e.textContent = t; };
       lab(sx0, 'black', T.text); lab(sx1, 'white', T.text);
     }
+  }
+
+  /* ---------- the colour circle (α0.7): slide round it for the colour, the two rods for how vivid and how light ----------
+     The pen (or, opened from the glow pen's core, the core) takes the colour while he slides, so there is nothing to confirm:
+     the drop in the middle, or a tap on the drawing, goes back to drawing */
+  wheel(seat) {
+    const p = this.app.piece, g = p.tools.glow;
+    const now = this.coreMode ? g.core || '#ffffff' : p.color;      /* no core of its own: the neon's white */
+    if (!this.mix) this.mix = Object.assign(partsOf(now, null), { own: false });
+    const m = this.mix, T = this.T(), c = hexOf(m);
+    this.scene.wheel = Object.assign({ h: m.h, s: m.s, v: m.v, c }, seat);
+    if (!this.lux.ok) drawPlain(el, this.svg, seat, m, lampOf);
+    this.entering(this.svg, () => this.wheelWords(seat, T));
+    /* the band that takes the finger; on a small circle it gives its inner side to the drop */
+    const from = Math.max(23, seat.r - DB.wheel.touch / 2), to = seat.r + DB.wheel.touch / 2;
+    const ring = el('circle', { cx: seat.x, cy: seat.y, r: (from + to) / 2, fill: 'none', stroke: 'transparent', 'stroke-width': to - from, 'data-hit': 'wheel-ring' }, this.svg);
+    ring.style.pointerEvents = 'stroke';
+    const turn = (e, at) => {
+      m.h = placeAt(at, e.x, e.y);
+      if (!m.own) m.s = m.v = 1;            /* the ring shows full colours, so it gives one, until he has slid a rod himself */
+      if (m.s < 0.06) m.s = 1;              /* on white, grey or black no colour would show: the ring never does nothing */
+      if (m.v < 0.06) m.v = 1;
+    };
+    this.slides(ring, turn);
+    ['vivid', 'light'].forEach((name, i) => {
+      const x = seat.slides[i];
+      const hit = el('rect', { x: x - 22, y: seat.head - 12, width: 44, height: seat.foot - seat.head + 24, fill: 'transparent', 'data-hit': 'wheel-' + name }, this.svg);
+      hit.style.pointerEvents = 'all';
+      this.slides(hit, (e, at) => {
+        m[i ? 'v' : 's'] = Math.max(0, Math.min(1, (at.foot - e.y) / (at.foot - at.head)));
+        m.own = true;
+      });
+    });
+    const take = el('circle', { cx: seat.x, cy: seat.y, r: from - 1, fill: 'transparent', 'data-hit': 'wheel-take' }, this.svg);
+    take.style.pointerEvents = 'all';
+    /* pulled out toward the ring, the drop turns it: the beam between them asks for just that */
+    this.slides(take, turn, () => this.setMode(this.coreMode ? 'strings' : 'rest'));
+    /* what the guide lights: the whole ring, the whole drop */
+    [['circle', seat.r + DB.wheel.knob + 4], ['drop', seat.r * DB.wheel.drop + 4]].forEach(([name, r]) => {
+      el('circle', { cx: seat.x, cy: seat.y, r, fill: 'none', 'pointer-events': 'none', 'data-tour': 'wheel-' + name }, this.svg);
+    });
+  }
+
+  wheelWords(seat, T) {
+    const word = (x, y, t, size, fill) => {
+      el('text', { x, y, 'font-size': size, fill, 'text-anchor': 'middle', 'pointer-events': 'none' }, this.svg).textContent = t;
+    };
+    word(seat.slides[0], seat.head - 21, 'vivid', 12, T.text);
+    word(seat.slides[0], seat.foot + 27, 'pale', 12, T.text);
+    word(seat.slides[1], seat.head - 21, 'light', 12, T.text);
+    word(seat.slides[1], seat.foot + 27, 'dark', 12, T.text);
+    const drop = seat.r * DB.wheel.drop, under = (seat.r - DB.wheel.tube - drop) / 2;
+    if (under > 11) word(seat.x, seat.y + drop + under + 4, this.coreMode ? 'back' : 'draw', under > 18 ? 14 : 12, 'var(--pen-text)');
+    if (!this.coreMode) word(this.core.x, seat.hint, 'hold a colour for darker and lighter', 12, T.text);
+  }
+
+  /* a finger on the circle, a rod or the drop: the colour follows it, and is kept when it lifts. The circle is read where it
+     stands at that moment, so a phone turned under the finger goes on giving the colour he touches. tapped: what a touch that
+     never went anywhere does (the drop) */
+  slides(hit, set, tapped) {
+    hit.addEventListener('pointerdown', e => {
+      if (this.mixing) return;                 /* one finger at a time */
+      const m = this.mix, was = Object.assign({}, m), before = this.coreMode ? this.app.piece.tools.glow.core : this.app.piece.color;
+      let gone = !tapped;
+      const done = () => {
+        const tap = !gone;
+        this.mixing = false;
+        if (tap) tapped();
+        else {
+          this.app.scheduleSave();
+          this.render();
+        }
+      };
+      this.drag(e, ev => {
+        this.mixing = true;
+        gone = gone || Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > FEEL.tapSlop;
+        const seat = this.scene.wheel, box = document.getElementById('chrome').getBoundingClientRect();
+        if (!gone || !seat || this.mix !== m) return;
+        set({ x: ev.clientX - box.left, y: ev.clientY - box.top }, seat);
+        this.giveColour(hexOf(m));
+        this.app.scheduleSave();               /* put away mid-slide, the colour is still kept */
+        this.soon();
+      }, done, () => {
+        gone = true;
+        Object.assign(m, was);
+        this.giveColour(before);
+        done();
+      });
+    });
+  }
+
+  /* to the pen, or to the glow pen's core, where white is the neon (α0.4) */
+  giveColour(c) {
+    const p = this.app.piece, g = p.tools.glow;
+    if (!this.coreMode) p.color = c;
+    else if (!c || c === '#ffffff') delete g.core;
+    else g.core = c;
   }
 
   /* the scoop: a drop sitting in the pool, holding the last colour it scooped */

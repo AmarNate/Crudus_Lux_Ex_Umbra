@@ -1,7 +1,7 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.6';
+export const VERSION = 'α0.7';
 
 export const DB = {
   /* the piece's own version: 1, or 2 as soon as a shape is in it (α0.5), so an app from before the shapes never draws one
@@ -37,8 +37,9 @@ export const DB = {
   tipNames: { plate: 'hexagon', eye: 'cat\'s eye' },      /* where the word on the screen isn't the name in here */
   tipped: ['pencil', 'glow'],                 /* the pens that carry a tip */
   /* turn: which way a shape faces when it is only tapped, in radians, upright on the screen (0 right, -1.57 up); most: the widest
-     radius a drag can give, in story pixels */
-  shape: { turn: { ball: -2.2, hexagon: -1.5708, disc: 0, ring: 0, plate: -1.5708, eye: 0 }, most: 2400 },
+     radius a drag can give, in story pixels; least: a tap that would lay one smaller than this, in screen points from its middle to
+     its edge, lays nothing and says how (α0.7: a stray tap left a speck) */
+  shape: { turn: { ball: -2.2, hexagon: -1.5708, disc: 0, ring: 0, plate: -1.5708, eye: 0 }, most: 2400, least: 1.2 },
   /* a flat shape has no tail and no waves; it has a rim instead: how much of its light gathers at its edge (α0.6) */
   tipDrops: ['taper', 'steady'],
   strings: {
@@ -70,9 +71,17 @@ export const DB = {
   own: [
     { name: 'sapphire', c: '#4a8cff' }, { name: 'amethyst', c: '#9b5cff' }, { name: 'ametrine', c: '#d67ac8' },
     { name: 'prism orange', c: '#ffaa46' }, { name: 'citrine', c: '#ffd64a' },
-    { name: 'Nate-RGB red', c: '#ac3827' }, { name: 'Nate-RGB cyan', c: '#65c8cf' },
+    { name: 'Nate-RGB red', c: '#ac3827' }, { name: 'red red', c: '#ff0a14' }, { name: 'crimson', c: '#c8001e' },   /* α0.7: "I need red red" */
+    { name: 'Nate-RGB cyan', c: '#65c8cf' },
     { name: 'deep cosmic teal', c: '#63b8be', ramp: ['#0c1718', '#263c40', '#476368', '#63b8be', '#86bbc0', '#b0d9dd', '#cae9ef'] }
   ],
+  /* the inner arc's angles: ten stand on it since the two reds, so it opens a little under the Core's height (α0.7) */
+  ownArc: { from: 190, to: -10 },
+  /* the colour circle (α0.7), in points. r: its radius at most; tube: half as thick as the circle is; touch: how wide the band is
+     that takes the finger; knob: the drop on it; drop: the one in the middle, as a share of the radius; hint, air: the line of
+     words over the dots and the room over that; top: how far under the safe top it may reach; side: from the walls to the slides;
+     dot: the room a dot of the outer arc keeps */
+  wheel: { r: 104, tube: 12, touch: 44, knob: 16, drop: 0.42, hint: 32, air: 16, top: 62, side: 8, dot: 26 },
   /* the outer colours' arc: its radius and angles, how far a dot's centre stays from the side of the view, and how much it
      rises for every point it is drawn in under rise; inner: the inner arc's radius, and its share of the outer one when there
      is less room (α0.4.4, measured: every dot keeps 41 points or more to its neighbours from 320 wide up) */

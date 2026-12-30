@@ -1,0 +1,293 @@
+{
+ "lines": [
+  [
+   "the light at the bottom says what it opens",
+   "PASS",
+   "colours"
+  ],
+  [
+   "and goes dark with the lamps while a line is down",
+   "PASS",
+   "0visible"
+  ],
+  [
+   "open, every part says what it is",
+   "PASS",
+   "['1', 'vivid', 'pale', 'light', 'dark', 'draw', 'hold a colour for darker and lighter']"
+  ],
+  [
+   "one tap on the light: the circle and the dots together",
+   "PASS",
+   ""
+  ],
+  [
+   "slid to the very top from pink: a full, true red",
+   "PASS",
+   "#ff0000"
+  ],
+  [
+   "every place on it gives the colour that stands there",
+   "PASS",
+   "furthest off 0.12 degrees"
+  ],
+  [
+   "the pen takes it while the finger slides, nothing to confirm",
+   "PASS",
+   "['#ff9900', '#ffe500', '#ccff00', '#80ff00', '#33ff00', '#00ff1a']"
+  ],
+  [
+   "a finger that wanders off the ring still turns it",
+   "PASS",
+   "#35ff00"
+  ],
+  [
+   "what was drawn before keeps its colour",
+   "PASS",
+   ""
+  ],
+  [
+   "pale: half way is a washed red",
+   "PASS",
+   "#ff8080"
+  ],
+  [
+   "dark: half way is a deep red",
+   "PASS",
+   "#800000"
+  ],
+  [
+   "the ring keeps the slides he set",
+   "PASS",
+   "#008000"
+  ],
+  [
+   "from black the ring still gives a colour",
+   "PASS",
+   "#000000 → #ff0000"
+  ],
+  [
+   "and from white",
+   "PASS",
+   "#ff0000"
+  ],
+  [
+   "the drop: back to drawing, the colour kept",
+   "PASS",
+   ""
+  ],
+  [
+   "and the next line is that colour",
+   "PASS",
+   "#0066ff"
+  ],
+  [
+   "a tap on the drawing goes back too, and lays nothing",
+   "PASS",
+   ""
+  ],
+  [
+   "the colour is there when the app opens again",
+   "PASS",
+   "#ff9900"
+  ],
+  [
+   "red red is a dot of its own: one tap",
+   "PASS",
+   "#ff0a14"
+  ],
+  [
+   "the pencil lays it red: hardly any green or blue in it",
+   "PASS",
+   "[232, 9, 18]"
+  ],
+  [
+   "the drop shows the very colour the pencil lays",
+   "PASS",
+   "laid [232, 9, 18], shown [232, 9, 18]"
+  ],
+  [
+   "and so for four other colours",
+   "PASS",
+   "most apart 0 of 255"
+  ],
+  [
+   "no white on it, also with a white pen",
+   "PASS",
+   "228"
+  ],
+  [
+   "opened from the glow pen's core it gives the core, not the pen; the drop goes back to the strings; white is the neon",
+   "PASS",
+   "['#ff0000', '#9b5cff']"
+  ],
+  [
+   "a colour held shows its seven steps, and the circle steps aside",
+   "PASS",
+   ""
+  ],
+  [
+   "a step of it is taken",
+   "PASS",
+   "#b8070e"
+  ],
+  [
+   "a stray tap with a small hexagon lays nothing, and says how",
+   "PASS",
+   "drag out to size it"
+  ],
+  [
+   "dragged out it lands",
+   "PASS",
+   "150"
+  ],
+  [
+   "a tap at a bigger size still stamps",
+   "PASS",
+   ""
+  ],
+  [
+   "and at the size a new pen starts with (cold review)",
+   "PASS",
+   "[1, 2, 3, 4, 5, 6, 7, 8]"
+  ],
+  [
+   "a small touch the phone takes away leaves nothing either (cold review)",
+   "PASS",
+   ""
+  ],
+  [
+   "with the basin pulled down the word still shows (cold review)",
+   "PASS",
+   ""
+  ],
+  [
+   "a tap with a line still leaves its dot",
+   "PASS",
+   ""
+  ],
+  [
+   "pulled from the drop out to the ring, it turns the ring (cold review)",
+   "PASS",
+   "#80ff00"
+  ],
+  [
+   "a second finger on the drawing mid-slide does nothing (cold review)",
+   "PASS",
+   "#00ffff []"
+  ],
+  [
+   "a second finger on a dot mid-slide does nothing (cold review)",
+   "PASS",
+   "#00ffff []"
+  ],
+  [
+   "a second finger on the light mid-slide does nothing (cold review)",
+   "PASS",
+   "#00ffff []"
+  ],
+  [
+   "the phone turned mid-slide: the colour is the one under the finger (cold review)",
+   "PASS",
+   "#7fff00"
+  ],
+  [
+   "put away mid-slide, the colour is kept (cold review)",
+   "PASS",
+   "#00ffff"
+  ],
+  [
+   "the word \"colours\" itself can be pressed (cold review)",
+   "PASS",
+   ""
+  ],
+  [
+   "pen mode: a resting hand never turns it",
+   "PASS",
+   ""
+  ],
+  [
+   "and a touch that spreads into a hand puts the colour back",
+   "PASS",
+   "#00ffff"
+  ],
+  [
+   "open and left alone, nothing moves and nothing is drawn",
+   "PASS",
+   "0 at rest, 24 while sliding"
+  ],
+  [
+   "without its graphics the circle is drawn plain and still works",
+   "PASS",
+   "[[228, 0, 11], [2, 228, 8], [2, 8, 228]]"
+  ],
+  [
+   "no page errors",
+   "PASS",
+   "[]"
+  ],
+  [
+   "with reduced motion asked for, the circle is simply there",
+   "PASS",
+   ""
+  ],
+  [
+   "402 x 874: nothing touches, no word is cut or covered, red at the top",
+   "PASS",
+   "radius 104, slides 196 long [] []"
+  ],
+  [
+   "402 x 788: nothing touches, no word is cut or covered, red at the top",
+   "PASS",
+   "radius 104, slides 196 long [] []"
+  ],
+  [
+   "375 x 667: nothing touches, no word is cut or covered, red at the top",
+   "PASS",
+   "radius 104, slides 196 long [] []"
+  ],
+  [
+   "390 x 844: nothing touches, no word is cut or covered, red at the top",
+   "PASS",
+   "radius 104, slides 196 long [] []"
+  ],
+  [
+   "440 x 956: nothing touches, no word is cut or covered, red at the top",
+   "PASS",
+   "radius 104, slides 196 long [] []"
+  ],
+  [
+   "320 x 568: nothing touches, no word is cut or covered, red at the top",
+   "PASS",
+   "radius 64, slides 116 long [] []"
+  ],
+  [
+   "360 x 740: nothing touches, no word is cut or covered, red at the top",
+   "PASS",
+   "radius 104, slides 196 long [] []"
+  ],
+  [
+   "874 x 402: nothing touches, no word is cut or covered, red at the top",
+   "PASS",
+   "radius 60, slides 110 long [] []"
+  ],
+  [
+   "852 x 393: nothing touches, no word is cut or covered, red at the top",
+   "PASS",
+   "radius 56, slides 102 long [] []"
+  ],
+  [
+   "932 x 430: nothing touches, no word is cut or covered, red at the top",
+   "PASS",
+   "radius 76, slides 142 long [] []"
+  ],
+  [
+   "667 x 375: nothing touches, no word is cut or covered, red at the top",
+   "PASS",
+   "radius 39, slides 94 long [] []"
+  ]
+ ],
+ "totals": {
+  "PASS": 57,
+  "FAIL": 0
+ }
+}

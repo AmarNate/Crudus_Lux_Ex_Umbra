@@ -69,6 +69,15 @@ The shelf spells the name: **Lux** on the left (the light pens), **the Core** in
 34. **The drawing steps back** (α0.6). Layers, save and the link stand beside the drawing, not over it: it draws in to the left, whole, its edge just catching the light, and comes forward when the menu closes. A line begun meanwhile finds it already in place.
 35. **Flat shapes** (α0.6, his words: "just 2 d pen shapes too … bokeh can only be 2d"). Light out of focus is printed in the shape of the lens's opening, so it has no side to turn and no light falling across it: **disc**, **ring** (a mirror lens), **hexagon** (six blades), **cat's eye** (a disc near a photo's edge). One even sheet of light. Softness blurs the edge both ways, as focus does; **rim** gathers the light toward the edge, up to a soap bubble, and lets go as the edge blurs. On the glow pen they add up where they cross; on the pencil they cover. Placed like any shape.
 
+36. **The colour circle** (α0.7, his words, 30 Dec: "i need red red", "make it even a circle if you can", "i don't know codes and don't wanna always interrupt the flow"). It opens with the colours, over the dots, so there is nothing more to find. It is the Core's light, split: a glass ring holding every colour, red at the very top; one beam from the drop in the middle to the colour in hand; and two glass rods, **pale to vivid** and **dark to light**, each showing what every place on it would give.
+   - **The pen takes the colour while he slides.** Nothing to confirm, no numbers, no codes. The drop, or a tap on the drawing, goes back to drawing.
+   - **The ring gives what it shows**: sliding it gives the full colour, until he slides a rod himself; from then on it keeps his rods for as long as the circle is open. On white, grey or black it never does nothing.
+   - **The drop is true**: the very brightness the pencil lays, not the chamber's dimmer light.
+   - While he slides, the chamber simply is that colour; the run of light (rule 31) is for a colour picked.
+   - A colour held shows its ramp, and the circle steps aside for it. Sideways the circle stands left of the dots, the rods right of them.
+37. **It says what it is** (α0.7, his words: "how was i supposed to know if it's not clear, not good ux … nothing is telling you to do that"). Under the Core stands the word **colours**, lit with the lamps; over the dots, that they can be held; the word is part of what it names, so pressing it works; round the circle, what each end of a rod is. A control whose use can't be seen gets its word on the screen, not only in the guide.
+38. **A shape too small to see is a stray touch** (α0.7): a tap that would lay one under 1.2 points from its middle to its edge (a speck) lays nothing and says "drag out to size it". From there up, the pens' starting sizes included, a tap stamps.
+
 ## The home and the way in (α0.6)
 
 The order he passed stays: the Core lights, the light half is drawn out of it, the dark half and its mesh, the name, "draw". Now the light half fans out in raw rays from the Core to its edge, and the dark half unfolds as cloth with the mesh riding on its folds. **"draw"**: the halves part like a curtain, the light hangs between them, falls to its seat with a tail, and the chamber lights up round it. 1.35 s, and a touch at any moment of it simply draws.
@@ -78,7 +87,7 @@ The order he passed stays: the Core lights, the light half is drawn out of it, t
 - **Resting:** the shelf, the Core, the top row, the brightness seam.
 - **Finger down:** the drawing, the dark and the stroke. Nothing else.
 - **Pen settings** (hold a pen): the pen's room, rule 33. The rest of the shelf dims to 16%.
-- **Colours** (tap the Core): the Core grows, a pool of the tone gathers around it, and the colours fan out of it in two arcs. Inner (r 118, 168° → 12°): his own. Outer (r 182, 166° → 14°): Instagram's nine. Spaced so every colour has its own 44 px target. The colour in use carries a ring.
+- **Colours** (tap the Core): the Core grows, a pool of the tone gathers around it, and the colours fan out of it in two arcs. Inner (r 118, 190° → -10° since α0.7): his own. Outer (r 182, 166° → 14°): Instagram's nine. Spaced so every colour has its own 44 px target. The colour in use carries a ring.
 - **A colour's ramp** (hold a colour): its ramp slides out as a straight row, black → the colour → white, the step in use larger.
 - **Layers** (tap layers): membranes fan in from the right, newest on top. Each row: a thumbnail of its light, its name, an eye. The layer in use has its edge lit in the pen's colour. The sketch layer has a broken edge and "never in the piece" under its name; it still saves on its own. "new layer" sits at the foot of the stack. The background sits under every layer: black, the teal's dark step `#263c40`, or none. The count reads "n of N", with N the ceiling measured on his phone.
 - **Save** (tap save): what (whole piece, this layer, sketch layer), background (as drawn, see-through, on black), size (story 9:16). "save to photos" is one lit seam, not a button box.
@@ -95,6 +104,8 @@ His own, nearest the Core:
 | prism orange | `#ffaa46` | his prism |
 | citrine | `#ffd64a` | his prism |
 | Nate-RGB red | `#ac3827` | measured off the "Tell me under the table" selfie |
+| red red | `#ff0a14` | his ask, 30 Dec: "I need red red" |
+| crimson | `#c8001e` | the same evening |
 | Nate-RGB cyan | `#65c8cf` | measured off the same selfie |
 | deep cosmic teal | `#63b8be` | measured off his crop of that selfie (hue about 186°) |
 

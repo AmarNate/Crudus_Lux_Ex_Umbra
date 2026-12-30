@@ -1,5 +1,31 @@
 # Changelog
 
+## α0.7 · the colour circle · 30 Dec 2026
+
+What was asked (30 Dec, mid-sketch): "girl how can i make red more red", "it's not really clear how do i choose the color slider", "how was i supposed to know if it's not clear, not good ux … Nothing is telling you to do that", and on the plan: "Yep can you please? I need red red, make it even a circle if you can additionally, i don't know codes and don't wanna always interrupt the flow".
+
+What the test before touching showed: α0.6 untouched, every function 195 pass, 0 fail, 7 his hands. Picking a colour worked, but the palette held no true red (Nate-RGB red leans brick, Instagram's leans pink), nothing on the screen said the light opens the colours or that a colour can be held, and a tap with a small hexagon left a speck 1 to 2 points wide.
+
+What was done:
+- **The colour circle** (`js/wheel.js`, new; its light in `js/chamber-glsl.js`). It opens with the colours, over the dots: a glass ring of every colour with red at the very top, two rods (pale to vivid, dark to light), and in the middle a drop in the very colour the pencil lays. The pen takes the colour while he slides; the drop, or a tap on the drawing, goes back to drawing. Opened from the glow pen's core, it gives the core.
+- **The ring gives what it shows**: from a dusty pink, sliding to red gives full red, not a dusty one. Once he slides a rod himself, the ring keeps his rods.
+- **Two reds**: red red `#ff0a14` and crimson `#c8001e`, on the inner arc, which now holds ten.
+- **Words**: "colours" under the light, and its touch reaches over the word; "hold a colour for darker and lighter" over the dots; what each end of a rod is.
+- **A speck is a stray touch**: a shape tapped too small to see lays nothing and says "drag out to size it".
+- The guide's colours room walks the circle.
+
+Beyond the ask: the crimson; the drop; a pen that is nearly black now lights the chamber as black does.
+
+Not touched: every line of every pen (finger identity), keeping, the link, the PC's layout.
+
+**The cold review** (somebody who didn't build it) found eleven, all fixed, those that change behaviour each with its own check line: a tapped shape was refused at the sizes a new pen starts with (the limit was too high); with the basin pulled down that word never showed; the word "colours" could not be pressed; pulling from the drop to the ring closed the circle; a second finger mid-slide broke it; the phone turned mid-slide gave a wrong colour; put away mid-slide, the colour was not kept; a touch the phone takes away still left a speck; the guide lit only part of the ring; the core's neon showed as the pen's colour; the zoom word covered a line of words on short screens.
+
+Browser guidance: looked up (colour picker, slider, dial); the tool gave nothing back, so built from the app's own strings and engine.
+
+Checks, all on the version that ships: the circle (new, `tools/wheel_check.py`) 57 pass, on eleven screen sizes; every function 195 pass, 0 fail, 7 his hands; the chamber's light 35; the shapes 47; sideways 38; keeping 47; the link 49; the link when things go wrong 33; finger drawing pixel for pixel against α0.6. ESLint: no new findings (166, as before).
+
+His hands: how the circle feels under his finger, and the red on the iPhone's own screen.
+
 ## α0.6 · raw light, folded shadow · 27 Dec 2026
 
 What was asked (27 Dec, right after the Scripture Forge): "You're officialy overhauling layout and animations for the other apps that are important", Crudus Lux first; and "for Lux, can we ad just 2 d pen shapes too? Cause like i maybe want to create bokeh and bokeh can only be 2d can't be 3d".
