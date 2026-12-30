@@ -2,7 +2,7 @@
 
 A phone app for drawing with light, in the dark. Designed and directed by Nate (Nenad Trubarac); built by Claude. Nate didn't write a line of the code.
 
-Where it stands: **α0.8** (30 Dec 2026): the pen draws straight (steady rebuilt, up from the start in pen mode). Before it: α0.7 (the colour circle); α0.6 (raw light, folded shadow: the whole look and motion rebuilt; flat shapes for bokeh); α0.5 (the shapes, a ball and a hexagon as tips of the light pens); α0.4.5 (the link settles); α0.4.4 (nothing drawn gets lost); α0.4.3 (the pen always lands); α0.4.2 (zoom, the lever, the blend brush); α0.4.1 (clean curves while drawing, the layer lock, pencil softness); α0.4: the link, the phone as a drawing tablet and the PC as the big screen (open the same address on the PC). Before it: α0.3 (the basin, the guide, REAL LUX), α0.2 (pen mode, key colour), α0.1.2 (the home), α0.1.1 (neon, the web, the scoop).
+Where it stands: **α0.9** (30 Dec 2026): the blend brush blends (wet paint instead of a blur). Before it: α0.8 (the pen draws straight: steady rebuilt, up from the start in pen mode); α0.7 (the colour circle); α0.6 (raw light, folded shadow: the whole look and motion rebuilt; flat shapes for bokeh); α0.5 (the shapes, a ball and a hexagon as tips of the light pens); α0.4.5 (the link settles); α0.4.4 (nothing drawn gets lost); α0.4.3 (the pen always lands); α0.4.2 (zoom, the lever, the blend brush); α0.4.1 (clean curves while drawing, the layer lock, pencil softness); α0.4: the link, the phone as a drawing tablet and the PC as the big screen (open the same address on the PC). Before it: α0.3 (the basin, the guide, REAL LUX), α0.2 (pen mode, key colour), α0.1.2 (the home), α0.1.1 (neon, the web, the scoop).
 
 The app itself is `index.html` with `css/`, `js/`, `icons/` and `manifest.webmanifest`. Open it on the iPhone, then Share → Add to Home Screen for the home-screen app.
 
@@ -14,6 +14,7 @@ The app itself is `index.html` with `css/`, `js/`, `icons/` and `manifest.webman
 - `tools/keep_check.py`: keeping the piece: a full phone, a killed app, two tabs, a damaged piece
 - `tools/chamber_check.py`: the chamber's light: the lamps, the way in, the menus, and that nothing of it runs under a line
 - `tools/wheel_check.py`: the colour circle: every slide of it, on every size of screen
+- `tools/blend_check.py`: the blend brush: the gradient, the edges it leaves alone, the colour it carries, and that old lines and every other pen are unchanged
 - `tools/shape_check.py`: the shapes: their light, placing them, and everything around them
 - `tools/link_check.py`: the link's checks (a phone and a PC in two test browsers); `tools/link_settle.py`: the link when things go wrong (needs `npm i peer`); `proof/link/`: the link probe run on his own devices
 - `CHANGELOG.md`

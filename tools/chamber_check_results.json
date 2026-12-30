@@ -57,12 +57,12 @@
   [
    "a string slid: the value, the swash and the hum follow",
    "PASS",
-   "[0.82, 2.4]"
+   "[0.82, 2.2]"
   ],
   [
    "every pen shows what it lays",
    "PASS",
-   "[15818, 172898, 186952, 215725, 234111, 177245]"
+   "[15818, 172898, 186940, 215725, 234111, 177245]"
   ],
   [
    "a black pencil shows on a band of teal",
@@ -162,7 +162,7 @@
   [
    "the basin slides away in one go, also when the screen is drawn again meanwhile",
    "PASS",
-   "[76, 135, 156, 167, 174, 178, 181, 182, 183]"
+   "[76, 135, 162, 171, 176, 180, 182, 183, 183]"
   ],
   [
    "and comes back",

@@ -64,6 +64,7 @@ export function preview(tool, s, color, w, h, app) {
   const under = color === '#000000' ? DB.lamp.catch : color;
   if (tool === 'blend') {
     line.color = '#000000';
+    line.wet = 1;
     line.pts = [w * 0.5, h * 0.12, w * 0.5, h * 0.88];
     const other = DB.lamp.catch === under ? DB.lamp.dim : DB.lamp.catch;
     return [flush(ground(w, h, under, 0.24, 0.5), 0, w, h), flush(ground(w, h, other, 0.5, 0.76), 1, w, h), line];

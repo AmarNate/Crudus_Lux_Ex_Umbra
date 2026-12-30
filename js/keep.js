@@ -173,7 +173,7 @@ export class Keep {
 
   /* a kept piece, read: null when it must be left alone. A damaged one is copied aside whole before anything is mended */
   async receive(got) {
-    if (got.piece.v > DB.piece.flat) {
+    if (got.piece.v > DB.piece.wet) {
       this.closed = true;
       this.say({ why: 'newer' });
       return null;
@@ -361,6 +361,7 @@ function soundOp(op) {
   fix('w', w => nums(w) && w.length === op.pts.length / 2, null);
   fix('core', hex);
   fix('scale', num);
+  fix('wet', v => v === 1 && op.tool === 'blend');
   fix('tip', t => DB.tips.includes(t) && t !== 'line' && DB.tipped.includes(op.tool));
   if (op.tip) {
     fix('rad', r => num(r) && r > 0);

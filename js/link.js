@@ -392,6 +392,7 @@ export class PhoneLink {
     if (!this.linked) return;
     const spec = { layer: s.layer, tool: s.tool, color: s.color, size: s.size, softness: s.softness, opacity: s.opacity };
     Object.assign(spec, { taper: s.taper, seed: s.seed, catch: s.catch });
+    if (s.wet) spec.wet = 1;
     if (s.core) spec.core = s.core;
     if (s.scale) spec.scale = s.scale;
     if (s.tip) Object.assign(spec, { tip: s.tip, slop: s.slop, turn: s.turn });

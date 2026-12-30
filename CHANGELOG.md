@@ -1,5 +1,35 @@
 # Changelog
 
+## α0.9 · the blend brush blends · 30 Dec 2026
+
+What was asked (30 Dec): "can you check the blend brush? It seems to me like it's a blurring brush not a blending brush"; then "need it to blend not blur". His first ask for it still stands (21 Dec): "there shouldn't be a hard line, there should be a gradient".
+
+What the test before touching showed: α0.8 untouched, every function 196 pass, 0 fail, 7 his hands. He was right: the brush laid one blur over the whole stroke. On two colours side by side, one pass of the biggest brush (240 px) left a gradient 71 px wide with the hard line still standing in it; along an outer edge the empty space was mixed in, so the edge went foggy and dark. The old check only asked whether the hardest step got smaller, and any blur passes that.
+
+What was done:
+- **Wet paint** (`js/wet.js`, new). The brush works touch by touch along the line, about ten touches deep. Each one mixes the colours round it a little and carries a little of the colour behind it along with the hand. Colour mixes only with colour: empty space weighs nothing, and every pixel keeps how much is on it, so outer edges stay as drawn.
+- **One pass is a gradient** over about 215 of the brush's 240 px, with no step and no grain.
+- **The brush fades out past its size** with softness, so a hand that runs beside an edge blends it too.
+- **A hairline gap** between two different colours closes (up to 8 px); a gap he can see stays, and so does any gap inside one colour.
+- **Old lines stay.** A line drawn from now on carries a mark (`wet`); one without it is laid by the old blur, to the last bit. A piece with the new paint in it is version 4, so an app from before leaves it alone; the link says when the other side is older.
+- **Kept light for the phone:** the paint is worked on a small piece of the layer, the smallest the brush fits in, never the whole layer for each touch.
+
+Tried and cut: a wider blur (the hard line and the fog stay); solving the whole gradient at once from the stroke's border (small things under the brush vanish, and the picture would change behind the hand while drawing).
+
+Beyond the ask: the hairline gap; the brush fading out past its size; the guide's words for it.
+
+Not touched: every other pen (to the last bit, checked against α0.8), its three strings and where they start, zoom, the lever, the link's timing.
+
+**The cold review** (somebody who didn't build it) found: two lights of different colours sank into a dark trench where they met, and a pencil beside light went see-through (both fixed, each with a check line); a point that is no number would have hung the app (fixed); and that undoing on a layer with very many blend lines lays them all again, which only his phone can time. The function check found one more: running beside an edge left a hard line (fixed, with a check line).
+
+Browser guidance: searched for painting brushes in WebGL; nothing fitting.
+
+Checks, all on the version that ships: the blend brush (new, `tools/blend_check.py`, against α0.8) 22; every function 196 pass, 0 fail, 7 his hands; the shapes 47; the colour circle 57; the chamber's light 35; sideways 38; the pen 28; the link 49 (the PC's blend is the phone's, to the last bit); keeping 47; finger drawing pixel for pixel. The new file is clean in ESLint; the older files' crowded lines are as they were.
+
+A check that lied: keeping hung or failed in two places on a slow machine, on α0.8 too. It looked for the newest lines in the piece while they lay in the tail, where the app rightly puts them; it now reads what is really kept.
+
+His hands: how it feels under the pen, and whether undo stays quick on a layer with a lot of blending.
+
 ## α0.8 · the pen draws straight · 30 Dec 2026
 
 What was asked (30 Dec, mid-sketch): "can you please see the code for the pen, it's too wavy, i can't even draw a 2cm line without a wave", and on the plan: "Yes pls it feels hard to do rn even a sketch feels rough as i have troubles doing hills/slopes )(".

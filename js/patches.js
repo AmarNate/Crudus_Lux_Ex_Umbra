@@ -3,6 +3,16 @@
 
 export const PATCHES = [
   {
+    v: 'α0.9', date: '30 Dec 2026', title: 'the blend brush blends',
+    lines: [
+      'It was a blur: it fogged your outer edges and left a thin gradient. Now it is wet paint. Go along the line where two colours meet, and one pass leaves a gradient over most of the brush\'s width.',
+      'Drag from one colour into the other and the colour comes along with your hand.',
+      'Empty space is never mixed in, so the outer edges of what you drew stay as sharp as you drew them.',
+      'A hairline gap between two colours closes when you blend over it. A gap you can see stays.',
+      'Lines you blended before look the way they did.'
+    ]
+  },
+  {
     v: 'α0.8', date: '30 Dec 2026', title: 'the pen draws straight',
     lines: [
       'The glass pulls a thin pen toward the lines it feels touch on: that was the wave on every slope. Steady is rebuilt to take it out: hills keep their shape, corners stay corners, small round strokes are left alone, and short lines come out calm too.',

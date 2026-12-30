@@ -43,7 +43,7 @@
   [
    "874x402: the piece lies across the screen",
    "PASS",
-   "matrix(0, -1, 1, 0, 0, 0) [80, 0, 794, 402]"
+   "matrix(0.00059546, -1, 1, 0.00059546, 0, 0) [80, 0, 794, 402]"
   ],
   [
    "874x402: every lamp on screen, no two touch areas overlapping",
@@ -93,7 +93,7 @@
   [
    "852x393: the piece lies across the screen",
    "PASS",
-   "matrix(0.00941662, -0.999956, 0.999956, 0.00941662, 0, 0) [75, -3, 777, 396]"
+   "matrix(0, -1, 1, 0, 0, 0) [77, 0, 775, 393]"
   ],
   [
    "852x393: every lamp on screen, no two touch areas overlapping",
@@ -103,7 +103,7 @@
   [
    "852x393: a line across the screen lands under the finger",
    "PASS",
-   "story [603, 608] \u2192 [245, 240, 242, 255]"
+   "story [603, 614] \u2192 [245, 240, 242, 255]"
   ],
   [
    "852x393: colours fits on the screen",
@@ -143,7 +143,7 @@
   [
    "932x430: the piece lies across the screen",
    "PASS",
-   "matrix(3.84874e-10, -1, 1, 3.84874e-10, 0, 0) [84, 0, 848, 430]"
+   "matrix(0, -1, 1, 0, 0, 0) [84, 0, 848, 430]"
   ],
   [
    "932x430: every lamp on screen, no two touch areas overlapping",

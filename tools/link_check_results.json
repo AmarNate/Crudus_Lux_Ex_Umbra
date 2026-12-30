@@ -13,7 +13,7 @@
   [
    "the code holds the app and the PC's name",
    "PASS",
-   "http://127.0.0.1:8000/#link=culxkk7e95"
+   "http://127.0.0.1:8000/#link=culxh8ukrq"
   ],
   [
    "the phone links to the PC",
@@ -43,7 +43,7 @@
   [
    "a mesh line (its web and seed): the same picture",
    "PASS",
-   "290077092 / 290077092"
+   "411907361 / 411907361"
   ],
   [
    "the pen follows",
@@ -58,12 +58,12 @@
   [
    "a pencil line in sapphire: the same picture",
    "PASS",
-   "2441291127 / 2441291127"
+   "4219328110 / 4219328110"
   ],
   [
    "a line drawn zoomed in (\u03b10.4.2): the same picture, the PC on the whole piece",
    "PASS",
-   "3066065600 / 3066065600"
+   "3073893645 / 3073893645"
   ],
   [
    "the PC never zooms",
@@ -73,27 +73,27 @@
   [
    "a blend line (\u03b10.4.2): the same melt on both",
    "PASS",
-   "1374060191 / 1374060191"
+   "1241978096 / 1241978096"
   ],
   [
    "a ball under the finger: the PC shows the very same one",
    "PASS",
-   "[[\"ball\", 226.4, -0.5586, 3139419332], [\"ball\", 226.4, -0.5586, 3139419332]]"
+   "[[\"ball\", 226.4, -0.5586, 2824111089], [\"ball\", 226.4, -0.5586, 2824111089]]"
   ],
   [
    "a ball laid (pencil): the same picture",
    "PASS",
-   "3139419332 / 3139419332"
+   "2824111089 / 2824111089"
   ],
   [
    "a hexagon under the finger: the PC shows the very same one",
    "PASS",
-   "[[\"hexagon\", 226.4, -0.5586, 975383717], [\"hexagon\", 226.4, -0.5586, 975383717]]"
+   "[[\"hexagon\", 226.4, -0.5586, 1126170514], [\"hexagon\", 226.4, -0.5586, 1126170514]]"
   ],
   [
    "a hexagon laid (glow): the same picture",
    "PASS",
-   "975383717 / 975383717"
+   "1126170514 / 1126170514"
   ],
   [
    "the PC speaks the shapes too, so the phone asks for no reload",
@@ -108,22 +108,22 @@
   [
    "a tap is a dot on both",
    "PASS",
-   "150070609 / 150070609"
+   "987205882 / 987205882"
   ],
   [
    "undo twice: the same picture",
    "PASS",
-   "3139419332 / 3139419332"
+   "2824111089 / 2824111089"
   ],
   [
    "redo: the same picture",
    "PASS",
-   "975383717 / 975383717"
+   "1126170514 / 1126170514"
   ],
   [
    "a new layer with a line: the same picture",
    "PASS",
-   "3290670894 / 3290670894"
+   "2939529913 / 2939529913"
   ],
   [
    "the layers follow",

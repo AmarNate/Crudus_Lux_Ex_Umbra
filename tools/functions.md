@@ -1,4 +1,4 @@
-# Functions · α0.8
+# Functions · α0.9
 
 One line per thing he presses, what it should do, and how it is proven. Every line runs in `tools/check.py` on every build; lines that only his phone can prove are marked **his hands**.
 
@@ -87,7 +87,10 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | the readout's frames a second (α0.4.3) | the rate while a line is down, not the pauses between lines | check: readout against an outside clock |
 | pen mode with his hand on his phone (α0.4.3) | the pen registers every time | **his hands** |
 | the lever (α0.4.2) | pulled down (or tapped) the basin slides away; the handle at the bottom pulled up (or tapped) brings it back; remembered on this phone | check: lever lines |
-| the blend brush (α0.4.2) | melts the colours under it into a gradient, on the layer drawn on; undo and redo give the same melt | check: blend lines (biggest colour step across an edge, before and after) |
+| the blend brush along where two colours meet (α0.4.2, wet paint since α0.9) | one pass leaves a gradient over most of the brush's width, no step, no grain, on the layer drawn on; undo, redo, reopening and the PC give the same | check: blend lines; `tools/blend_check.py` |
+| the blend brush over an outer edge, one colour alone, or nothing (α0.9) | nothing changes | blend check: edge, one colour and empty lines |
+| the blend brush dragged from one colour into the other (α0.9) | the colour comes along with the hand | blend check: carry line |
+| a blend line drawn before α0.9 | looks as it did | blend check: against the α0.8 build |
 | sketching without a rest, then the app is killed (α0.4.4) | at most about 5 seconds of lines are missing on reopening | keep check: killed lines; **his hands** on the phone |
 | the phone is full, or keeping is blocked (α0.4.4) | two lines on the drawing screen; a tap opens save; they go when there is room again | keep check: full and blocked lines |
 | the app open in two tabs (α0.4.4) | every line from both is kept | keep check: two tabs lines |

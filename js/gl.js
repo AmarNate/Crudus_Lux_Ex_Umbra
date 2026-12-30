@@ -6,6 +6,7 @@
 import { DB, FEEL } from './db.js';
 import { spineRadius, padFor } from './web.js';
 import { VS_SHAPE, FS_SHAPE, BAKE_SHAPE } from './shapes.js';
+import { Wet } from './wet.js';
 
 const W = DB.story.w, H = DB.story.h;
 
@@ -177,8 +178,8 @@ void main() {
     vec3 under = min(texelFetch(uUnder, ip, 0).rgb, vec3(1.6));
     o = vec4(uColor * a + under * edge * uCatch * 1.2 * a, a);
   } else if (uTool == 5) {
-    /* the blend brush (α0.4.2): under the brush the layer melts into a blur of itself, so two colours meeting there
-       become a gradient; the strength (opacity) says how far, the softness how gently it fades into what it leaves */
+    /* the blend brush as it was from α0.4.2 to α0.8, kept only so lines from then look the same (js/wet.js lays the new ones):
+       under the brush the layer melts into a blur of itself, so two colours meeting there become a gradient; the strength (opacity) says how far, the softness how gently it fades into what it leaves */
     float a = uOp * mix(s.r, s.g, uSoft);
     vec4 here = texelFetch(uUnder, ip, 0);
     if (a <= 0.0) { o = here; return; }
@@ -322,6 +323,7 @@ export class Renderer {
     this.stroke = this.target();
     this.scratch = this.target();
     this.comp = this.target();
+    this.wet = new Wet(this);     /* the blend brush's paint (α0.9) */
     this.bright = 1;
   }
 
@@ -342,8 +344,8 @@ export class Renderer {
     return { p, u };
   }
 
-  /* a 16-bit floating render target at story size */
-  target(fmt) {
+  /* a 16-bit floating render target, at story size unless told */
+  target(fmt, w = W, h = H) {
     const gl = this.gl;
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -352,7 +354,7 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     if (fmt === 'u8') gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, W, H, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
     const fb = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
@@ -417,6 +419,7 @@ export class Renderer {
 
   /* draws segments [from, to) of a stroke into the stroke buffer */
   drawSegments(stroke, from, to) {
+    if (stroke.wet) return;     /* wet paint is laid straight into the layer, touch by touch (α0.9) */
     if (stroke.tip) {
       this.drawShape(stroke);
       return;
@@ -528,6 +531,10 @@ export class Renderer {
 
   /* lays the stroke buffer into a target with the stroke's own blend */
   bake(stroke, t, under) {
+    if (stroke.wet) {
+      this.layWet(stroke, t);
+      return;
+    }
     const gl = this.gl;
     const b = this.box(stroke);
     if ((stroke.tool === 'mesh' || stroke.tool === 'blend') && !under) {
@@ -582,6 +589,31 @@ export class Renderer {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.BLEND);
     gl.disable(gl.SCISSOR_TEST);
+  }
+
+  /* a whole line of the blend brush into a layer (α0.9): the layer as it was is set aside, then the touches */
+  layWet(stroke, t) {
+    if (!this.below) {
+      this.below = this.target();
+      this.above = this.target();
+    }
+    const gl = this.gl, b = this.box(stroke), m = 20;     /* m: the slits are read this far out at most */
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(b[0] - m, b[1] - m, b[2] + 2 * m, b[3] + 2 * m);
+    this.copyInto(t, this.below, false);
+    gl.disable(gl.SCISSOR_TEST);
+    this.wet.lay(stroke, { n: 0 }, t, this.below);
+  }
+
+  /* the blend brush under his hand (α0.9): the layer is copied once as the line begins, and each frame lays only the new touches */
+  liveWet(stroke, L) {
+    const gl = this.gl;
+    gl.disable(gl.SCISSOR_TEST);
+    if (!stroke.run) {
+      stroke.run = { n: 0 };
+      this.copyInto(L.t, this.scratch, false);
+    }
+    this.wet.lay(stroke, stroke.run, this.scratch, L.t);
   }
 
   /* draws a whole stroke into a layer (used when replaying) */
@@ -662,9 +694,12 @@ export class Renderer {
     this.copyInto(this.below, this.comp, false);
     gl.enable(gl.SCISSOR_TEST);
     if (L && L.visible !== false) {
-      this.copyInto(L.t, this.scratch, false);
-      gl.enable(gl.SCISSOR_TEST);
-      this.bake(stroke, this.scratch, L.t);
+      if (stroke.wet) this.liveWet(stroke, L);
+      else {
+        this.copyInto(L.t, this.scratch, false);
+        gl.enable(gl.SCISSOR_TEST);
+        this.bake(stroke, this.scratch, L.t);
+      }
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(k[0], k[1], k[2], k[3]);
       this.copyInto(this.scratch, this.comp, true);

@@ -1,12 +1,12 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.8';
+export const VERSION = 'α0.9';
 
 export const DB = {
   /* the piece's own version: 1, or 2 as soon as a shape is in it (α0.5), so an app from before the shapes never draws one
      wrong and saves over it */
-  piece: { plain: 1, shapes: 2, flat: 3 },   /* 3: a flat shape is in it (α0.6) */
+  piece: { plain: 1, shapes: 2, flat: 3, wet: 4 },   /* 3: a flat shape is in it (α0.6); 4: a line of the blend brush's paint (α0.9) */
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
   layerCap: 12,                               /* the most layers ever offered; the phone's own ceiling is measured under it */
   tools: ['pencil', 'glow', 'blend', 'mesh', 'shadow', 'eraser'],   /* the blend brush: α0.4.2, his ask for a gradient between colours */
@@ -170,7 +170,7 @@ export const DB = {
     nameTries: 3,
     nameMs: 2000,
     darkMs: 5000,
-    speaks: 3                       /* 2: the shapes (α0.5); 3: the flat ones (α0.6) */
+    speaks: 4                       /* 2: the shapes (α0.5); 3: the flat ones (α0.6); 4: the blend brush's paint (α0.9) */
   },
   /* the PC (α0.4, statute Art. 8): a fixed 1920 x 1080 stage scaled to the window; every piece at its seat.
      frame: the story frame's height upright; wide: its width when the phone is held sideways (the frame turns with it) */
@@ -193,7 +193,8 @@ export const FEEL = {
     glow:   { size: 0.529, softness: 0.45, opacity: 0.85, taper: 0.0, steady: 1.0, rim: 0.35 },
     /* catch starts at zero: he raises it when the piece wants it */
     mesh:   { size: 0.749, softness: 0.0, opacity: 0.6, taper: 0.0, catch: 0.0, steady: 1.0 },
-    /* the blend brush (α0.4.2): opacity is its strength, softness how gently its edge fades into what it leaves alone */
+    /* the blend brush (α0.4.2, wet paint since α0.9): opacity is its strength, softness how gently its edge fades into what it
+       leaves alone; the paint's own numbers are in js/wet.js */
     blend:  { size: 0.78, softness: 0.7, opacity: 0.85, taper: 0.0, steady: 1.0 },
     shadow: { size: 0.718, softness: 0.35, opacity: 1.0, taper: 0.0, steady: 1.0 },
     eraser: { size: 0.686, softness: 0.2, opacity: 1.0, taper: 0.0, steady: 1.0 }

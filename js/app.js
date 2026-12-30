@@ -172,6 +172,7 @@ export const app = {
       size: s.size, softness: tool === 'mesh' ? 0 : (s.softness || 0), opacity: s.opacity,   /* pencil softness: α0.4.1 */
       taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0
     };
+    if (tool === 'blend') spec.wet = 1;                    /* wet paint (α0.9): lines without it are laid by the old melt */
     if (tool === 'glow' && s.core) spec.core = s.core;     /* the light pen (α0.4): his own core colour */
     const tip = shapes.tipOf(tool, s);
     if (tip) {
@@ -229,6 +230,7 @@ export const app = {
       opacity: s.opacity, taper: s.taper, seed: s.seed,
       pts: s.pts.map(v => Math.round(v * 10) / 10), w: s.w ? s.w.map(v => Math.round(v * 1000) / 1000) : null
     };
+    if (s.wet) op.wet = 1;
     if (s.core) op.core = s.core;
     if (s.scale) op.scale = s.scale;
     if (s.tip) Object.assign(op, { tip: s.tip, rad: s.rad, turn: s.turn });
@@ -319,8 +321,9 @@ export const app = {
   /* the piece as it is kept: everything but the light on the phone's graphics */
   plain() {
     const p = this.piece;
-    const tips = [...p.ops, ...p.redo].map(op => op.tip).filter(Boolean);
-    const v = tips.some(shapes.isFlat) ? DB.piece.flat : tips.length ? DB.piece.shapes : DB.piece.plain;
+    const all = [...p.ops, ...p.redo], tips = all.map(op => op.tip).filter(Boolean);
+    let v = tips.some(shapes.isFlat) ? DB.piece.flat : tips.length ? DB.piece.shapes : DB.piece.plain;
+    if (all.some(op => op.wet)) v = DB.piece.wet;
     return Object.assign({}, p, { v, layers: p.layers.map(meta), ops: p.ops.slice(), redo: p.redo.slice() });
   },
   /* something about the keeping changed: the build page's numbers follow */

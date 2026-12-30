@@ -97,8 +97,14 @@ def record(ph, key):
 
 def put(ph, key, js):
     """changes a record past the app: js gets the old one as v and gives the new one"""
-    ph.ev("""([k, js]) => new Promise(res => { const q = indexedDB.open('crudus-lux', 1); q.onsuccess = () => { const t = q.result.transaction('pieces', 'readwrite'), s = t.objectStore('pieces');
-      const g = s.get(k); g.onsuccess = () => s.put(new Function('v', js)(g.result), k); t.oncomplete = () => { q.result.close(); res(1); }; }; })""", [key, js])
+    ph.ev("""([k, js]) => new Promise((res, rej) => { const q = indexedDB.open('crudus-lux', 1); q.onsuccess = () => { const t = q.result.transaction('pieces', 'readwrite'), s = t.objectStore('pieces');
+      t.onabort = () => rej(new Error('the record was not changed')); const g = s.get(k); g.onsuccess = () => s.put(new Function('v', js)(g.result), k); t.oncomplete = () => { q.result.close(); res(1); }; }; })""", [key, js])
+
+
+def whole(ph):
+    """on a slow machine three lines take longer than the longest wait, and the newest lie in the tail, not in the piece itself
+    (α0.9: this check hung on that); put away as when the app is left, everything is in the piece"""
+    ph.ev('async () => { __app.keep.changes++; await __app.saveNow(true); }')
 
 
 # ---------- a full phone ----------
@@ -127,7 +133,7 @@ def full(b, ctx):
     a.wait(400)
     a.draw((200, 1100), (1000, 1100))
     a.wait(6500)
-    line('room again: the words go and everything is kept', a.says() == '' and len(record(a, 'current')['ops']) == 4, a.says())
+    line('room again: the words go and everything is kept', a.says() == '' and a.ev('__app.keep.savedAt === __app.keep.changes'), a.says())
     a.reload()
     line('room again: all four lines after reopening', a.lines() == 4, a.lines())
     line('full: no page errors', not a.errs, a.errs)
@@ -276,6 +282,7 @@ def damaged(b, ctx):
     for y in (400, 700, 1000):
         a.draw((200, y), (1000, y))
     a.wait(1200)
+    whole(a)
     put(a, 'current', 'v.ops[1].pts = null; v.ops[2].size = "wide"; return v;')
     a.reload()
     line('damaged: the sound lines open, the one that can not be drawn is said', a.lines() == 2 and '1 line could not be read' in a.says(), a.says())

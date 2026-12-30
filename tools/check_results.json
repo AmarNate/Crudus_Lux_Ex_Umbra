@@ -13,12 +13,12 @@
   [
    "the home loop keeps its frames (this machine, no graphics card)",
    "PASS",
-   "46 fps, worst frame 50 ms"
+   "57 fps, worst frame 33 ms"
   ],
   [
    "the home draws the diamond (lit pixels)",
    "PASS",
-   "220565 lit"
+   "223487 lit"
   ],
   [
    "the home has no white",
@@ -28,17 +28,17 @@
   [
    "the home at 0.3 s: the Core lights first",
    "PASS",
-   "12189 lit of 220565 at rest"
+   "12253 lit of 223487 at rest"
   ],
   [
    "the home at 1.0 s: the light half is drawn",
    "PASS",
-   "89596 lit of 220565 at rest"
+   "89560 lit of 223487 at rest"
   ],
   [
    "the home at 1.9 s: the mesh weaves in",
    "PASS",
-   "213169 lit of 220565 at rest"
+   "216170 lit of 223487 at rest"
   ],
   [
    "\"draw\" takes the home away and the chamber is under the finger",
@@ -53,7 +53,7 @@
   [
    "the build carries its own version",
    "PASS",
-   "α0.8"
+   "α0.9"
   ],
   [
    "the layer ceiling is measured and shown",
@@ -143,7 +143,7 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 1% of bare"
+   "darkest strand 2% of bare"
   ],
   [
    "mesh: the web spreads across the band (not one line)",
@@ -153,12 +153,12 @@
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
    "PASS",
-   "darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+   "darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
   ],
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "246 strands"
+   "251 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,12 +168,12 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "171 → 123"
+   "169 → 115"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
    "PASS",
-   "50 strands end on the pencil line"
+   "55 strands end on the pencil line"
   ],
   [
    "mesh: a hidden layer is not snapped to",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "214 strands"
+   "207 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "182 → 202"
+   "183 → 202"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "652560435 / 652560435"
+   "1123538565 / 1123538565"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -953,7 +953,7 @@
   [
    "the blend brush: the hard edge between two colours melts into a gradient",
    "PASS",
-   "biggest step across the edge 141 -> 55"
+   "biggest step across the edge 141 -> 15"
   ],
   [
    "the blend brush: undo and redo give the very same melt",
@@ -998,7 +998,7 @@
   [
    "the readout: frames a second is the rate while drawing (an outside clock agrees), not the pauses between quick lines",
    "PASS",
-   "readout 20, outside clock 20 a second while drawing"
+   "readout 15, outside clock 15 a second while drawing"
   ],
   [
    "the line keeps up with his finger (no lag he notices)",

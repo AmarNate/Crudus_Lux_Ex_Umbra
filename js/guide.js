@@ -24,7 +24,7 @@ export const ROOMS = [
         title: 'light pens', sel: '[data-hit="tool-glow"]',
         text: 'On the left, the pens that lay light: the pencil (flat colour) and the glow pen (neon).'
       },
-      { title: 'the blend brush', sel: '[data-hit="tool-blend"]', text: 'Draw over where two colours meet and they melt into a gradient, on the layer you are on. Hold it for size, softness and strength.' },
+      { title: 'the blend brush', sel: '[data-hit="tool-blend"]', text: 'Like a finger in wet paint: go along the line where two colours meet and they turn into a gradient, or drag one colour into the other. Outer edges stay sharp. It works on the layer you are on; hold it for size, softness and strength.' },
       {
         title: 'dark tools', sel: '[data-hit="tool-shadow"]',
         text: 'On the right, the mesh (a web of dark), the shadow tool (solid dark) and the eraser (takes everything away).'

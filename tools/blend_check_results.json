@@ -1,0 +1,112 @@
+[
+ {
+  "what": "one pass over two colours: a gradient at least three quarters of the brush wide",
+  "result": "PASS",
+  "note": "217 of 240 story px"
+ },
+ {
+  "what": "it only ever goes from one colour to the other, no step and no grain",
+  "result": "PASS",
+  "note": "biggest step 0.006"
+ },
+ {
+  "what": "never darker on the way: nothing empty is mixed in",
+  "result": "PASS",
+  "note": "cover at least 1.000"
+ },
+ {
+  "what": "along the seam it is even",
+  "result": "PASS",
+  "note": "biggest step 0.0020"
+ },
+ {
+  "what": "the outer edge, brushed over: no pixel loses cover",
+  "result": "PASS",
+  "note": "0.0000"
+ },
+ {
+  "what": "one colour alone, edges and all: brushing it changes nothing an eye or a screen can show, ten passes included",
+  "result": "PASS",
+  "note": "biggest change 0.0 of 255 after one pass, 0.0 after eleven"
+ },
+ {
+  "what": "on an empty layer it lays nothing",
+  "result": "PASS",
+  "note": "0"
+ },
+ {
+  "what": "a hairline gap between two colours closes",
+  "result": "PASS",
+  "note": "cover in the gap 0.00 -> 0.98"
+ },
+ {
+  "what": "a gap he can see stays a gap",
+  "result": "PASS",
+  "note": "0"
+ },
+ {
+  "what": "a hand that runs beside the edge, not dead on it, leaves no hard line either (0, 20 and 36 px off, a brush of 44; at 46, past its size, the line is still softened from 0.55)",
+  "result": "PASS",
+  "note": "[0.007, 0.008, 0.015, 0.12]"
+ },
+ {
+  "what": "dragged across, the colour comes along with the hand",
+  "result": "PASS",
+  "note": "one brush radius past the meeting line 0.35 more blue; as far before it 0.00 less"
+ },
+ {
+  "what": "light blends too, and never gets brighter than it was",
+  "result": "PASS",
+  "note": "[2.693359375, 1.359375, 1.82861328125]"
+ },
+ {
+  "what": "two lights of different colours, three passes: no dark trench between them",
+  "result": "PASS",
+  "note": "[6.171875, 2.90625, 0, 0]"
+ },
+ {
+  "what": "a pencil beside light, three passes: no dark trench, and the pencil stays as solid",
+  "result": "PASS",
+  "note": "[0.998046875, 1, 1, 1]"
+ },
+ {
+  "what": "what he sees under his hand is what is laid when he lifts, at three sizes",
+  "result": "PASS",
+  "note": "{'1': 0.0015, '0.45': 0.002, '0.78': 0.002}"
+ },
+ {
+  "what": "undo gives back the very picture before it, redo the very same blend",
+  "result": "PASS",
+  "note": "{'1': [0.00146484375, 0, True], '0.45': [0.001953125, 0, True], '0.78': [0.001953125, 0, True]}"
+ },
+ {
+  "what": "kept and opened again: the same picture, and the piece says an older app cannot draw it",
+  "result": "PASS",
+  "note": "[True, 4, 0, 0]"
+ },
+ {
+  "what": "a tap blends; the thinnest line and lines along the picture's edges do no harm",
+  "result": "PASS",
+  "note": "[0.44970703125, 0]"
+ },
+ {
+  "what": "over the strings the brush shows its own blend",
+  "result": "PASS",
+  "note": "[1, 2]"
+ },
+ {
+  "what": "every other pen, and a blend line from before, to the last bit as in α0.8",
+  "result": "PASS",
+  "note": "7 pictures the same"
+ },
+ {
+  "what": "an α0.8 app opened on a piece with the new paint says so and never saves over it",
+  "result": "PASS",
+  "note": "['this piece was made in a newer version', [[3, 0, 2986195497], [3, 0, 2986195497]]]"
+ },
+ {
+  "what": "no errors on the page",
+  "result": "PASS",
+  "note": "[]"
+ }
+]
