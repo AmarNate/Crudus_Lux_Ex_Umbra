@@ -65,6 +65,10 @@ export const ROOMS = [
         title: 'flat shapes', sel: '[data-hit="tip-disc"]',
         text: 'Flat light, for bokeh (lights out of focus): a disc, a ring, a hexagon, a cat\'s eye. They get a rim string: how much light gathers at the edge. With the glow pen they brighten where they cross.'
       },
+      {
+        title: 'heat', sel: '[data-hit="tip-heat"]',
+        text: 'The heat pen: it lays warmth, not a colour. A quick line is red; slower, or over it again, goes to orange and yellow; held still it climbs to white in the middle. Climb says how fast.'
+      },
       { title: 'the swash', sel: '[data-tour="dab"]', text: 'Laid by the pen itself, at its real size: exactly what you will get.' },
       {
         title: 'the core', sel: '[data-hit="core-colour"]',

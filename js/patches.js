@@ -3,6 +3,17 @@
 
 export const PATCHES = [
   {
+    v: 'α1.0', date: '31 Dec 2026', title: 'the heat pen',
+    lines: [
+      'A pen that lays warmth instead of a colour: black, red, orange, yellow, white in the middle, like a thermal camera.',
+      'Hold the glow pen and tap heat, the last of its tips. The whole chamber turns to an ember while you hold it.',
+      'A quick line is red. Slower is hotter, and so is going over it again. Hold still and it climbs to white by itself, spreading as it goes.',
+      'Its string "climb" says how fast it heats. All the way down it stays red until you go over it.',
+      'It warms what is already there and never covers it, so you can heat up lines from your other pens.',
+      'Pick a colour and you have the glow pen back, in that colour. The lamp remembers heat until you do.'
+    ]
+  },
+  {
     v: 'α0.9', date: '30 Dec 2026', title: 'the blend brush blends',
     lines: [
       'It was a blur: it fogged your outer edges and left a thin gradient. Now it is wet paint. Go along the line where two colours meet, and one pass leaves a gradient over most of the brush\'s width.',

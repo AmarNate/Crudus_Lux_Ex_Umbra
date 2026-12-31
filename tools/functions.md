@@ -1,4 +1,4 @@
-# Functions · α0.9
+# Functions · α1.0
 
 One line per thing he presses, what it should do, and how it is proven. Every line runs in `tools/check.py` on every build; lines that only his phone can prove are marked **his hands**.
 
@@ -123,3 +123,10 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | the circle, opened from the glow pen's core (α0.7) | the core takes the colour; the drop goes back to the strings; pale all the way up is the neon | wheel check: the core line |
 | hold a colour while the circle is open (α0.7) | its ramp, the circle steps aside | wheel check: the ramp line |
 | a stray tap with a small shape (α0.7) | nothing is laid; "drag out to size it" | wheel check: the speck lines |
+| hold the glow pen, tap heat (α1.0) | the heat pen is in his hand: strings size, softness and climb, one line saying how; the chamber turns to an ember | `tools/heat_check.py`: control lines, at eight screen sizes |
+| a line with the heat pen (α1.0) | warmth: quick is red, slower or over it again goes to orange, yellow, white in the middle | heat check: colour lines |
+| the heat pen held still (α1.0) | it climbs by itself to white and spreads, in finger mode and in pen mode | heat check: held lines; **his hands** for how fast it should |
+| slide climb (α1.0) | how fast it heats; all the way down it does not climb | heat check: the climb line |
+| tap another pen, then the glow pen's lamp (α1.0) | heat is still there; its name says so | heat check: the lamp lines |
+| pick a colour, slide the circle or tap its drop while holding heat (α1.0) | the glow pen, in that colour | heat check: the colour lines |
+| heat and everything else (α1.0) | undo, redo, layers, eraser, blend, shadow, the mesh catching it, zoom, saving, opening again, the PC | heat check: same, meets and kept lines; link check: heat lines |

@@ -17,7 +17,7 @@
  {
   "what": "along the seam it is even",
   "result": "PASS",
-  "note": "biggest step 0.0020"
+  "note": "biggest step 0.0015"
  },
  {
   "what": "the outer edge, brushed over: no pixel loses cover",
@@ -47,7 +47,7 @@
  {
   "what": "a hand that runs beside the edge, not dead on it, leaves no hard line either (0, 20 and 36 px off, a brush of 44; at 46, past its size, the line is still softened from 0.55)",
   "result": "PASS",
-  "note": "[0.007, 0.008, 0.015, 0.12]"
+  "note": "[0.007, 0.008, 0.016, 0.12]"
  },
  {
   "what": "dragged across, the colour comes along with the hand",
@@ -62,7 +62,7 @@
  {
   "what": "two lights of different colours, three passes: no dark trench between them",
   "result": "PASS",
-  "note": "[6.171875, 2.90625, 0, 0]"
+  "note": "[6.171875, 2.908203125, 0, 0]"
  },
  {
   "what": "a pencil beside light, three passes: no dark trench, and the pencil stays as solid",
@@ -87,22 +87,12 @@
  {
   "what": "a tap blends; the thinnest line and lines along the picture's edges do no harm",
   "result": "PASS",
-  "note": "[0.44970703125, 0]"
+  "note": "[0.4482421875, 0]"
  },
  {
   "what": "over the strings the brush shows its own blend",
   "result": "PASS",
   "note": "[1, 2]"
- },
- {
-  "what": "every other pen, and a blend line from before, to the last bit as in α0.8",
-  "result": "PASS",
-  "note": "7 pictures the same"
- },
- {
-  "what": "an α0.8 app opened on a piece with the new paint says so and never saves over it",
-  "result": "PASS",
-  "note": "['this piece was made in a newer version', [[3, 0, 2986195497], [3, 0, 2986195497]]]"
  },
  {
   "what": "no errors on the page",

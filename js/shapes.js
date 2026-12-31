@@ -30,6 +30,18 @@ export function tipOf(tool, settings) {
 /* flat like bokeh, or a thing with light on it */
 export const isFlat = tip => DB.flat.includes(tip);
 
+/* the lamp a pen stands on: its own, or for a guest the one it shares (α1.0: the heat pen, on the glow pen's) */
+export const lampFor = tool => DB.guests[tool] || tool;
+
+/* what a pen can lay from its room: its tips, then the guests on its lamp */
+export const tipsFor = lamp => (DB.tipped.includes(lamp) ? DB.tips.concat(Object.keys(DB.guests).filter(g => DB.guests[g] === lamp)) : []);
+
+/* a string by the word he reads: the blend's opacity is how far it melts, the heat pen's how fast it climbs */
+export const wordOf = (tool, name) => (name === 'opacity' && { blend: 'strength', heat: 'climb' }[tool]) || name;
+
+/* the colour the chamber is lit in: the pen's, or an ember while the heat pen is in hand */
+export const inkOf = piece => (piece.tool === 'heat' ? DB.heat.ember : piece.color);
+
 /* the strings that do something for a pen as it is held: a shape has no tail and no waves, a flat one has a rim (α0.6) */
 export function stringsOf(tool, settings, pen) {
   const tip = tipOf(tool, settings), all = pen ? DB.strings[tool].concat(['steady']) : DB.strings[tool];

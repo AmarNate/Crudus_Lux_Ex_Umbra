@@ -374,7 +374,8 @@ def controls(pg):
         hold(pg, tool, None)
         pg.evaluate("__app.ui.setMode('strings')")
         seen[tool] = pg.locator('[data-hit^="tip-"]').count()
-    line('the two light pens carry the tips, no other pen does', seen == {'pencil': 7, 'glow': 7, 'mesh': 0, 'blend': 0, 'shadow': 0, 'eraser': 0}, seen)
+    # eight on the glow pen since α1.0: the heat pen stands last among its tips
+    line('the two light pens carry the tips, no other pen does', seen == {'pencil': 7, 'glow': 8, 'mesh': 0, 'blend': 0, 'shadow': 0, 'eraser': 0}, seen)
     ok, notes = True, []
     for w, hh in ((402, 874), (402, 740), (375, 812), (375, 667), (440, 956), (402, 600), (375, 547), (360, 640), (320, 568), (874, 402), (852, 393), (932, 430), (568, 320)):
         pg.set_viewport_size({'width': w, 'height': hh})

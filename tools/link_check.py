@@ -118,6 +118,26 @@ def drawing(pc, ph):
         ph.mouse.up()
         same(ph, pc, f'a {tip} laid ({tool}): the same picture')
         ph.evaluate(f"delete __app.piece.tools['{tool}'].tip")
+    # α1.0: heat goes by the time between points, and climbs while the finger is still
+    ph.evaluate("__app.piece.tool = 'heat'; __app.piece.tools.glow.guest = 'heat'; __app.ui.render()")
+    line('the PC says heat pen', wait(pc, "document.body.innerText.includes('heat pen') && document.body.innerHTML.includes('climb')", 4000))
+    ph.mouse.move(90, 330)
+    ph.mouse.down()
+    for i in range(1, 30):
+        ph.mouse.move(90 + i * 6, 330 + (i % 9) * 3)
+        time.sleep(0.02)
+    hot = []
+    for _ in range(3):
+        time.sleep(0.5)
+        hot.append(pc.evaluate("__app.live ? __app.live.dt.reduce((a, b) => a + b, 0) : -1"))
+    line('held still on the phone, it goes on climbing on the PC', hot[0] > 0 and hot[0] + 300 < hot[1] and hot[1] + 300 < hot[2], json.dumps(hot))
+    both = [q.evaluate("(() => { const s = __app.live; return [s.pts.length, s.dt.reduce((a, b) => a + b, 0)]; })()") for q in (ph, pc)]
+    line('under the finger: the PC is with him, within two breaths', abs(both[0][0] - both[1][0]) <= 8 and abs(both[0][1] - both[1][1]) <= 90, json.dumps(both))
+    ph.mouse.up()
+    same(ph, pc, 'a line of heat laid: the same picture')
+    ph.evaluate("__app.undo()")
+    same(ph, pc, 'and taken back on both')
+    ph.evaluate("__app.redo(); delete __app.piece.tools.glow.guest; __app.piece.tool = 'glow'; __app.ui.render()")
     line('the PC speaks the shapes too, so the phone asks for no reload', ph.evaluate('!__app.link.pcOlder'))
     ph.evaluate('window.WAS = __app.link.pcSpeaks; __app.link.pcSpeaks = 1')
     told = wait(ph, "!!__app.ui.note && /needs a reload/.test(__app.ui.note.text)", 4000)

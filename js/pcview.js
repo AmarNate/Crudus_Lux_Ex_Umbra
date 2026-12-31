@@ -10,7 +10,7 @@
 
 import { DB, VERSION } from './db.js';
 import { PCLink, loadScript } from './link.js';
-import { stringsOf } from './shapes.js';
+import { inkOf, stringsOf, wordOf } from './shapes.js';
 import { lampOf, mix, penName } from './ui.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -181,7 +181,7 @@ export class PCView {
 
   /* the Core in the pen's colour, and the pen's strings, each lit up to its value */
   pen() {
-    const p = this.app.piece, c = p.color, lamp = penLamp(c), svg = this.penSvg;
+    const p = this.app.piece, c = inkOf(p), lamp = penLamp(c), svg = this.penSvg;
     document.documentElement.style.setProperty('--pen', lamp);
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     const add = (tag, attrs) => {
@@ -199,7 +199,7 @@ export class PCView {
       add('line', { x1: 40, y1: y, x2: 260, y2: y, stroke: DB.lamp.off, 'stroke-width': 1.5, 'stroke-linecap': 'round' });
       add('line', { x1: 40, y1: y, x2: 40 + 220 * v, y2: y, stroke: lamp, 'stroke-width': 1.5, 'stroke-linecap': 'round' });
       const t = add('text', { x: 40, y: y - 6, fill: DB.tones.deep.text, 'font-size': 14 });
-      t.textContent = n;
+      t.textContent = wordOf(p.tool, n);
     });
     this.penName.textContent = penName(p);
     const at = p.layers.findIndex(L => L.id === p.active) + 1;

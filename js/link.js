@@ -784,7 +784,7 @@ export class PCLink {
     const app = this.app;
     if (app.live) app.cancelStroke();
     if (!app.layer(m.spec.layer)) return;
-    app.beginLive(m.spec, m.x, m.y, 0);
+    app.beginLive(m.spec, m.x, m.y, m.t);            /* the phone's own clock: heat goes by the time between points (α1.0) */
     this.waiting.push([m.t, m.s, now()]);
     app.request();
   }
@@ -793,7 +793,7 @@ export class PCLink {
     const app = this.app, pts = m.pts, came = now();
     if (!app.live) return;
     for (let i = 0; i < pts.length; i += 3) {
-      app.addPoint(pts[i], pts[i + 1], 0);
+      app.addPoint(pts[i], pts[i + 1], pts[i + 2]);
       this.waiting.push([pts[i + 2], m.s, came]);
     }
     app.request();

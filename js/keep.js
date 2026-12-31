@@ -173,7 +173,7 @@ export class Keep {
 
   /* a kept piece, read: null when it must be left alone. A damaged one is copied aside whole before anything is mended */
   async receive(got) {
-    if (got.piece.v > DB.piece.wet) {
+    if (got.piece.v > Math.max(...Object.values(DB.piece))) {
       this.closed = true;
       this.say({ why: 'newer' });
       return null;
@@ -323,6 +323,8 @@ function laid(app, base, theirs) {
 
 /* ---------- what is sound in a kept piece ---------- */
 
+/* every pen a line can be drawn with, the ones without a lamp of their own too (α1.0) */
+const PENS = [...DB.tools, ...Object.keys(DB.guests)];
 const num = v => typeof v === 'number' && Number.isFinite(v);
 const hex = v => typeof v === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v);
 const nums = a => Array.isArray(a) && a.every(num);
@@ -337,7 +339,7 @@ function soundLayer(L) {
 function soundOp(op) {
   if (!op || typeof op !== 'object') return null;
   if (op.k !== 'stroke') return (op.k === 'addLayer' || op.k === 'removeLayer') && soundLayer(op.layer) && num(op.at) ? false : null;
-  if (!DB.tools.includes(op.tool) || !num(op.layer) || !Array.isArray(op.pts)) return null;
+  if (!PENS.includes(op.tool) || !num(op.layer) || !Array.isArray(op.pts)) return null;
   let mended = false;
   const fix = (k, ok, v) => {
     if (ok(op[k])) return;
@@ -362,6 +364,7 @@ function soundOp(op) {
   fix('core', hex);
   fix('scale', num);
   fix('wet', v => v === 1 && op.tool === 'blend');
+  if (op.tool === 'heat') fix('dt', d => nums(d) && d.length === op.pts.length / 2, new Array(op.pts.length / 2).fill(0));
   fix('tip', t => DB.tips.includes(t) && t !== 'line' && DB.tipped.includes(op.tool));
   if (op.tip) {
     fix('rad', r => num(r) && r > 0);
@@ -399,7 +402,7 @@ export function sound(kept) {
   if (!piece.layers.length) piece.layers = [{ id: 1, name: 'layer 1', sketch: false, visible: true }];
   piece.nextId = Math.max(num(kept.nextId) ? kept.nextId : 1, ...[...known].map(id => id + 1), 2);
   if (!hex(piece.color)) piece.color = '#d12d69';
-  if (!DB.tools.includes(piece.tool)) piece.tool = 'glow';
+  if (!PENS.includes(piece.tool)) piece.tool = 'glow';
   if (!DB.backgrounds.some(b => b.id === piece.bg)) piece.bg = 'black';
   piece.tools = soundTools(kept.tools);
   return { piece, left, mended, gone };
@@ -408,10 +411,11 @@ export function sound(kept) {
 /* every pen with its strings; one that is no number goes back to where the pen starts */
 function soundTools(kept) {
   const out = {};
-  for (const t of DB.tools) {
+  for (const t of PENS) {
     const d = FEEL.defaults[t], own = Object.assign({}, d, kept && kept[t]);
     for (const k in d) if (num(d[k]) && !num(own[k])) own[k] = d[k];
     if (own.core && !hex(own.core)) delete own.core;
+    if (own.guest && DB.guests[own.guest] !== t) delete own.guest;
     if (own.tip && !(DB.tipped.includes(t) && DB.tips.includes(own.tip))) delete own.tip;
     out[t] = own;
   }

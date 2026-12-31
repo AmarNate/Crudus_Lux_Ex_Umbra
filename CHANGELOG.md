@@ -1,5 +1,39 @@
 # Changelog
 
+## α1.0 · the heat pen · 31 Dec 2026
+
+What was asked (31 Dec): "Ooh! Okay, do the heat pen. I love it.", to this: you press and it climbs by itself, black, red, orange, yellow, white in the middle; you draw with warmth instead of colour, and never have to stop and pick anything.
+
+What the test before touching showed: α0.9 untouched, every function 196 pass, 0 fail, 7 his hands.
+
+What was done:
+- **The heat pen** (`js/heat.js`, new). It lays heat, and the heat picks the colour. A quick line is red; slower is hotter; going over a line adds to it; held still it climbs to white by itself and spreads as it does. A line keeps how long the hand took from point to point, so the finger, undo, reopening and the PC all make the very same heat.
+- **It reads the heat back out of the picture.** Whatever part of a colour lies on the way from black to white counts as heat already there; the rest stays under. So a layer needs no second memory, heat meets his other pens without a seam, and it only ever warms.
+- **Its place:** a guest on the glow pen's lamp, the last of its tips, with its own size, softness and climb. The shelf stays six lamps. The lamp carries its sign and remembers it. On phones too narrow for eight tips in a row they stand in two.
+- **The chamber is an ember** while it is in hand. Picking a colour, sliding the circle, or tapping its drop puts the glow pen back in his hand in that colour.
+- **Newer than the rest:** a piece with heat is version 5, so an app from before leaves it alone; the link says when the other side is older.
+
+Tried and cut: a lamp of its own (the shelf is full, rule 28); heat as one of the colours (it has a size and a speed of its own); laying each line's colours on top of the last (red over red stayed red).
+
+Beyond the ask: heat over his other pens; the climb string; the swash that shows the whole climb.
+
+Not touched: every other pen (finger drawing pixel for pixel against α0.9), steady, the link's timing, keeping.
+
+**The cold review** (somebody who didn't build it) found five, all fixed, each with a check line where it can be measured:
+- in pen mode a slow line came out as beads with a hot start, because the line lies behind the hand while steady works and the pen took that for standing still;
+- a stop in the middle of a slow line warmed a spot behind the tip first;
+- his hand coming to rest while he held the pen still threw the burn away (now the one that lands is set aside, and whichever moves is still the pen), and a line taken back stayed on the screen until the next one ended;
+- the mesh was pulled to spots where heat was held;
+- a hold added points for ever (it stops long past white).
+
+Found while building: going over a line twice turned it green, because a full red read back as cold (fixed, with a check line).
+
+Browser guidance: searched for a held pointer on a canvas, WebGL drawing and pressed controls; nothing that fits.
+
+Checks, all on the version that ships: the heat pen (new, `tools/heat_check.py`, also against α0.9) 62; every function 196 pass, 0 fail, 7 his hands; the shapes 46; the colour circle 57; the blend brush 20; the chamber's light 35; sideways 38; the pen 28; keeping 47; the link 54 (five new: heat climbs on the PC while the phone is held still, and lands the same to the last bit); the link when things go wrong 33; finger drawing pixel for pixel. Three lines that need builds older than α0.9 (two of the blend brush, one of the shapes) were not run this time. The new file is clean in ESLint; the older files' crowded lines are as they were.
+
+His hands: whether it climbs at the right speed for him, and how it feels under the pen.
+
 ## α0.9 · the blend brush blends · 30 Dec 2026
 
 What was asked (30 Dec): "can you check the blend brush? It seems to me like it's a blurring brush not a blending brush"; then "need it to blend not blur". His first ask for it still stands (21 Dec): "there shouldn't be a hard line, there should be a gradient".

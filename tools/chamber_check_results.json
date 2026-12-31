@@ -17,7 +17,7 @@
   [
    "a lamp is brightest on the side that faces the Core",
    "PASS",
-   "[1.22, 2.18, 1.98]"
+   "[1.38, 2.18, 2.0]"
   ],
   [
    "no white in the chamber, also with a white pen",
@@ -57,7 +57,7 @@
   [
    "a string slid: the value, the swash and the hum follow",
    "PASS",
-   "[0.82, 2.2]"
+   "[0.82, 2.4]"
   ],
   [
    "every pen shows what it lays",
@@ -162,7 +162,7 @@
   [
    "the basin slides away in one go, also when the screen is drawn again meanwhile",
    "PASS",
-   "[76, 135, 162, 171, 176, 180, 182, 183, 183]"
+   "[101, 135, 156, 167, 174, 178, 181, 182, 183]"
   ],
   [
    "and comes back",

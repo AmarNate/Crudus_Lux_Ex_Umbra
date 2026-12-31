@@ -31,8 +31,9 @@ export function anchorsFrom(ops, layers, skipIdx) {
   const grid = new Map();
   ops.forEach((op, i) => {
     if (i === skipIdx || op.k !== 'stroke' || !vis.has(op.layer)) return;
-    if (op.tool !== 'pencil' && op.tool !== 'glow' && op.tool !== 'mesh') return;
-    const p = op.tip && op.rad ? outline(op, CELL / 4) : op.pts;     /* a shape is caught by its edge (α0.5) */
+    if (!['pencil', 'glow', 'heat', 'mesh'].includes(op.tool)) return;
+    /* a shape is caught by its edge (α0.5); where heat was held there are many points on one spot, and one is enough (α1.0) */
+    const p = op.tip && op.rad ? outline(op, CELL / 4) : op.tool === 'heat' ? apart(op.pts) : op.pts;
     const stepPts = Math.max(1, Math.floor(p.length / 2 / 400));
     for (let j = 0; j < p.length; j += 2 * stepPts) add(grid, p[j], p[j + 1]);
     if (op.strands) {
@@ -44,6 +45,11 @@ export function anchorsFrom(ops, layers, skipIdx) {
     }
   });
   return grid;
+}
+
+/* the points of a line without the ones that lie where the one before lies */
+function apart(pts) {
+  return pts.filter((v, i) => i < 2 || pts[i - (i % 2)] !== pts[i - (i % 2) - 2] || pts[i - (i % 2) + 1] !== pts[i - (i % 2) - 1]);
 }
 
 function add(grid, x, y) {

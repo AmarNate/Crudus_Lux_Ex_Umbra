@@ -4,6 +4,7 @@
 
 import { DB, FEEL } from './db.js';
 import { isFlat, tipOf } from './shapes.js';
+import { FEEL_HEAT } from './heat.js';
 
 /* a stroke as the piece keeps it, with this pen's settings */
 function op(tool, s, color, more) {
@@ -21,6 +22,17 @@ function swing(w, h, side, edge) {
     pts.push(x0 + (x1 - x0) * t, h / 2 + high * Math.sin(t * Math.PI * 1.9 + 0.5) * (1 - 0.35 * t));
   }
   return pts;
+}
+
+/* the hand slows down as it goes and rests at the end: the whole climb in one line, from red to white (α1.0) */
+function warmed(line) {
+  const n = line.pts.length / 2;
+  line.dt = Array.from({ length: n }, (_, i) => (i ? Math.round(2 + 60 * (i / n) ** 2) : 0));
+  for (let k = 0; k < 3; k++) {
+    line.pts.push(...line.pts.slice(-2));
+    line.dt.push(FEEL_HEAT.gap);
+  }
+  return line;
 }
 
 /* the tail as a flick of the hand would thin it */
@@ -58,6 +70,7 @@ export function preview(tool, s, color, w, h, app) {
   }
   /* the glow's own reach is kept free at both ends, so a big pen isn't cut off there */
   const reach = app.r.pad({ tool, size: s.size, softness: s.softness || 0 }, size);
+  if (tool === 'heat') return [warmed(op(tool, s, color, { pts: swing(w, h, Math.min(size + 14 + reach * 0.5, w * 0.24), Math.min(size + 14, h * 0.44)) }))];
   const pts = swing(w, h, Math.min(size + 14 + reach * 0.7, w * 0.22), Math.min(size + 14, h * 0.44));
   const line = op(tool, s, color, Object.assign({ pts, w: tail(pts, s.taper || 0) }, more));
   if (tool === 'pencil' || tool === 'glow') return [...seen(tool, s, color, w, h), line];

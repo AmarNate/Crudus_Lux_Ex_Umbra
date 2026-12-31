@@ -7,6 +7,7 @@ import { DB, FEEL } from './db.js';
 import { spineRadius, padFor } from './web.js';
 import { VS_SHAPE, FS_SHAPE, BAKE_SHAPE } from './shapes.js';
 import { Wet } from './wet.js';
+import { Heat, reachOf } from './heat.js';
 
 const W = DB.story.w, H = DB.story.h;
 
@@ -324,6 +325,7 @@ export class Renderer {
     this.scratch = this.target();
     this.comp = this.target();
     this.wet = new Wet(this);     /* the blend brush's paint (α0.9) */
+    this.heat = new Heat(this);   /* the heat pen (α1.0) */
     this.bright = 1;
   }
 
@@ -406,6 +408,7 @@ export class Renderer {
     if (stroke.tip && stroke.tool !== 'glow') return 2;   /* a pencil shape feathers inward: nothing past its edge */
     if (stroke.tool === 'glow') return (8 * (stroke.scale || 1) + 0.4 * r) * (0.4 + 1.3 * stroke.softness) * 3.2 + 2;
     if (stroke.tool === 'mesh') return padFor(this.radius(stroke));
+    if (stroke.tool === 'heat') return reachOf(stroke, r) - r;
     return r * 1.2 * stroke.softness + 2;
   }
 
@@ -422,6 +425,10 @@ export class Renderer {
     if (stroke.wet) return;     /* wet paint is laid straight into the layer, touch by touch (α0.9) */
     if (stroke.tip) {
       this.drawShape(stroke);
+      return;
+    }
+    if (stroke.tool === 'heat') {
+      this.drawHeat(stroke);
       return;
     }
     const gl = this.gl, pts = stroke.pts, w = stroke.w;
@@ -461,6 +468,14 @@ export class Renderer {
     gl.bindVertexArray(null);
     gl.blendEquation(gl.FUNC_ADD);
     gl.disable(gl.BLEND);
+  }
+
+  /* the heat a line has earned into the stroke buffer (α1.0). A line under the finger keeps its place in `run`; a kept one is laid
+     whole */
+  drawHeat(stroke) {
+    this.heat.draw(stroke, stroke.run || {});
+    const bx = this.box(stroke);
+    this.lastBox = this.lastBox ? unionBox(this.lastBox, bx) : bx;
   }
 
   /* a ball or a hexagon into the stroke buffer (α0.5) */
@@ -537,7 +552,7 @@ export class Renderer {
     }
     const gl = this.gl;
     const b = this.box(stroke);
-    if ((stroke.tool === 'mesh' || stroke.tool === 'blend') && !under) {
+    if (['mesh', 'blend', 'heat'].includes(stroke.tool) && !under) {
       /* the strands can catch the light already on the layer: set it aside first (never read what is being written) */
       if (!this.below) { this.below = this.target(); this.above = this.target(); }
       /* the blend reads around each pixel as far as its melt reaches: set that much aside too */
@@ -545,6 +560,10 @@ export class Renderer {
       gl.enable(gl.SCISSOR_TEST); gl.scissor(b[0] - m, b[1] - m, b[2] + 2 * m, b[3] + 2 * m);
       this.copyInto(t, this.below, false);
       under = this.below;
+    }
+    if (stroke.tool === 'heat') {
+      this.heat.bake(t, under, b);
+      return;
     }
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(b[0], b[1], b[2], b[3]);

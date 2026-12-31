@@ -11,8 +11,10 @@ import * as shapes from './shapes.js';
 import { Home } from './home.js';
 import { PhoneLink } from './link.js';
 import { linkIdOf } from './scan.js';
+import { FEEL_HEAT } from './heat.js';
 
 const W = DB.story.w, H = DB.story.h;
+const tenth = v => Math.round(v * 10) / 10;
 
 /* ---------- the piece ---------- */
 function newPiece() {
@@ -168,7 +170,7 @@ export const app = {
     const tool = this.piece.tool;
     const spec = {
       layer: this.activeLayer().id, tool,
-      color: tool === 'shadow' || tool === 'eraser' || tool === 'blend' ? '#000000' : this.piece.color,
+      color: tool === 'shadow' || tool === 'eraser' || tool === 'blend' ? '#000000' : tool === 'heat' ? DB.heat.ember : this.piece.color,
       size: s.size, softness: tool === 'mesh' ? 0 : (s.softness || 0), opacity: s.opacity,   /* pencil softness: α0.4.1 */
       taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0
     };
@@ -190,16 +192,60 @@ export const app = {
     const wasHidden = !A.visible;
     if (!A.visible) A.visible = true;      /* drawing on a hidden layer shows it */
     this.r.beginLive(this.piece.layers, this.bgColor(), A.id);
+    if (this.gone) this.r.liveBox = this.gone;      /* a line taken back just now is still on the screen: painted over first (α1.0) */
     this.live = Object.assign({ k: 'stroke' }, spec, { pts: [x, y], times: [t], w: null, drawn: 0, strandsDrawn: 0, wasHidden });
     if (spec.tip) shapes.begin(this.live, this.r.radius(spec));
+    if (spec.tool === 'heat') this.beginHeat(this.live);
     if (spec.tool === 'mesh') web.begin(this.live, this.r.radius(this.live), web.anchorsFrom(this.piece.ops, this.piece.layers, -1));
     this.r.beginStroke();
+  },
+  /* a line of heat (α1.0): its points and times are rounded as they come, so what he sees under the finger is what lands */
+  beginHeat(s) {
+    s.pts = s.pts.map(tenth);
+    Object.assign(s, { dt: [0], run: {}, last: s.times[0], felt: s.times[0], held: true, burnt: 0 });
+  },
+  /* one point of it, with how long the hand took to get there; the same place again is a hand held still, and counts */
+  heatPoint(s, x, y, t) {
+    const now = Math.max(t, s.last), took = Math.min(FEEL_HEAT.gap, Math.round(now) - Math.round(s.last));
+    if (!took && tenth(x) === s.pts[s.pts.length - 2] && tenth(y) === s.pts[s.pts.length - 1]) return;
+    s.pts.push(tenth(x), tenth(y));
+    s.times.push(now);
+    s.dt.push(took);
+    s.last = now;
+    if (this.link) this.link.livePoint(x, y, now);
+  },
+  /* the hand went somewhere (ui.feel says when, from the touch itself: with steady the line lies behind it, and its age says nothing
+     about the hand) */
+  heatMoves(t) {
+    const s = this.live;
+    if (s && s.dt) Object.assign(s, { felt: t, held: false, burnt: 0 });
+  },
+  /* the hand is still but down: it goes on warming where it stands, once the line steady held back has landed at the tip, so the heat
+     gathers there and not behind it. After a frame that hung, the touches that waited come first. The PC gets these points from the
+     phone */
+  keepWarm(s, now) {
+    if (s.tool !== 'heat' || this.mirror) return;
+    const hung = now - (s.seen || now) > FEEL_HEAT.hung;
+    s.seen = now;
+    if (hung || !s.opacity || s.burnt > FEEL_HEAT.enough) return;
+    if (!s.held) {
+      if (now - s.felt < FEEL.steadyPauseMs) return;
+      s.held = true;
+      if (this.ui) this.ui.catchUp();
+    }
+    if (now - s.last < FEEL_HEAT.still) return;
+    s.burnt += (now - s.last) / 1000 * FEEL_HEAT.climb * s.opacity;
+    this.heatPoint(s, s.pts[s.pts.length - 2], s.pts[s.pts.length - 1], now);
   },
   addPoint(x, y, t) {
     const s = this.live; if (!s) return;
     if (s.tip) {
       shapes.follow(s, x, y);
       if (this.link) this.link.livePoint(x, y, t);
+      return;
+    }
+    if (s.tool === 'heat') {
+      this.heatPoint(s, x, y, t);
       return;
     }
     const n = s.pts.length;
@@ -231,6 +277,7 @@ export const app = {
       pts: s.pts.map(v => Math.round(v * 10) / 10), w: s.w ? s.w.map(v => Math.round(v * 1000) / 1000) : null
     };
     if (s.wet) op.wet = 1;
+    if (s.dt) op.dt = s.dt;
     if (s.core) op.core = s.core;
     if (s.scale) op.scale = s.scale;
     if (s.tip) Object.assign(op, { tip: s.tip, rad: s.rad, turn: s.turn });
@@ -252,6 +299,7 @@ export const app = {
     if (!this.live) return;
     const L = this.layer(this.live.layer);
     if (L && this.live.wasHidden) L.visible = false;   /* a line that never happened does not show a hidden layer either */
+    this.gone = this.r.box(this.live);
     this.live = null;
     if (this.link) this.link.liveCancel();
     this.changed(false);
@@ -283,6 +331,7 @@ export const app = {
       this.r.beginStroke();
       this.r.drawShape(s);
     } else if (s) {
+      this.keepWarm(s, now);
       const nPts = s.pts.length / 2;
       if (!s.dot) { if (nPts === 1) this.r.drawSegments(s, 0, 0); s.dot = true; }
       if (nPts - 1 > s.drawn) { this.r.drawSegments(s, s.drawn, nPts - 1); s.drawn = nPts - 1; }
@@ -290,6 +339,7 @@ export const app = {
     }
     if (s) this.r.composeLive(s);
     else this.r.compose(this.piece.layers, this.bgColor());
+    this.gone = null;
     this.r.present();
     this.dirty = false;
     /* the readout: frames per second while drawing, and how long a touch waits for its light */
@@ -324,6 +374,7 @@ export const app = {
     const all = [...p.ops, ...p.redo], tips = all.map(op => op.tip).filter(Boolean);
     let v = tips.some(shapes.isFlat) ? DB.piece.flat : tips.length ? DB.piece.shapes : DB.piece.plain;
     if (all.some(op => op.wet)) v = DB.piece.wet;
+    if (p.tool === 'heat' || all.some(op => op.tool === 'heat')) v = DB.piece.heat;
     return Object.assign({}, p, { v, layers: p.layers.map(meta), ops: p.ops.slice(), redo: p.redo.slice() });
   },
   /* something about the keeping changed: the build page's numbers follow */

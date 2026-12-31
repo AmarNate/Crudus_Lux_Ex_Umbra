@@ -1,0 +1,312 @@
+[
+ {
+  "what": "a quick line is red",
+  "result": "PASS",
+  "note": "[245, 53, 0]"
+ },
+ {
+  "what": "slower is hotter, every step of the way",
+  "result": "PASS",
+  "note": "[[245, 53, 0], [245, 74, 0], [245, 126, 0], [245, 208, 35]]"
+ },
+ {
+  "what": "going over it again adds up: red, orange, yellow, white",
+  "result": "PASS",
+  "note": "[[245, 61, 0], [245, 193, 13], [245, 233, 118], [245, 234, 180], [245, 234, 204], [245, 234, 212], [245, 234, 215], [245, 234, 215], [245, 234, 215]]"
+ },
+ {
+  "what": "never a colour that is not on the way from black to white (no green, no blue), after every one of nine passes",
+  "result": "PASS",
+  "note": "0 pixels off"
+ },
+ {
+  "what": "white in the middle, and never the screen's own white",
+  "result": "PASS",
+  "note": "[245, 234, 215], most 215"
+ },
+ {
+  "what": "from the outside in: black, then red, then yellow, then white",
+  "result": "PASS",
+  "note": "lit from pixel [70, 79, 86]"
+ },
+ {
+  "what": "no hard step between two warmths, gone over twice",
+  "result": "PASS",
+  "note": "biggest step 29 of 255"
+ },
+ {
+  "what": "no beads along a line, from a hair to the widest",
+  "result": "PASS",
+  "note": "[[0, 285, 285], [0.1, 242, 242], [0.3, 290, 290], [0.6, 304, 304], [0.78, 325, 325], [1, 395, 395]]"
+ },
+ {
+  "what": "softness: a steep edge at the bottom, a long one at the top",
+  "result": "PASS",
+  "note": "the edge is 8 and 33 pixels"
+ },
+ {
+  "what": "climb: the same 0.6 seconds held, hotter the higher the string; all the way down it does not climb",
+  "result": "PASS",
+  "note": "[[44, 0, 0], [245, 186, 7], [245, 234, 165]]"
+ },
+ {
+  "what": "drawn frame by frame, all at once, after undo and redo, painted again: the very same picture",
+  "result": "PASS",
+  "note": "{'a': 208163269, 'b': 208163269, 'c': 208163269, 'd': 208163269, 'none': 2353009093}"
+ },
+ {
+  "what": "what he sees under the finger is what lands",
+  "result": "PASS",
+  "note": "0"
+ },
+ {
+  "what": "a phone that feels the finger 60 or 120 times a second, or half that: the same warmth",
+  "result": "PASS",
+  "note": "biggest difference 0 of 255"
+ },
+ {
+  "what": "a phone that hung for half a minute burns no hole",
+  "result": "PASS",
+  "note": "[245, 123, 0]"
+ },
+ {
+  "what": "over his other pens it only ever warms: nothing gets darker, nothing is covered",
+  "result": "PASS",
+  "note": "{'less': 0, 'cover': 0, 'on': [245, 131, 60], 'off': [25, 46, 84]}"
+ },
+ {
+  "what": "the eraser takes it away, undo brings it back, shadow covers it, the blend brush works in it",
+  "result": "PASS",
+  "note": "{'a': [245, 118, 0], 'b': [0, 0, 0], 'c': [245, 118, 0], 'd': [0, 0, 0], 'e': [240, 64, 0]}"
+ },
+ {
+  "what": "the mesh catches it like any line",
+  "result": "PASS",
+  "note": "31 strands"
+ },
+ {
+  "what": "and is not drawn to the spot where heat was held",
+  "result": "PASS",
+  "note": "strands on that spot, without and with a hold: [1, 1]"
+ },
+ {
+  "what": "on another layer it is its own heat; the two still add up to a warm colour",
+  "result": "PASS",
+  "note": "{'both': [247, 84, 0], 'one': [245, 83, 0], 'odd': False}"
+ },
+ {
+  "what": "saved see-through it is there; the key colour offered is not a warm one",
+  "result": "PASS",
+  "note": "{'c': [247, 87, 0, 245], 'key': 'blue'}"
+ },
+ {
+  "what": "finger mode: pressed and held without moving, it climbs by itself to white",
+  "result": "PASS",
+  "note": "[[119, 0, 0], [245, 169, 0], [245, 234, 182], [245, 234, 215]]"
+ },
+ {
+  "what": "finger mode: and spreads as it climbs",
+  "result": "PASS",
+  "note": "[31, 42, 47, 50] story px"
+ },
+ {
+  "what": "finger mode: at the end of a line, held, the heat gathers at the tip",
+  "result": "PASS",
+  "note": "tip [245, 234, 193], a little before it [245, 225, 80]"
+ },
+ {
+  "what": "pen mode: pressed and held without moving, it climbs by itself to white",
+  "result": "PASS",
+  "note": "[[245, 43, 0], [245, 206, 31], [245, 234, 193], [245, 234, 215]]"
+ },
+ {
+  "what": "pen mode: and spreads as it climbs",
+  "result": "PASS",
+  "note": "[38, 43, 47, 50] story px"
+ },
+ {
+  "what": "pen mode: at the end of a line, held, the heat gathers at the tip",
+  "result": "PASS",
+  "note": "tip [245, 234, 194], a little before it [245, 226, 83]"
+ },
+ {
+  "what": "pen mode, steady all the way up: a slow line is even from end to end, no beads, no hot start",
+  "result": "PASS",
+  "note": "size, points a second, coolest and hottest: [[0.6, 100, 325, 325, 257], [0.45, 150, 301, 301, 246], [0.78, 60, 421, 424, 296], [0.78, 250, 328, 330, 250]]"
+ },
+ {
+  "what": "pen mode: stopped in the middle of a slow line, only the tip heats, not a spot behind it",
+  "result": "PASS",
+  "note": "[325, 325, 607]"
+ },
+ {
+  "what": "a held hand is never quite still, and it climbs all the same",
+  "result": "PASS",
+  "note": "[325, 325, 694]"
+ },
+ {
+  "what": "pen mode: his hand comes to rest while the pen is held: the burn stays, and the hand burns nothing",
+  "result": "PASS",
+  "note": "[1, 600]"
+ },
+ {
+  "what": "pen mode: the hand was there first, and the pen moves: the pen draws, the hand's warmth is gone at once",
+  "result": "PASS",
+  "note": "[1, 360], where the hand lies [0, 0, 0]"
+ },
+ {
+  "what": "pen mode: a resting palm warms nothing",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "two fingers still pinch, and leave no warm spot",
+  "result": "PASS",
+  "note": "[1.9333333333333336, 0]"
+ },
+ {
+  "what": "zoomed in, the line is the same size on the screen",
+  "result": "PASS",
+  "note": "[0.5172, 6.644346449427486, 1.9333333333333336]"
+ },
+ {
+  "what": "the glow pen's room offers heat, by its word",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "tapped, it is in his hand: size, softness and climb, no core, one line saying how",
+  "result": "PASS",
+  "note": "{'tool': 'heat', 'names': ['size', 'softness', 'opacity'], 'say': 'slow is hotter · hold still and it climbs', 'red': 24212, 'white': 142, 'word': True, 'core': False, 'pen': '#e46a1c'}"
+ },
+ {
+  "what": "the swash over the strings shows the climb, red to white",
+  "result": "PASS",
+  "note": "24212 red, 142 white pixels"
+ },
+ {
+  "what": "the chamber is lit like an ember while he holds it",
+  "result": "PASS",
+  "note": "#e46a1c"
+ },
+ {
+  "what": "sliding climb sets it, and leaves the glow pen's opacity alone",
+  "result": "PASS",
+  "note": "[0.99, 0.85]"
+ },
+ {
+  "what": "another pen in hand: the lamp keeps heat, with its mark on it",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "one tap on that lamp gives heat back, and says so",
+  "result": "PASS",
+  "note": "heat"
+ },
+ {
+  "what": "a colour picked while he holds heat: the glow pen, in that colour",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "the drop in the circle says draw, in its colour: so it does",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "slid round the circle: the glow pen takes the colour",
+  "result": "PASS",
+  "note": "['glow', '#00ff40']"
+ },
+ {
+  "what": "the colours opened and closed again without picking: still heat",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "another tip: the glow pen with that shape",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "and back to the line, as it was",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "the pencil keeps its seven tips",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "no page errors, no warnings from the graphics",
+  "result": "PASS",
+  "note": "[]"
+ },
+ {
+  "what": "the room at 320 x 568: every control 44 or more, none on another, every word clear",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "the room at 352 x 740: every control 44 or more, none on another, every word clear",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "the room at 375 x 667: every control 44 or more, none on another, every word clear",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "the room at 390 x 844: every control 44 or more, none on another, every word clear",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "the room at 402 x 874: every control 44 or more, none on another, every word clear",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "the room at 440 x 956: every control 44 or more, none on another, every word clear",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "the room at 874 x 402: every control 44 or more, none on another, every word clear",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "the room at 667 x 375: every control 44 or more, none on another, every word clear",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "opened again: the same picture, and heat still in his hand",
+  "result": "PASS",
+  "note": "[3458054747, 'heat', 'heat', 1, 40] / [3458054747, 'heat', 'heat', 1, 40]"
+ },
+ {
+  "what": "a piece with heat in it says so in its version",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "a line whose times were damaged is mended, not lost",
+  "result": "PASS",
+  "note": "[1, 1, 0, True]"
+ },
+ {
+  "what": "an app from before heat leaves the piece alone, and it opens here as it was",
+  "result": "PASS",
+  "note": "[0, True], 1"
+ },
+ {
+  "what": "no page errors",
+  "result": "PASS",
+  "note": "['warning [.WebGL-0x16540037d600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels', 'warning [.WebGL-0x165400376a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels', 'warning [.WebGL-0x165400376a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels']"
+ }
+]

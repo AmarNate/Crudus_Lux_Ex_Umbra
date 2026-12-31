@@ -1,6 +1,6 @@
 {
  "totals": {
-  "PASS": 47,
+  "PASS": 46,
   "FAIL": 0
  },
  "lines": [
@@ -157,7 +157,7 @@
   [
    "the guide walks every step with a shape in the pen, and gives the shape back",
    "PASS",
-   "11 of 11 steps, ball"
+   "12 of 12 steps, ball"
   ],
   [
    "it lives on its layer: the eye hides it and brings it back",
@@ -190,11 +190,6 @@
    "piece version 2"
   ],
   [
-   "an older app opened on this piece says so and never saves over it",
-   "PASS",
-   "this piece was made in a newer version"
-  ],
-  [
    "no shape in the piece any more: it is a plain piece again, for every version",
    "PASS",
    ""
@@ -207,7 +202,7 @@
   [
    "the two light pens carry the tips, no other pen does",
    "PASS",
-   "{'pencil': 7, 'glow': 7, 'mesh': 0, 'blend': 0, 'shadow': 0, 'eraser': 0}"
+   "{'pencil': 7, 'glow': 8, 'mesh': 0, 'blend': 0, 'shadow': 0, 'eraser': 0}"
   ],
   [
    "the tips at thirteen screen sizes, both pens, finger and pen mode: on the screen, 44 or more, touching nothing",

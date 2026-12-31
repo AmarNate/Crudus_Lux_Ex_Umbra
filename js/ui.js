@@ -6,8 +6,9 @@ import { Guide } from './guide.js';
 import { askMotion } from './link.js';
 import { scanCode, unlockDirect } from './scan.js';
 import { PATCHES } from './patches.js';
-import { isFlat, stringsOf, tipOf } from './shapes.js';
+import { inkOf, isFlat, lampFor, stringsOf, tipOf, tipsFor, wordOf } from './shapes.js';
 import { preview } from './swash.js';
+import { FEEL_HEAT } from './heat.js';
 import { drawPlain, hexOf, partsOf, placeAt, seatOf } from './wheel.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -274,7 +275,7 @@ export class UI {
       this.lux.endHome();
       /* a resting hand: nothing happens, the lamps stay on; nor for a second finger while a colour is slid (α0.7) */
       if (this.mixing || (this.pen && isPalm(e))) return;
-      if (this.pen) this.handGivesWay(e);         /* α0.4.3: a hand resting since before never holds the pen up */
+      if (this.pen && this.handGivesWay(e)) return;         /* α0.4.3: a hand resting since before never holds the pen up */
       if (e.pointerType === 'touch' && this.pinchDown(e)) return;   /* a second finger: the pinch (α0.4.2) */
       if (this.mode === 'scoop') { this.scoopDown(e, map); return; }
       if (this.mode !== 'rest') { this.setMode('rest'); return; }
@@ -461,6 +462,8 @@ export class UI {
     this.calm = this.steadyFor(app.piece.tool);
     const first = this.calm ? this.calm.push(x, y, e.timeStamp)[0] : [x, y, e.timeStamp];
     app.startStroke(first[0], first[1], first[2]);
+    this.stood = [x, y];
+    this.wide = e.width || 0;
     this.lineAt = e.timeStamp;
     this.from = [e.clientX, e.clientY];
     this.travel = 0;
@@ -490,13 +493,21 @@ export class UI {
   /* pen mode (α0.4.3, his test, 21 Dec: "half the time it doesn't register the pen"): a contact that has sat still since
      it landed is the hand resting, not the pen. When another contact lands, the resting one's dot is taken back, it is
      never counted for a pinch, and the new contact draws. It is kept in mind: if it was the pen after all, it wakes. */
+  /* With the heat pen, holding still is drawing (α1.0): the one that lands is set aside instead, unless it is the smaller of the two.
+     Whichever moves is still the pen (wake). True when the one that landed is set aside */
   handGivesWay(e) {
-    if (this.pid === undefined || this.pid === e.pointerId || !this.resting(e.timeStamp)) return;
+    if (this.pid === undefined || this.pid === e.pointerId || !this.resting(e.timeStamp)) return false;
+    if (this.app.live && this.app.live.tool === 'heat' && (e.width || 0) >= this.wide) {
+      this.restId = e.pointerId;
+      this.restFrom = [e.clientX, e.clientY];
+      return true;
+    }
     const id = this.pid, from = this.from;
     this.touches.delete(id);
     this.takeBack();
     this.restId = id;
     this.restFrom = from;
+    return false;
   }
 
   /* the contact set aside as a hand starts to move (pen mode, α0.4.3): it was the pen pausing, and the new contact is the
@@ -548,8 +559,18 @@ export class UI {
     return new Steady(v, W / this.frame.sw / this.view.z);   /* zoomed in, a screen point is fewer story pixels (α0.4.2) */
   }
 
+  /* where the hand is and since when (α1.0): the heat pen climbs while it is still. A held finger is never quite still, so it has moved
+     only once it is further than FEEL_HEAT.move from where it last was */
+  feel(x, y, t) {
+    const per = W / this.frame.sw / this.view.z, at = this.stood;
+    if (at && Math.hypot(x - at[0], y - at[1]) < FEEL_HEAT.move * per) return;
+    if (at) this.app.heatMoves(t);
+    this.stood = [x, y];
+  }
+
   /* one point of the line: straight to the stroke, or through steady first */
   lay(x, y, t) {
+    this.feel(x, y, t);
     const pts = this.calm ? this.calm.push(x, y, t) : [[x, y, t]];
     for (const q of pts) this.app.addPoint(q[0], q[1], q[2]);
     if (this.calm) this.waitForPause();
@@ -567,11 +588,12 @@ export class UI {
   }
 
   /* the lift (α0.8): what was held back lands at the tip, and with the whole line known it settles, by a quarter of a
-     millimetre at most (DB.pen.steady.settle). The mesh keeps its path: its strands are already hung on it */
+     millimetre at most (DB.pen.steady.settle). The mesh keeps its path: its strands are already hung on it;
+     so does heat: it is already warm where it lies (α1.0) */
   settleLine() {
     const app = this.app;
     for (const q of this.calm.flush()) app.addPoint(q[0], q[1], q[2]);
-    if (app.live && app.live.tool !== 'mesh') app.relay(this.calm.whole());
+    if (app.live && !['mesh', 'heat'].includes(app.live.tool)) app.relay(this.calm.whole());
   }
 
   /* a line begun by a hand is taken back, as if it never started */
@@ -615,7 +637,11 @@ export class UI {
   scoopUp(e, lifted) {
     this.scooping = undefined;
     const pt = this.scoopPt; this.scoopPt = null;
-    if (lifted && pt) { this.app.piece.color = pt.c; this.scooped = pt.c; this.app.scheduleSave(); }
+    if (lifted && pt) {
+      this.takeColour(pt.c);
+      this.scooped = pt.c;
+      this.app.scheduleSave();
+    }
     this.setMode('rest');
     this.app.request();
   }
@@ -783,7 +809,7 @@ export class UI {
     this.defs = el('defs', {}, svg);
     this.glow('gTight', 2.2, 0.9); this.glow('gWide', 7, 0.55); this.glow('gSoft', 1.2, 0.6);
     this.grainFilter();
-    const app = this.app, p = app.piece, c = p.color;
+    const app = this.app, p = app.piece, c = inkOf(p);
     const penLamp = darkest(c) ? DB.lamp.catch : lampOf(c);
     document.documentElement.style.setProperty('--pen', penLamp);
     document.documentElement.style.setProperty('--pen-text', lampOf(mix(penLamp, '#ffffff', 0.45)));
@@ -822,7 +848,7 @@ export class UI {
      Shadow climbing over the drawing: all the way behind a pen's strings and the guide, just past the outer arc behind the
      colours */
   light() {
-    const c = this.app.piece.color, m = this.mode, black = darkest(c), whole = this.core.y - this.vt + 160;
+    const c = inkOf(this.app.piece), m = this.mode, black = darkest(c), whole = this.core.y - this.vt + 160;
     const over = this.scene.wheel && !this.land ? this.core.y - this.scene.wheel.head + 90 : 330;      /* past the circle (α0.7) */
     const veil = m === 'strings' || m === 'guide' ? 1 : m === 'colours' || m === 'ramp' ? Math.min(1, over / whole) : 0;
     const hidden = this.lowered && m === 'rest' && !(this.guide && this.guide.tour);
@@ -854,7 +880,7 @@ export class UI {
     const p = this.app.piece;
     const shelfOp = m === 'rest' ? 1 : m === 'strings' ? 0.16 : m === 'colours' ? 0.18 : m === 'ramp' ? 0.12 : m === 'scoop' ? 0.1 : 0.25;
     const shelf = el('g', { opacity: shelfOp }, basin);
-    for (const t of this.tools) this.tool(t, t.id === p.tool, c, shelf, m === 'rest' || m === 'layers' || m === 'save' || m === 'guide');
+    for (const t of this.tools) this.tool(t, t.id === lampFor(p.tool), c, shelf, m === 'rest' || m === 'layers' || m === 'save' || m === 'guide');
     this.shelfEdge(c, m);
     this.rimLamps(m);
     if (m === 'colours' || m === 'ramp') this.colours();
@@ -870,7 +896,7 @@ export class UI {
     const low = this.lowered, x = this.core.x;
     /* just under the seam's crest, so the drawing above stays black */
     const y = low ? this.vb - DB.lever.low : this.edgeY() + DB.lever.drop;
-    const lampC = this.app.piece.color === '#000000' ? DB.lamp.dim : lampOf(this.app.piece.color);
+    const ink = inkOf(this.app.piece), lampC = ink === '#000000' ? DB.lamp.dim : lampOf(ink);
     const g = el('g', { 'data-hit': 'lever', 'aria-label': low ? 'bring the basin back' : 'pull the basin down' }, this.svg);
     el('rect', { x: x - DB.lever.w / 2, y: y - 1.5, width: DB.lever.w, height: 3, rx: 1.5, fill: lampOf(mix(lampC, '#ffffff', 0.3)), filter: 'url(#gTight)' }, g);
     /* its touch box reaches up over the crest (the drawing's side) and stops where the lamps' reach begins; lowered it
@@ -985,7 +1011,7 @@ export class UI {
 
   /* the two bands outside the story frame: the basin's floor and the chamber's ceiling */
   depth() {
-    const X = DB.realLux, f = this.frame, c = this.app.piece.color;
+    const X = DB.realLux, f = this.frame, c = inkOf(this.app.piece);
     const tint = c === '#000000' ? DB.lamp.dim : lampOf(c);
     const lowY = f.y + f.h;
     if (this.vh - lowY > 2 && !this.lowered && !this.lux.ok) {
@@ -1105,15 +1131,37 @@ export class UI {
     } else {
       el('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: paint, 'stroke-width': 1.4, 'stroke-dasharray': '2.5 3', filter: f }, g);
     }
-    const tip = tipOf(t.id, this.app.settings(t.id));
+    const own = this.app.settings(t.id), tip = own.guest || tipOf(t.id, own);
     if (tip) this.tipMark(tip, x + 9, y - 10, 4.6, paint, g);       /* the lamp shows it holds a shape (α0.5) */
     if (live) {
       const hit = el('circle', { cx: x, cy: y, r: DB.shelf.target / 2 / DB.shelf.scale, fill: 'transparent', 'data-hit': 'tool-' + t.id }, g);
       this.press(hit,
-        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.mode = 'rest'; this.showNote(penName(this.app.piece), 'shelf'); },
-        () => { this.app.piece.tool = t.id; this.app.scheduleSave(); this.setMode('strings'); },
+        () => {
+          this.takePen(t.id);
+          this.mode = 'rest';
+          this.showNote(penName(this.app.piece), 'shelf');
+        },
+        () => {
+          this.takePen(t.id);
+          this.setMode('strings');
+        },
         true);
     }
+  }
+
+  /* the pen on a lamp into his hand: the guest that was last used there, or the lamp's own (α1.0) */
+  takePen(lamp) {
+    this.app.piece.tool = this.app.settings(lamp).guest || lamp;
+    this.app.scheduleSave();
+  }
+
+  /* a colour for the pen in hand. The heat pen has none: asking for one puts the glow pen back in his hand (α1.0) */
+  takeColour(c) {
+    const p = this.app.piece, lamp = lampFor(p.tool);
+    p.color = c;
+    if (lamp === p.tool) return;
+    p.tool = lamp;
+    delete p.tools[lamp].guest;
   }
 
   icon(d, x, y, colour, opts = {}, parent = this.svg) {
@@ -1227,7 +1275,7 @@ export class UI {
   layersLamp(L, paint, g, took) {
     const p = this.app.piece;
     if (!took) [-6, 0, 6].forEach((dy, i) => this.icon(`M${L.x - 10 + i * 2} ${L.y + dy} H${L.x + 10 - i * 2}`, 0, 0,
-      i === 1 ? mix(p.color === '#000000' ? DB.lamp.dim : lampOf(p.color), '#000000', 0.15) : paint, {}, g));
+      i === 1 ? mix(inkOf(p) === '#000000' ? DB.lamp.dim : lampOf(inkOf(p)), '#000000', 0.15) : paint, {}, g));
     const cnt = el('text', { x: L.x, y: L.y - (took ? 15 : 12), 'font-size': 11, fill: DB.lamp.dim, 'text-anchor': 'middle', 'font-variant-numeric': 'tabular-nums' }, g);
     cnt.textContent = String(p.layers.length);
   }
@@ -1278,21 +1326,24 @@ export class UI {
 
   /* where the room's parts stand. Upright: the swash, the tips, the strings, from the top down. Sideways: the swash and the
      tips on the left, the strings on the right */
-  room(cols, tipped) {
+  room(cols, tips) {
     const land = this.land, top = this.vt + (land ? 54 : 60), k = this.frame.sw / W;
     if (land) {
       const left = this.sl + 28, wide = 188, foot = this.vb - 90, x0 = left + wide + 50, x1 = this.vw - this.sr - 34;
-      const tall = Math.max(46, Math.min(110, foot + 40 - top - (tipped ? 108 : 0)));
+      const tall = Math.max(46, Math.min(110, foot + 40 - top - (tips ? 108 : 0)));
       return {
         swash: { x: left, y: top, w: Math.min(wide, W * k), h: tall }, tips: { x: left + 23, y: top + tall + 26, gap: 47, row: 4, down: 50 },
         x: this.spread(cols, x0, x1), head: top + 30, foot
       };
     }
-    const foot = this.edgeY() - 14, tips = tipped ? 82 : 14, free = foot - top - tips - 30;
+    /* eight tips stand in one row from 352 points wide up; on a narrower phone they stand in two (α1.0) */
+    const fits = s => (this.vw - 2 * s) / Math.max(1, tips - 1) >= 44, wish = Math.max(26, Math.min(40, this.vw * 0.08));
+    const near = fits(wish) ? wish : 22, one = fits(near), row = one ? tips : Math.ceil(tips / 2), side = one ? near : 44, gap = (this.vw - 2 * side) / Math.max(1, row - 1);
+    const foot = this.edgeY() - 14, free = foot - top - (tips ? 82 + (one ? 0 : 50) : 14) - 30;
     const len = Math.max(110, Math.min(300, free * 0.66)), tall = Math.max(56, Math.min(230, free - len));
-    const w = Math.min(this.vw - 48, this.frame.sw - 6), side = Math.max(26, Math.min(40, this.vw * 0.08));
+    const w = Math.min(this.vw - 48, this.frame.sw - 6);
     return {
-      swash: { x: (this.vw - w) / 2, y: top, w, h: tall }, tips: { x: side, y: top + tall + 22, gap: (this.vw - 2 * side) / 6, row: 7, down: 0 },
+      swash: { x: (this.vw - w) / 2, y: top, w, h: tall }, tips: { x: side, y: top + tall + 22, gap, row, down: one ? 0 : 50 },
       x: this.spread(cols, 48, this.vw - 48), head: foot - len, foot
     };
   }
@@ -1304,15 +1355,15 @@ export class UI {
   }
 
   strings() {
-    const app = this.app, tool = app.piece.tool, s = app.settings(tool), c = app.piece.color;
+    const app = this.app, tool = app.piece.tool, s = app.settings(tool), c = inkOf(app.piece);
     const lampC = (tool === 'shadow' || tool === 'eraser' || tool === 'blend' || c === '#000000') ? DB.lamp.catch : lampOf(c);
-    const names = stringsOf(tool, s, this.pen), tipped = DB.tipped.includes(tool), glow = tool === 'glow';
-    const t = this.tools.find(x => x.id === tool), R = this.room(names.length + (glow ? 1 : 0), tipped);
+    const names = stringsOf(tool, s, this.pen), tips = tipsFor(lampFor(tool)), glow = tool === 'glow';
+    const t = this.tools.find(x => x.id === lampFor(tool)), R = this.room(names.length + (glow ? 1 : 0), tips.length);
     if (!this.lux.ok) el('rect', { x: 0, y: this.vt + 48, width: this.vw, height: this.edgeY() - this.vt - 48, fill: '#020506', 'fill-opacity': 0.9 }, this.svg);
     this.scene.strings = { list: names.map((n, i) => ({ id: n, x: R.x[i], v: this.level(s, n) })), foot: R.foot, head: R.head, pen: { x: t.x, y: this.land ? R.foot : t.y - 7 }, c: lampC };
     names.forEach((name, i) => this.string(name, R, R.x[i], s, tool, lampC));
     if (glow) this.coreChip(R.x[names.length], R.head + 6, s, lampC);
-    if (tipped) this.tips(s, R.tips, lampC);
+    if (tips.length) this.tips(tips, tool === 'heat' ? 'heat' : s.tip || 'line', R.tips, lampC);
     this.showSwash(R.swash, tool, s);
   }
 
@@ -1324,7 +1375,7 @@ export class UI {
     const T = this.T(), y0 = R.foot, y1 = R.head;
     if (!this.lux.ok) this.drawnString(x, y0, y1, this.level(s, name), lampC);
     const tight = R.x.length > 1 && R.x[1] - R.x[0] < 50;                      /* the narrowest phones: the long word gives way */
-    const word = tool === 'blend' && name === 'opacity' ? 'strength' : tight && name === 'softness' ? 'soft' : name;   /* the blend's opacity is how far it melts */
+    const word = tight && name === 'softness' ? 'soft' : wordOf(tool, name);
     el('text', { x, y: y1 - 14, 'font-size': 12, fill: T.text, 'text-anchor': 'middle' }, this.svg).textContent = word;
     const hit = el('rect', { x: x - 22, y: y1 - 10, width: 44, height: (y0 - y1) + 20, fill: 'transparent', 'data-hit': 'string-' + name }, this.svg);
     hit.style.pointerEvents = 'all';
@@ -1368,40 +1419,61 @@ export class UI {
     const cv = this.swash, k = this.frame.sw / W, w = Math.min(W, Math.round(at.w / k)), high = Math.round(at.h / k);
     Object.assign(cv.style, { left: at.x + 'px', top: at.y + 'px', width: at.w + 'px', height: at.h + 'px' });
     cv.dataset.dab = tipOf(tool, s) || 'line';
-    const key = JSON.stringify([tool, s, this.app.piece.color, w, high]);
+    const c = inkOf(this.app.piece), key = JSON.stringify([tool, s, c, w, high]);
     if (this.app.live || cv.dataset.key === key) return;     /* making it borrows the buffers the line is drawn in */
     cv.dataset.key = key;
     cv.width = w;
     cv.height = high;
-    const px = this.app.r.sample(preview(tool, s, this.app.piece.color, w, high, this.app), w, high);
+    const px = this.app.r.sample(preview(tool, s, c, w, high, this.app), w, high);
     cv.getContext('2d').putImageData(new ImageData(px, w, high), 0, 0);
     this.app.request();
   }
 
   /* ---------- the tips (α0.5): what a light pen lays: a line, a thing with light on it, or a flat shape of light (α0.6) ---------- */
-  tips(s, at, lampC) {
-    const T = this.T(), now = s.tip || 'line', wide = Math.min(58, at.gap);
-    DB.tips.forEach((tip, i) => {
+  tips(list, now, at, lampC) {
+    const T = this.T(), wide = Math.min(58, at.gap, 2 * at.x);
+    list.forEach((tip, i) => {
       const x = at.x + (i % at.row) * at.gap, y = at.y + Math.floor(i / at.row) * at.down, on = tip === now;
       const c = on ? lampOf(mix(lampC, '#ffffff', 0.35)) : T.text;
       const g = el('g', { role: 'button', 'aria-label': `tip: ${isFlat(tip) ? 'flat ' : ''}${DB.tipNames[tip] || tip}`, 'aria-pressed': String(on) }, this.svg);
       if (tip === 'line') {
         el('path', { d: `M${x - 9} ${y + 6} Q${x - 2} ${y - 9} ${x + 9} ${y - 6}`, stroke: c, 'stroke-width': 2.6, 'stroke-linecap': 'round', fill: 'none', filter: on ? 'url(#gTight)' : null }, g);
-      } else this.tipMark(tip, x, y, 10, isFlat(tip) ? (on ? lampC : T.text) : this.tipLight(x, y, on ? lampC : DB.lamp.dim), g, on);
+      } else if (tip === 'heat') this.heatMark(x, y, 10, g, on);
+      else this.tipMark(tip, x, y, 10, isFlat(tip) ? (on ? lampC : T.text) : this.tipLight(x, y, on ? lampC : DB.lamp.dim), g, on);
       if (!this.land) el('text', { x, y: y + 25, 'font-size': 11, fill: c, 'text-anchor': 'middle' }, g).textContent = tip === 'eye' ? 'eye' : DB.tipNames[tip] || tip;
       const hit = el('rect', { x: x - wide / 2, y: y - 18, width: wide, height: this.land ? 45 : 48, fill: 'transparent', 'data-hit': 'tip-' + tip }, g);
-      this.press(hit, () => this.pickTip(s, tip));
+      this.press(hit, () => this.pickTip(tip));
     });
     if (this.land) return;
-    const say = now === 'line' ? 'draws where you go' : (isFlat(now) ? 'flat, like light out of focus' : 'a thing with light on it') + ' · touch, drag out, go round, lift';
-    el('text', { x: this.vw / 2, y: at.y + 45, 'font-size': 11, fill: T.head, 'text-anchor': 'middle', 'data-tip-say': '1' }, this.svg).textContent = say;
+    const lay = ' · touch, drag out, go round, lift';
+    const say = { line: 'draws where you go', heat: 'slow is hotter · hold still and it climbs' }[now]
+      || (isFlat(now) ? 'flat, like light out of focus' : 'a thing with light on it') + lay;
+    el('text', { x: this.vw / 2, y: at.y + at.down + 45, 'font-size': 11, fill: T.head, 'text-anchor': 'middle', 'data-tip-say': '1' }, this.svg).textContent = say;
   }
 
-  pickTip(s, tip) {
-    if (tip === 'line') delete s.tip;
-    else s.tip = tip;
+  pickTip(tip) {
+    const p = this.app.piece, lamp = lampFor(p.tool), s = p.tools[lamp], guest = DB.guests[tip] === lamp;
+    p.tool = guest ? tip : lamp;
+    delete s.guest;
+    delete s.tip;
+    if (guest) s.guest = tip;
+    else if (tip !== 'line') s.tip = tip;
     this.app.scheduleSave();
     this.render();
+  }
+
+  /* heat, small: three warmths one inside the other, as a thermal picture draws them. On, they are lit; off, they are teal */
+  heatMark(x, y, r, g, on) {
+    const C = on ? DB.heat.mark : [DB.lamp.off, DB.lamp.dim, DB.lamp.catch];
+    const blob = (k, dx, dy) => {
+      const a = r * k, cx = x + dx * r, cy = y + dy * r;
+      return `M${cx - a} ${cy + a * 0.1} C${cx - a} ${cy - a * 0.75} ${cx - a * 0.2} ${cy - a * 1.15} ${cx + a * 0.35} ${cy - a * 0.9}`
+        + ` C${cx + a * 1.1} ${cy - a * 0.55} ${cx + a * 1.1} ${cy + a * 0.45} ${cx + a * 0.4} ${cy + a * 0.85}`
+        + ` C${cx - a * 0.2} ${cy + a * 1.2} ${cx - a} ${cy + a * 0.8} ${cx - a} ${cy + a * 0.1} Z`;
+    };
+    el('path', { d: blob(1.12, 0, 0), fill: C[0], filter: on ? 'url(#gTight)' : 'url(#gSoft)' }, g);
+    el('path', { d: blob(0.7, 0.06, 0.12), fill: C[1] }, g);
+    el('path', { d: blob(0.34, 0.1, 0.2), fill: C[2] }, g);
   }
 
   /* light falling across a small shape from its top left, in one colour */
@@ -1416,6 +1488,10 @@ export class UI {
 
   /* a ball or a hexagon, small: on a tip's place in the strings and on the pen's lamp */
   tipMark(tip, x, y, r, paint, g, lit) {
+    if (tip === 'heat') {
+      this.heatMark(x, y, r, g, this.app.piece.tool === 'heat');
+      return;
+    }
     const f = lit ? 'url(#gTight)' : 'url(#gSoft)';
     if (isFlat(tip)) {
       this.flatMark(tip, x, y, r, paint, g, f);
@@ -1511,12 +1587,12 @@ export class UI {
         this.setMode('strings');
         return;
       }
-      p.color = c;
+      this.takeColour(c);
       this.app.scheduleSave();
       this.setMode('rest');
     };
     const ramp = c => () => this.setMode('ramp', { rampBase: c });
-    const dim = this.mode === 'ramp';
+    const dim = this.mode === 'ramp', held = p.tool === 'heat' ? null : p.color;      /* heat is none of the colours (α1.0) */
     let from = this.core;                    /* a ramp pours out of its own colour (α0.6) */
     /* α0.4.4: on a narrower phone the outer arc draws in so every dot stays on the screen, and rises so none touch; under
        360 wide the inner one draws in with it */
@@ -1524,13 +1600,13 @@ export class UI {
     const up = O.r + Math.max(0, O.rise - out) * O.lift;
     this.arc(DB.own.length, Math.min(O.inner, out * O.share), DB.ownArc.from, DB.ownArc.to).forEach((pt, i) => {
       const c = DB.own[i].c;
-      const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 13, pick(c), ramp(c), 'own-' + i, { alpha: dim && this.rampBase !== c ? 0.2 : 1 });
+      const g = this.dot(pt, c, held === c || (dim && this.rampBase === c), 13, pick(c), ramp(c), 'own-' + i, { alpha: dim && this.rampBase !== c ? 0.2 : 1 });
       if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
       if (this.rampBase === c) from = pt;
     });
     this.arc(DB.igNine.length, out, O.from, O.to, up).forEach((pt, i) => {
       const c = DB.igNine[i];
-      const g = this.dot(pt, c, p.color === c || (dim && this.rampBase === c), 12, pick(c), ramp(c), 'ig-' + i, { alpha: dim && this.rampBase !== c ? 0.2 : 1 });
+      const g = this.dot(pt, c, held === c || (dim && this.rampBase === c), 12, pick(c), ramp(c), 'ig-' + i, { alpha: dim && this.rampBase !== c ? 0.2 : 1 });
       if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
       if (this.rampBase === c) from = pt;
     });
@@ -1547,7 +1623,7 @@ export class UI {
       if (!this.lux.ok) el('path', { d: `M${sx0} ${sy} H${sx1}`, stroke: '#263c40', 'stroke-width': 1 }, this.svg);
       steps.forEach((c, i) => {
         const pt = { x: sx0 + (sx1 - sx0) * i / (steps.length - 1), y: sy };
-        this.dot(pt, c, p.color === c, i === 3 ? 16 : 13, pick(c), null, 'ramp-' + i, { fx: from.x, fy: from.y });
+        this.dot(pt, c, held === c, i === 3 ? 16 : 13, pick(c), null, 'ramp-' + i, { fx: from.x, fy: from.y });
       });
       const lab = (x, t, col) => { const e = el('text', { x, y: sy + 36, 'font-size': 11, fill: col, 'text-anchor': 'middle' }, this.svg); e.textContent = t; };
       lab(sx0, 'black', T.text); lab(sx1, 'white', T.text);
@@ -1588,7 +1664,11 @@ export class UI {
     const take = el('circle', { cx: seat.x, cy: seat.y, r: from - 1, fill: 'transparent', 'data-hit': 'wheel-take' }, this.svg);
     take.style.pointerEvents = 'all';
     /* pulled out toward the ring, the drop turns it: the beam between them asks for just that */
-    this.slides(take, turn, () => this.setMode(this.coreMode ? 'strings' : 'rest'));
+    this.slides(take, turn, () => {
+      if (!this.coreMode) this.takeColour(p.color);      /* it says draw, in that colour: so he does, also when he held heat (α1.0) */
+      this.app.scheduleSave();
+      this.setMode(this.coreMode ? 'strings' : 'rest');
+    });
     /* what the guide lights: the whole ring, the whole drop */
     [['circle', seat.r + DB.wheel.knob + 4], ['drop', seat.r * DB.wheel.drop + 4]].forEach(([name, r]) => {
       el('circle', { cx: seat.x, cy: seat.y, r, fill: 'none', 'pointer-events': 'none', 'data-tour': 'wheel-' + name }, this.svg);
@@ -1615,6 +1695,7 @@ export class UI {
     hit.addEventListener('pointerdown', e => {
       if (this.mixing) return;                 /* one finger at a time */
       const m = this.mix, was = Object.assign({}, m), before = this.coreMode ? this.app.piece.tools.glow.core : this.app.piece.color;
+      const pen = this.app.piece.tool;
       let gone = !tapped;
       const done = () => {
         const tap = !gone;
@@ -1638,6 +1719,7 @@ export class UI {
         gone = true;
         Object.assign(m, was);
         this.giveColour(before);
+        if (pen !== this.app.piece.tool) this.pickTip(pen);      /* the heat pen he held is back too */
         done();
       });
     });
@@ -1646,7 +1728,7 @@ export class UI {
   /* to the pen, or to the glow pen's core, where white is the neon (α0.4) */
   giveColour(c) {
     const p = this.app.piece, g = p.tools.glow;
-    if (!this.coreMode) p.color = c;
+    if (!this.coreMode) this.takeColour(c);
     else if (!c || c === '#ffffff') delete g.core;
     else g.core = c;
   }
@@ -2009,7 +2091,7 @@ export class UI {
   /* the link lamp, top right beside save: two halves of the <> joined by a seam; lit in the pen's colour when linked */
   linkLamp(K) {
     const st = this.app.link ? this.app.link.state : 'off';
-    const lit = st === 'linked' ? lampOf(this.app.piece.color === '#000000' ? DB.lamp.catch : this.app.piece.color) : null;
+    const lit = st === 'linked' ? lampOf(inkOf(this.app.piece) === '#000000' ? DB.lamp.catch : inkOf(this.app.piece)) : null;
     const c = lit || (this.mode === 'link' || st === 'lost' || st === 'linking' ? DB.lamp.catch : DB.lamp.dim);
     const d = `M${K.x - 11} ${K.y} L${K.x - 6} ${K.y - 5} L${K.x - 1} ${K.y} L${K.x - 6} ${K.y + 5} Z ` +
       `M${K.x + 1} ${K.y} L${K.x + 6} ${K.y - 5} L${K.x + 11} ${K.y} L${K.x + 6} ${K.y + 5} Z M${K.x - 1} ${K.y} H${K.x + 1}`;

@@ -1,15 +1,24 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α0.9';
+export const VERSION = 'α1.0';
 
 export const DB = {
   /* the piece's own version: 1, or 2 as soon as a shape is in it (α0.5), so an app from before the shapes never draws one
      wrong and saves over it */
-  piece: { plain: 1, shapes: 2, flat: 3, wet: 4 },   /* 3: a flat shape is in it (α0.6); 4: a line of the blend brush's paint (α0.9) */
+  /* 3: a flat shape is in it (α0.6); 4: a line of the blend brush's paint (α0.9); 5: heat (α1.0) */
+  piece: { plain: 1, shapes: 2, flat: 3, wet: 4, heat: 5 },
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
   layerCap: 12,                               /* the most layers ever offered; the phone's own ceiling is measured under it */
   tools: ['pencil', 'glow', 'blend', 'mesh', 'shadow', 'eraser'],   /* the blend brush: α0.4.2, his ask for a gradient between colours */
+  /* a pen without a lamp of its own (α1.0): it stands on another one's. The heat pen shares the glow pen's, the last of its tips */
+  guests: { heat: 'glow' },
+  /* the heat pen's colours (α1.0: "black, red, orange, yellow, white in the middle").
+     climb: on the way from black (0) to white (1), where each of the screen's three lights begins and where it is full.
+     top: how bright each is there. ember: how the chamber is lit while the pen is in hand.
+     mark: its own small sign, from the outside in */
+  heat: { climb: { red: [0, 0.42], green: [0.24, 0.86], blue: [0.64, 1] }, top: [1.35, 1.29, 1.19], ember: '#ff6a1c',
+    mark: ['#c2140c', '#ff8a1e', '#ffe9a8'] },
   lux: ['pencil', 'glow'],
   umbra: ['mesh', 'shadow', 'eraser'],
   shelf: {                                    /* DESIGN.md rule 6: the pens stand on the basin's slope round the Core (α0.3) */
@@ -45,6 +54,7 @@ export const DB = {
   strings: {
     pencil: ['size', 'softness', 'opacity', 'taper'],
     glow: ['size', 'softness', 'opacity', 'taper'],
+    heat: ['size', 'softness', 'opacity'],      /* its opacity is how fast it climbs, and says so */
     mesh: ['size', 'opacity', 'catch', 'taper'],
     blend: ['size', 'softness', 'opacity'],
     shadow: ['size', 'softness', 'opacity'],
@@ -91,7 +101,7 @@ export const DB = {
   nearWhite: 0.97,
   /* the pens by name, as the shelf says them for a moment when one is picked (α0.2) */
   toolNames: {
-    pencil: 'pencil', glow: 'glow pen', blend: 'blend brush', mesh: 'mesh marker', shadow: 'shadow tool', eraser: 'eraser'
+    pencil: 'pencil', glow: 'glow pen', heat: 'heat pen', blend: 'blend brush', mesh: 'mesh marker', shadow: 'shadow tool', eraser: 'eraser'
   },
   /* pen mode (α0.2), from the pen proof on his iPhone 16 Pro, 19 Dec 2026 (proof/, results in tools/pen_proof_2026-12-19.json) */
   pen: {
@@ -170,7 +180,7 @@ export const DB = {
     nameTries: 3,
     nameMs: 2000,
     darkMs: 5000,
-    speaks: 4                       /* 2: the shapes (α0.5); 3: the flat ones (α0.6); 4: the blend brush's paint (α0.9) */
+    speaks: 5                       /* 2: the shapes (α0.5); 3: the flat ones (α0.6); 4: the blend brush's paint (α0.9); 5: heat (α1.0) */
   },
   /* the PC (α0.4, statute Art. 8): a fixed 1920 x 1080 stage scaled to the window; every piece at its seat.
      frame: the story frame's height upright; wide: its width when the phone is held sideways (the frame turns with it) */
@@ -191,6 +201,8 @@ export const FEEL = {
   defaults: {
     pencil: { size: 0.467, softness: 0.0, opacity: 1.0, taper: 0.0, steady: 1.0, rim: 0.35 },
     glow:   { size: 0.529, softness: 0.45, opacity: 0.85, taper: 0.0, steady: 1.0, rim: 0.35 },
+    /* the heat pen (α1.0): opacity is how fast it climbs; its own numbers are in js/heat.js */
+    heat:   { size: 0.78, softness: 0.55, opacity: 0.5, taper: 0.0, steady: 1.0 },
     /* catch starts at zero: he raises it when the piece wants it */
     mesh:   { size: 0.749, softness: 0.0, opacity: 0.6, taper: 0.0, catch: 0.0, steady: 1.0 },
     /* the blend brush (α0.4.2, wet paint since α0.9): opacity is its strength, softness how gently its edge fades into what it

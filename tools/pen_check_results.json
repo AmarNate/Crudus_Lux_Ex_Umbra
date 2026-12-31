@@ -103,7 +103,7 @@
   [
    "half a minute of scribble in one line: the pen is never kept waiting",
    "PASS",
-   "0.10 ms a point, 0 ms on the lift (this machine)"
+   "0.07 ms a point, 0 ms on the lift (this machine)"
   ],
   [
    "the switch says which one he is in",
@@ -118,7 +118,7 @@
   [
    "an app from before: every pen left at zero goes up once, a pen he had set stays",
    "PASS",
-   "{'pencil': 1, 'glow': 0.4, 'blend': 1, 'mesh': 1, 'shadow': 1, 'eraser': 1}"
+   "{'pencil': 1, 'glow': 0.4, 'blend': 1, 'mesh': 1, 'shadow': 1, 'eraser': 1, 'heat': 1}"
   ],
   [
    "slid to zero by him, it stays there",
