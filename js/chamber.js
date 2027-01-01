@@ -34,7 +34,7 @@ const HOLD = 0.24;          /* a picked colour falls back into the Core before t
 
 const KINDS = {
   pencil: 0, glow: 1, blend: 2, mesh: 3, shadow: 4, eraser: 5, undo: 6, redo: 7, layers: 8, finger: 9, nib: 10,
-  guide: 11, tone: 12, save: 13, link: 14
+  guide: 11, tone: 12, save: 13, link: 14, photo: 15
 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -536,6 +536,7 @@ export class Chamber {
     if (this.drop.v < 0.5 * this.vh) {
       const top = this.veil.v > 0.004 ? 0 : y - S.seam.ry - 14;
       const u = this.use('floor', 0, top, this.vw, this.vh - top);
+      gl.uniform1f(u.uOver, S.photo ? 1 : 0);
       gl.uniform2f(u.uCore, S.core.x, y);
       gl.uniform2f(u.uSeam, S.seam.rx, S.seam.ry);
       gl.uniform3fv(u.uInk, this.ink);

@@ -12,6 +12,7 @@ import { Home } from './home.js';
 import { PhoneLink } from './link.js';
 import { linkIdOf } from './scan.js';
 import { FEEL_HEAT } from './heat.js';
+import { Photo } from './photo.js';
 
 const W = DB.story.w, H = DB.story.h;
 const tenth = v => Math.round(v * 10) / 10;
@@ -44,6 +45,8 @@ export const app = {
   layer(id) { return this.piece.layers.find(l => l.id === id); },
   activeLayer() { return this.layer(this.piece.active) || this.piece.layers[this.piece.layers.length - 1]; },
   bgColor() { const b = DB.backgrounds.find(x => x.id === this.piece.bg); return b ? b.c : '#000000'; },
+  /* the photo under his light as he sees it, or null (α1.1) */
+  under() { return this.photo ? this.photo.lie() : null; },
   settings(tool) { return this.piece.tools[tool || this.piece.tool]; },
 
   /* ---------- layers ---------- */
@@ -191,7 +194,7 @@ export const app = {
     const A = this.layer(spec.layer) || this.activeLayer();
     const wasHidden = !A.visible;
     if (!A.visible) A.visible = true;      /* drawing on a hidden layer shows it */
-    this.r.beginLive(this.piece.layers, this.bgColor(), A.id);
+    this.r.beginLive(this.piece.layers, this.bgColor(), A.id, this.under());
     if (this.gone) this.r.liveBox = this.gone;      /* a line taken back just now is still on the screen: painted over first (α1.0) */
     this.live = Object.assign({ k: 'stroke' }, spec, { pts: [x, y], times: [t], w: null, drawn: 0, strandsDrawn: 0, wasHidden });
     if (spec.tip) shapes.begin(this.live, this.r.radius(spec));
@@ -338,7 +341,7 @@ export const app = {
       if (s.strands && s.strands.length / 8 > s.strandsDrawn) { this.r.drawStrands(s, s.strandsDrawn); s.strandsDrawn = s.strands.length / 8; }
     }
     if (s) this.r.composeLive(s);
-    else this.r.compose(this.piece.layers, this.bgColor());
+    else this.r.compose(this.piece.layers, this.bgColor(), { photo: this.under() });
     this.gone = null;
     this.r.present();
     this.dirty = false;
@@ -400,7 +403,7 @@ export const app = {
   },
 
   /* the colour scoop: what the picture shows at a story point, as a pen colour */
-  scoopBegin() { this.r.compose(this.piece.layers, this.bgColor()); },
+  scoopBegin() { this.r.compose(this.piece.layers, this.bgColor(), { photo: this.under() }); },
   scoop(x, y) {
     const [r, g, b] = this.r.pick(x, y);
     return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -408,7 +411,8 @@ export const app = {
 
   /* ---------- export: the story picture, 1206 x 2144 PNG ---------- */
   /* backgrounds: as drawn, see-through, on black, or key colour (α0.2): the piece on black, with the bare ground
-     around it one flat colour a video editor cuts out (overKey says why the light is never mixed with the key) */
+     around it one flat colour a video editor cuts out (overKey says why the light is never mixed with the key),
+     or on the photo he drew over, as bright as it stands on his screen (α1.1) */
   picture(what, bgMode, key) {
     const p = this.piece;
     let bg = this.bgColor(), seeThrough = false;
@@ -420,6 +424,7 @@ export const app = {
     const opts = { ignoreVisibility: what !== 'whole piece' };
     if (what === 'whole piece') opts.skipSketch = true;
     if (what === 'this layer') opts.only = this.activeLayer().id;
+    if (bgMode === 'on the photo' && this.photo) opts.photo = this.photo.lie(true);
     if (what === 'sketch layer') { const sk = p.layers.find(l => l.sketch); if (!sk) return null; opts.only = sk.id; }
     this.r.compose(p.layers, bg, opts);
     const px = this.r.readPicture(seeThrough);
@@ -610,12 +615,17 @@ async function start() {
   app.link = new PhoneLink(app, { getSetting, setSetting });
   const tone = getSetting('tone', DB.defaultTone);
   app.ui = new UI(app, { lux, tone: DB.tones[tone] ? tone : DB.defaultTone, setSetting, getSetting, version: VERSION });
+  app.photo = new Photo(app);
+  app.photo.open();
   app.changed(false);
+  app.ui.render();
   linkOpened();
   window.addEventListener('hashchange', linkOpened);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) app.saveNow(true);
-    else app.keep.look();                    /* another tab may have drawn meanwhile (α0.4.4) */
+    if (document.hidden) {
+      app.saveNow(true);
+      app.photo.leaving();
+    } else app.keep.look();                    /* another tab may have drawn meanwhile (α0.4.4) */
   });
   window.addEventListener('storage', e => {
     if (e.key === 'cl.rev' && newestKnown() !== app.keep.known) app.keep.look();
@@ -623,7 +633,10 @@ async function start() {
   /* iOS can take the light away when the app sleeps; the piece is safe in its strokes, so it simply reopens */
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); app.saveNow(true); });
   canvas.addEventListener('webglcontextrestored', () => location.reload());
-  window.addEventListener('pagehide', () => app.saveNow(true));
+  window.addEventListener('pagehide', () => {
+    app.saveNow(true);
+    app.photo.leaving();
+  });
   window.__app = app;
   document.title = 'Crudus Lux <> Ex Umbra';
   document.body.dataset.ready = '1';

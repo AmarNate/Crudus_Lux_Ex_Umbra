@@ -8,6 +8,7 @@ import { spineRadius, padFor } from './web.js';
 import { VS_SHAPE, FS_SHAPE, BAKE_SHAPE } from './shapes.js';
 import { Wet } from './wet.js';
 import { Heat, reachOf } from './heat.js';
+import { PhotoLight } from './photo.js';
 
 const W = DB.story.w, H = DB.story.h;
 
@@ -326,6 +327,7 @@ export class Renderer {
     this.comp = this.target();
     this.wet = new Wet(this);     /* the blend brush's paint (α0.9) */
     this.heat = new Heat(this);   /* the heat pen (α1.0) */
+    this.photo = new PhotoLight(this);   /* the photo he draws over (α1.1) */
     this.bright = 1;
   }
 
@@ -674,10 +676,11 @@ export class Renderer {
     gl.disable(gl.BLEND);
   }
 
-  /* layers bottom to top over the background */
+  /* layers bottom to top over the background. opts.photo: the photo lying on it, as Photo.lie() tells it (α1.1) */
   compose(layers, bg, opts = {}) {
     const c = bg ? hex3(bg) : [0, 0, 0];
     this.clear(this.comp, [c[0], c[1], c[2], bg ? 1 : 0]);
+    if (opts.photo) this.photo.draw(this.comp, opts.photo);
     for (const L of layers) {
       if (!L.visible && !opts.ignoreVisibility) continue;
       if (opts.only && L.id !== opts.only) continue;
@@ -687,10 +690,11 @@ export class Renderer {
   }
 
   /* when a finger goes down: what lies under and over the layer being drawn on is set aside once */
-  beginLive(layers, bg, activeId) {
+  beginLive(layers, bg, activeId, photo) {
     if (!this.below) { this.below = this.target(); this.above = this.target(); }
     const c = bg ? hex3(bg) : [0, 0, 0];
     this.clear(this.below, [c[0], c[1], c[2], bg ? 1 : 0]);
+    if (photo) this.photo.draw(this.below, photo);
     this.clear(this.above, [0, 0, 0, 0]);
     let seen = false;
     this.liveLayer = null;

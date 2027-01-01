@@ -130,3 +130,14 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | tap another pen, then the glow pen's lamp (α1.0) | heat is still there; its name says so | heat check: the lamp lines |
 | pick a colour, slide the circle or tap its drop while holding heat (α1.0) | the glow pen, in that colour | heat check: the colour lines |
 | heat and everything else (α1.0) | undo, redo, layers, eraser, blend, shadow, the mesh catching it, zoom, saving, opening again, the PC | heat check: same, meets and kept lines; link check: heat lines |
+| tap the frame at the top, choose a photo (α1.1) | the phone's own picker; the photo lies under the drawing, whole, a little over half as bright | `tools/photo_check.py`: the first lines; **his hands** for the real picker on the iPhone |
+| one finger on the drawing while the photo's menu is open (α1.1) | moves the photo, draws nothing; a tap goes back to drawing | photo check: moving lines |
+| two fingers there (α1.1) | size it and turn it round the spot between them; near straight is straight | photo check: pinch and twist lines; **his hands** for the feel |
+| whole / fill / turn (α1.1) | all of it in / the piece covered / a quarter round; straight and in the middle again | photo check: their lines |
+| slide how much it shows (α1.1) | from barely there to as it was taken | photo check: slide lines |
+| hide / show in its menu, or hold the frame (α1.1) | the photo goes out and comes back | photo check: held lines |
+| another (α1.1) | a new photo takes its place | photo check: other photos |
+| take it away (α1.1) | gone, also after opening again | photo check: its lines |
+| save, on the photo (α1.1; offered only with a photo in) | both together as he sees them; every other way of saving is his light alone | photo check: saving lines |
+| the scoop over a photo (α1.1) | takes its colour | photo check: the scoop line |
+| a file that is no photo; a phone with no room (α1.1) | it says so; the photo he had stays / he draws over it until he closes the app | photo check: their lines |

@@ -13,12 +13,12 @@
   [
    "the home loop keeps its frames (this machine, no graphics card)",
    "PASS",
-   "52 fps, worst frame 33 ms"
+   "46 fps, worst frame 33 ms"
   ],
   [
    "the home draws the diamond (lit pixels)",
    "PASS",
-   "220567 lit"
+   "222337 lit"
   ],
   [
    "the home has no white",
@@ -28,17 +28,17 @@
   [
    "the home at 0.3 s: the Core lights first",
    "PASS",
-   "12183 lit of 220567 at rest"
+   "12422 lit of 222337 at rest"
   ],
   [
    "the home at 1.0 s: the light half is drawn",
    "PASS",
-   "89616 lit of 220567 at rest"
+   "89356 lit of 222337 at rest"
   ],
   [
    "the home at 1.9 s: the mesh weaves in",
    "PASS",
-   "213184 lit of 220567 at rest"
+   "215451 lit of 222337 at rest"
   ],
   [
    "\"draw\" takes the home away and the chamber is under the finger",
@@ -53,7 +53,7 @@
   [
    "the build carries its own version",
    "PASS",
-   "α1.0"
+   "α1.1"
   ],
   [
    "the layer ceiling is measured and shown",
@@ -143,22 +143,22 @@
   [
    "mesh: under a strand the light drops",
    "PASS",
-   "darkest strand 1% of bare"
+   "darkest strand 2% of bare"
   ],
   [
    "mesh: the web spreads across the band (not one line)",
    "PASS",
-   "48% of the band under strands"
+   "44% of the band under strands"
   ],
   [
    "mesh: strands stack darker where they cross (more than one depth of dark)",
    "PASS",
-   "darkest 0.01; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
+   "darkest 0.02; depths [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]"
   ],
   [
    "mesh: the strands are kept on the stroke",
    "PASS",
-   "244 strands"
+   "234 strands"
   ],
   [
    "mesh: undo then redo draws the very same web",
@@ -168,12 +168,12 @@
   [
    "mesh: more passes let less light through",
    "PASS",
-   "168 → 118"
+   "178 → 128"
   ],
   [
    "mesh: strands snap onto lines on another visible layer",
    "PASS",
-   "55 strands end on the pencil line"
+   "51 strands end on the pencil line"
   ],
   [
    "mesh: a hidden layer is not snapped to",
@@ -183,12 +183,12 @@
   [
    "mesh: a stroke saved before the web gets its web when it is drawn again",
    "PASS",
-   "228 strands"
+   "219 strands"
   ],
   [
    "mesh catch: strand edges catch the light they lie across",
    "PASS",
-   "173 → 205"
+   "187 → 206"
   ],
   [
    "tap the scoop: it waits for a touch on the picture",
@@ -238,7 +238,7 @@
   [
    "redo brings it back the same",
    "PASS",
-   "2339287988 / 2339287988"
+   "4154323518 / 4154323518"
   ],
   [
    "undo all the way back is an empty canvas",
@@ -526,7 +526,7 @@
    "0.54"
   ],
   [
-   "the book shows a card per room (7, with the link since α0.4) and no text pages",
+   "the book shows a card per room (8, with the link since α0.4 and the photo since α1.1) and no text pages",
    "PASS",
    ""
   ],
@@ -836,9 +836,9 @@
    ""
   ],
   [
-   "the top row keeps only what is rare: the guide, the moon, the link, save (α0.4)",
+   "the top row keeps only what is rare: the guide, the photo, the moon, the link, save (α0.4, α1.1)",
    "PASS",
-   "guide link save tone"
+   "guide link photo save tone"
   ],
   [
    "undo and redo climb the left wall, layers and the switch the right",
@@ -998,7 +998,7 @@
   [
    "the readout: frames a second is the rate while drawing (an outside clock agrees), not the pauses between quick lines",
    "PASS",
-   "readout 19, outside clock 19 a second while drawing"
+   "readout 13, outside clock 13 a second while drawing"
   ],
   [
    "the line keeps up with his finger (no lag he notices)",

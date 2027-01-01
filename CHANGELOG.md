@@ -1,5 +1,32 @@
 # Changelog
 
+## α1.1 · a photo to draw over · 1 Jan 2027
+
+What was asked (1 Jan): "can we also do the import picture stuff? Because, like, I can't draw if I can't import a pic."
+
+What the test before touching showed: α1.0 as shipped the day before, 196 pass, 0 fail, 7 his hands (its own release run; nothing changed since).
+
+What was done:
+- **A photo under the drawing** (`js/photo.js`, new). The frame at the top, across from the link, opens the phone's own picker. The photo lies under every layer as ground, like the black and the teal: no layer, no line of the history.
+- **Placed by hand:** while its menu is open, one finger on the drawing moves it, two size and turn it round the spot between them; near straight is straight. Whole, fill and a quarter turn by button. A slide says how much of it shows. Hold the frame to put it out and back.
+- **What is saved is his light alone,** in every way of saving there was. A new one, "on the photo", puts the two together as he sees them.
+- **Kept on this phone,** apart from the piece, so an older app still opens the piece. It is made no bigger than 2400 pixels first. Nothing of it goes to the PC.
+- **The scoop** takes colours out of it. **The basin's cloth** closes while it lies there, so the words on it still read.
+
+Tried and cut: the photo as a layer (it would be saved, undone and locked like one, and take one of the layers); letting the drawing step back beside the menu as it does for the others (he would place the photo on a small picture).
+
+Not touched: every pen, saving as it was, the PC, the piece's own record. With no photo in, every frame is made by the same steps as before.
+
+**The cold review** (somebody who didn't build it) found nine, all fixed, each that can be measured with a check line: the slide fell to its foot when the chamber drew itself again under his finger; with the phone full, the photo before came back at the next opening, out of place; in pen mode a hand coming to rest moved the photo; turning the phone with a finger on it made it jump; its menu unfolded at the wrong width; a new photo arriving under a finger took on the old one's place; taking it away with a finger still on it threw an error; the slide's keys left the button saying the wrong thing; a bad second pick stopped the first from being kept. Found while checking: a move right before closing the app could be lost (how it lies is now written at once).
+
+Two tabs: each keeps the photo it opened with until it opens again; the newest photo is the one that is kept.
+
+Browser guidance: searched for picking a photo, making it smaller and keeping it; nothing that fits.
+
+Checks: the photo (new, `tools/photo_check.py`) 55; every function 196 pass, 0 fail, 7 his hands; the shapes 46; the colour circle 57; sideways 38; keeping 47; the pen 28; the chamber's light 35 (one line counted the lamps, there is one more now). Owed, and run first in α1.2: the link, the blend brush and the heat pen's held lines again on a quiet machine, finger drawing pixel for pixel against α1.0.
+
+His hands: the real picker on his iPhone, and how dragging and pinching the photo feels.
+
 ## α1.0 · the heat pen · 31 Dec 2026
 
 What was asked (31 Dec): "Ooh! Okay, do the heat pen. I love it.", to this: you press and it climbs by itself, black, red, orange, yellow, white in the middle; you draw with warmth instead of colour, and never have to stop and pick anything.

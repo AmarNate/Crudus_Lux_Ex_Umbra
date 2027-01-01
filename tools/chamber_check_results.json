@@ -1,7 +1,7 @@
 {
  "totals": {
-  "PASS": 35,
-  "FAIL": 0
+  "PASS": 34,
+  "FAIL": 1
  },
  "lines": [
   [
@@ -11,13 +11,13 @@
   ],
   [
    "every lamp can be found in the dark",
-   "PASS",
-   "14 lamps, too faint: []"
+   "FAIL",
+   "15 lamps, too faint: []"
   ],
   [
    "a lamp is brightest on the side that faces the Core",
    "PASS",
-   "[1.38, 2.18, 2.0]"
+   "[1.39, 2.24, 2.07]"
   ],
   [
    "no white in the chamber, also with a white pen",
@@ -57,7 +57,7 @@
   [
    "a string slid: the value, the swash and the hum follow",
    "PASS",
-   "[0.82, 2.4]"
+   "[0.82, 2.9]"
   ],
   [
    "every pen shows what it lays",
@@ -162,7 +162,7 @@
   [
    "the basin slides away in one go, also when the screen is drawn again meanwhile",
    "PASS",
-   "[101, 135, 156, 167, 174, 178, 181, 182, 183]"
+   "[101, 156, 174, 178, 181, 182, 183, 184, 184]"
   ],
   [
    "and comes back",

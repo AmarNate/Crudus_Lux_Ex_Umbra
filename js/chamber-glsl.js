@@ -100,6 +100,7 @@ uniform float uVeil;             // the cloth climbing over the drawing while so
 uniform float uFoot;             // where the basin's foot is (it slides away with the lever)
 uniform float uTop;              // the top of the view under the phone's own bar
 uniform vec2 uPulse;             // a ring of light: how far, how strong
+uniform float uOver;             // 1 while a photo lies under it: the cloth closes, so every word on it still reads (α1.1)
 void main() {
   vec2 d = vP - uCore;
   float r = length(d);
@@ -108,7 +109,7 @@ void main() {
   float edge = clamp(inside * uSeam.y / uPx + 0.5, 0.0, 1.0);
   float reach = mix(40.0, 520.0, uWake);
   float woken = 1.0 - smoothstep(reach * 0.6, reach, r);
-  float a = edge * mix(0.5, 0.965, smoothstep(0.0, 0.42, inside)) * smoothstep(0.0, 0.25, uWake);
+  float a = edge * mix(mix(0.5, 0.88, uOver), 0.965, smoothstep(0.0, 0.42, inside)) * smoothstep(0.0, 0.25, uWake);
   /* the veil: the same cloth, climbing. Its hem is folded, never a straight line */
   float hem = uCore.y - (uCore.y - uTop + 160.0) * uVeil + 26.0 * sin(d.x * 0.021 + uTurn) * uVeil * (1.0 - uVeil) * 4.0;
   float veil = uVeil <= 0.0 ? 0.0 : smoothstep(hem - 30.0, hem + 90.0, vP.y) * 0.95 * smoothstep(0.0, 0.15, uVeil);
@@ -303,6 +304,14 @@ float halves(vec3 p) {
   float d = (abs(q.x) + abs(q.y) - 0.42) * 0.7071;
   return length(vec2(d, q.z)) - 0.075;
 }
+/* a photo (α1.1): a frame, a hill and a sun in it */
+float framed(vec3 p) {
+  float d = max(box(p, vec3(0.88, 0.7, 0.1), 0.12), -max(abs(p.x) - 0.72, abs(p.y) - 0.54));
+  float hill = max(0.66 * (abs(p.x + 0.22) + p.y - 0.06), -p.y - 0.6);
+  hill = min(hill, max(0.66 * (abs(p.x - 0.34) + p.y + 0.2), -p.y - 0.6));
+  d = min(d, max(max(hill, abs(p.x) - 0.74), abs(p.z) - 0.06));
+  return min(d, length(p - vec3(0.34, 0.2, 0.0)) - 0.13);
+}
 float map(vec3 p) {
   if (uKind == 0) return chisel(p);
   if (uKind == 1) return tube(p);
@@ -318,6 +327,7 @@ float map(vec3 p) {
   if (uKind == 11) return book(p);
   if (uKind == 12) return moon(p);
   if (uKind == 13) return falls(p);
+  if (uKind == 15) return framed(p);
   return halves(p);
 }
 vec3 turned(vec3 v) {

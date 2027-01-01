@@ -1,0 +1,277 @@
+[
+ [
+  "until he has used it, the frame at the top says what it is",
+  "PASS",
+  ""
+ ],
+ [
+  "tapped, it says what it does and offers one thing: choose a photo",
+  "PASS",
+  "a photo to draw over\nIt lies under your light while you draw"
+ ],
+ [
+  "\"choose a photo\" opens the phone's own picker, for pictures",
+  "PASS",
+  ""
+ ],
+ [
+  "the whole photo lies in the middle, upright, as dim as the slide says",
+  "PASS",
+  "[[126, 16, 16], [16, 110, 33], [66, 66, 66], [17, 22, 127], [0, 0, 0]]"
+ ],
+ [
+  "the frame is lit, and its word is gone for good",
+  "PASS",
+  ""
+ ],
+ [
+  "fill: the photo covers the whole piece",
+  "PASS",
+  "[[126, 16, 16], [16, 110, 33]]"
+ ],
+ [
+  "turn: a quarter round, still filling",
+  "PASS",
+  "[[66, 66, 66], [126, 16, 16], [16, 110, 33]]"
+ ],
+ [
+  "whole: all of it in the piece, still turned",
+  "PASS",
+  "[[18, 23, 119], [0, 0, 0]]"
+ ],
+ [
+  "four quarters and it is upright again",
+  "PASS",
+  ""
+ ],
+ [
+  "slid all the way up, the photo is as bright as it was taken",
+  "PASS",
+  "[222, 29, 29]"
+ ],
+ [
+  "slid all the way down, it is still there",
+  "PASS",
+  "0.08"
+ ],
+ [
+  "the menu drawn again under his finger: the slide goes on",
+  "PASS",
+  "[0.797608627696155, '0.7800093779306033']"
+ ],
+ [
+  "slid by keys while it is out: it shows again, and its button says so",
+  "PASS",
+  ""
+ ],
+ [
+  "pen mode: a contact that spreads into a hand puts the photo back and closes nothing",
+  "PASS",
+  "[0, 0, 'photo']"
+ ],
+ [
+  "the phone turned with a finger on the photo: no jump",
+  "PASS",
+  ""
+ ],
+ [
+  "one finger moves the photo, by as much as the finger went, and draws nothing",
+  "PASS",
+  "[99.97714213668883, 121.2317414472302]"
+ ],
+ [
+  "two fingers size it round the spot between them, and it stays straight",
+  "PASS",
+  "[1.72, 1.72]"
+ ],
+ [
+  "twisted, it turns with the fingers",
+  "PASS",
+  "0.5404196012478621"
+ ],
+ [
+  "pushed away over and over, some of it always stays in reach",
+  "PASS",
+  "114"
+ ],
+ [
+  "\"whole\" puts it back in the middle, straight",
+  "PASS",
+  ""
+ ],
+ [
+  "a tap on the drawing goes back to drawing",
+  "PASS",
+  ""
+ ],
+ [
+  "the photo stays under the line while it is drawn, the same as after",
+  "PASS",
+  "[[232, 195, 67, 115, 15, 15], [232, 195, 67, 115, 15, 15]]"
+ ],
+ [
+  "the pencil covers it, as it covers any ground",
+  "PASS",
+  "[[232, 195, 67], [232, 195, 67]]"
+ ],
+ [
+  "the scoop takes a colour out of the photo",
+  "PASS",
+  "#730f0f"
+ ],
+ [
+  "saved as drawn, on black, see-through or keyed: no photo in it",
+  "PASS",
+  "[(0, 0, 0, 255), (0, 0, 0, 255), (0, 0, 0, 0), (0, 255, 0, 255)]"
+ ],
+ [
+  "\"on the photo\" saves the two together, as he sees them",
+  "PASS",
+  "[(115, 15, 15), (232, 195, 67)]"
+ ],
+ [
+  "undo takes the line, never the photo",
+  "PASS",
+  ""
+ ],
+ [
+  "held, the frame puts the photo out",
+  "PASS",
+  "[0, 0, 0]"
+ ],
+ [
+  "held again, it is back",
+  "PASS",
+  ""
+ ],
+ [
+  "opened again: the photo is there, where and as bright as he left it",
+  "PASS",
+  "{'on': True, 'show': 0.3, 's': 1, 'x': 77, 'y': 0, 'a': 0}"
+ ],
+ [
+  "the piece itself knows nothing of it, so an older app still opens the piece",
+  "PASS",
+  "1"
+ ],
+ [
+  "put away right after moving it: the move is kept",
+  "PASS",
+  "{'on': True, 'show': 0.3, 's': 1, 'x': 5, 'y': 0, 'a': 0}"
+ ],
+ [
+  "a photo taken with the phone held sideways comes in upright",
+  "PASS",
+  "[1200, 1600]"
+ ],
+ [
+  "a wide one comes in whole",
+  "PASS",
+  "[1205.9999999999998, 904.4999999999999]"
+ ],
+ [
+  "a story-sized one fits to the pixel",
+  "PASS",
+  ""
+ ],
+ [
+  "a file that is no photo: it says so, and the photo he had stays",
+  "PASS",
+  "a photo to draw over\nthis phone can't open that file as a photo\nhow much it shows\ndrag it, pinch it, twist it into place"
+ ],
+ [
+  "\"take it away\": gone from the piece",
+  "PASS",
+  ""
+ ],
+ [
+  "and gone after opening again",
+  "PASS",
+  ""
+ ],
+ [
+  "with no photo, save doesn't offer it",
+  "PASS",
+  ""
+ ],
+ [
+  "held with no photo in, the frame opens its menu",
+  "PASS",
+  ""
+ ],
+ [
+  "no room to keep it: he can still draw over it, and it says it goes",
+  "PASS",
+  "a photo to draw over\nno room to keep it: it goes when you close the app\nhow much it shows\ndrag it, pinch it, t"
+ ],
+ [
+  "and then nothing of it stays behind",
+  "PASS",
+  "False"
+ ],
+ [
+  "no page errors",
+  "PASS",
+  "[]"
+ ],
+ [
+  "its menu at 320 x 568: every control 44 tall, in reach, no word cut",
+  "PASS",
+  "[[], False, 36]"
+ ],
+ [
+  "the top row at 320 x 568: no lamp on another",
+  "PASS",
+  ""
+ ],
+ [
+  "its menu at 375 x 667: every control 44 tall, in reach, no word cut",
+  "PASS",
+  "[[], False, 31]"
+ ],
+ [
+  "the top row at 375 x 667: no lamp on another",
+  "PASS",
+  ""
+ ],
+ [
+  "its menu at 402 x 874: every control 44 tall, in reach, no word cut",
+  "PASS",
+  "[[], False, 23]"
+ ],
+ [
+  "the top row at 402 x 874: no lamp on another",
+  "PASS",
+  ""
+ ],
+ [
+  "its menu at 440 x 956: every control 44 tall, in reach, no word cut",
+  "PASS",
+  "[[], False, 22]"
+ ],
+ [
+  "the top row at 440 x 956: no lamp on another",
+  "PASS",
+  ""
+ ],
+ [
+  "its menu at 874 x 402: every control 44 tall, in reach, no word cut",
+  "PASS",
+  "[[], True, 12]"
+ ],
+ [
+  "the top row at 874 x 402: no lamp on another",
+  "PASS",
+  ""
+ ],
+ [
+  "its menu at 667 x 375: every control 44 tall, in reach, no word cut",
+  "PASS",
+  "[[], True, 15]"
+ ],
+ [
+  "the top row at 667 x 375: no lamp on another",
+  "PASS",
+  ""
+ ]
+]

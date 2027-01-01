@@ -96,6 +96,7 @@ export class UI {
 
   /* the phone is turned while a line is down (α0.4.4): the line ends where it was, instead of shooting across the piece */
   turnEnds(turned) {
+    if (this.app.photo && (turned || window.innerWidth !== this.vw)) this.app.photo.letGo();
     if (this.pid === undefined || !(turned || window.innerWidth !== this.vw)) return;
     const id = this.pid;
     if (this.calm) this.settleLine();
@@ -228,6 +229,7 @@ export class UI {
 
   setMode(m, extra) {
     this.mode = m;
+    if (m !== 'photo' && this.app.photo) this.app.photo.letGo();
     if (m === 'scoop') this.stepBack(false, true);
     if (m !== 'colours') this.mix = null;                         /* the circle starts from the colour in hand each time (α0.7) */
     if (m !== 'colours' && m !== 'ramp') this.coreMode = false;   /* the core's colours close with the fan (α0.4) */
@@ -275,6 +277,10 @@ export class UI {
       this.lux.endHome();
       /* a resting hand: nothing happens, the lamps stay on; nor for a second finger while a colour is slid (α0.7) */
       if (this.mixing || (this.pen && isPalm(e))) return;
+      if (this.mode === 'photo') {                          /* its menu open, the hand places the photo (α1.1) */
+        app.photo.down(e);
+        return;
+      }
       if (this.pen && this.handGivesWay(e)) return;         /* α0.4.3: a hand resting since before never holds the pen up */
       if (e.pointerType === 'touch' && this.pinchDown(e)) return;   /* a second finger: the pinch (α0.4.2) */
       if (this.mode === 'scoop') { this.scoopDown(e, map); return; }
@@ -282,6 +288,7 @@ export class UI {
       this.beginLine(e);
     });
     c.addEventListener('pointermove', e => {
+      if (app.photo && app.photo.move(e)) return;
       if (this.heldMove(e)) return;
       if (this.pinch) {
         e.preventDefault();
@@ -304,6 +311,7 @@ export class UI {
       app.request();
     });
     const end = lifted => e => {
+      if (app.photo && app.photo.up(e, lifted)) return;
       this.touches.delete(e.pointerId);
       if (this.pinch || this.pinchRest === e.pointerId) {
         this.pinchUp(e);
@@ -373,6 +381,7 @@ export class UI {
     x = Math.max(0, Math.min(W - W / z, x));
     y = Math.max(0, Math.min(H - H / z, y));
     this.view = { z, x, y };
+    if (this.app.photo) this.app.photo.letGo();
     this.app.zoom = z;
     this.app.r.view = this.view;
     this.app.request();
@@ -853,7 +862,7 @@ export class UI {
     const veil = m === 'strings' || m === 'guide' ? 1 : m === 'colours' || m === 'ramp' ? Math.min(1, over / whole) : 0;
     const hidden = this.lowered && m === 'rest' && !(this.guide && this.guide.tour);
     this.lux.set(Object.assign(this.scene, {
-      vw: this.vw, vh: this.vh, top: this.vt, seam: this.basin, veil, sliding: !!this.mixing,
+      vw: this.vw, vh: this.vh, top: this.vt, seam: this.basin, veil, photo: !!this.app.under(), sliding: !!this.mixing,
       ink: black ? DB.lamp.catch : lampOf(c), dark: black,
       core: { x: this.core.x, y: this.core.y, r: m === 'colours' || m === 'ramp' ? 12 : 9 },
       drop: this.sliding ? this.sliding + 10 : hidden ? this.vh - this.edgeY() + 30 : 0
@@ -1172,12 +1181,13 @@ export class UI {
   top() {
     const ty = this.vt + 30, vw = this.vw, off = DB.lamp.dim;
     const b = { x: this.sl + 30, y: ty }, M = { x: vw / 2, y: ty };
-    const S = { x: vw - this.sr - 30, y: ty }, K = { x: vw - this.sr - 82, y: ty };
+    const S = { x: vw - this.sr - 30, y: ty }, K = { x: vw - this.sr - 82, y: ty }, F = { x: this.sl + 82, y: ty };
     const calm = this.mode === 'strings' || this.mode === 'colours' || this.mode === 'ramp' ? 0.4 : 1;
     this.lamp('guide', 'guide', b, 13, { vary: this.mode === 'guide' ? 1 : 0, alpha: calm });
     this.lamp('save', 'save', S, 13, { vary: this.mode === 'save' ? 0.6 : 0, alpha: calm });
     if (!this.lamp('tone', 'tone', M, 13, { vary: this.tone === 'dusk' ? 1 : 0, alpha: calm })) this.drawnTop(b, M, S, off);
     this.linkLamp(K);
+    this.photoLamp(F, calm);
     const hits = [
       [K, 'link', () => this.setMode(this.mode === 'link' ? 'rest' : 'link')],
       [b, 'guide', () => {
@@ -1185,11 +1195,12 @@ export class UI {
         this.setMode(this.mode === 'guide' ? 'rest' : 'guide');
       }],
       [M, 'tone', () => { this.tone = this.tone === 'deep' ? 'dusk' : 'deep'; this.opts.setSetting('tone', this.tone); this.applyTone(); this.render(); }],
-      [S, 'save', () => this.openSave()]
+      [S, 'save', () => this.openSave()],
+      [F, 'photo', () => this.setMode(this.mode === 'photo' ? 'rest' : 'photo'), () => this.app.photo.toggle()]
     ];
-    for (const [pt, name, fn] of hits) {
+    for (const [pt, name, fn, held] of hits) {
       const hit = el('rect', { x: pt.x - 22, y: pt.y - 22, width: 44, height: 44, fill: 'transparent', 'data-hit': name }, this.svg);
-      this.press(hit, fn);
+      this.press(hit, fn, held);
     }
     if (this.mode !== 'rest' && this.lux.ok) return;     /* an open menu or a pen's room has the left edge to itself (α0.6) */
     /* view brightness: one seam on the left edge, dims his screen and never the file */
@@ -1221,6 +1232,18 @@ export class UI {
   }
 
   /* the book, the half moon and the save arrow drawn plain, for a screen without the chamber's light */
+  /* the photo's lamp (α1.1), a small frame: lit while the photo shows. Tap it for its menu, hold it to put the photo out and back.
+     Until he has used it once, it says what it is */
+  photoLamp(F, calm) {
+    const photo = this.app.photo, lit = !!(photo && photo.lie());
+    if (!this.lamp('photo', 'photo', F, 13, { on: lit, vary: 0, alpha: calm })) {
+      const d = `M${F.x - 10} ${F.y - 8} H${F.x + 10} V${F.y + 8} H${F.x - 10} Z M${F.x - 8} ${F.y + 6} L${F.x - 2} ${F.y - 1} L${F.x + 3} ${F.y + 4} M${F.x + 3} ${F.y - 3} h3`;
+      this.icon(d, 0, 0, lit ? 'var(--pen)' : this.mode === 'photo' ? DB.lamp.catch : DB.lamp.dim);
+    }
+    if (this.mode !== 'rest' || this.opts.getSetting('photo-met', false)) return;
+    el('text', { x: F.x, y: F.y + 32, 'font-size': 12, fill: this.T().text, 'text-anchor': 'middle', 'pointer-events': 'none', 'data-word': 'photo' }, this.svg).textContent = 'photo';
+  }
+
   drawnTop(b, M, S, off) {
     /* the book: the guide and the feedback box */
     this.icon(`M${b.x} ${b.y - 6} V${b.y + 8} M${b.x} ${b.y - 6} Q${b.x - 5} ${b.y - 9} ${b.x - 10} ${b.y - 7} V${b.y + 7} Q${b.x - 5} ${b.y + 5} ${b.x} ${b.y + 8} M${b.x} ${b.y - 6} Q${b.x + 5} ${b.y - 9} ${b.x + 10} ${b.y - 7} V${b.y + 7} Q${b.x + 5} ${b.y + 5} ${b.x} ${b.y + 8}`, 0, 0, this.mode === 'guide' ? DB.lamp.catch : off);
@@ -1751,14 +1774,15 @@ export class UI {
     this.landed();
     P.innerHTML = '';
     P.className = 'mode-' + this.mode;
+    P.classList.toggle('slim', this.land && this.mode === 'photo');
     this.shown = this.mode;
     /* the layers rise from their lamp on the basin's rim (α0.3); save and the guide hang from the top row */
-    const fromRim = this.mode === 'layers';
+    const fromRim = this.mode === 'layers', low = this.mode === 'photo' && !this.land;      /* the photo's: out of its way (α1.1) */
     const pl = this.vw - 12 - 204, seam = Math.min(this.basinY(pl), this.basinY(this.vw - 12)) - 10;
-    P.style.top = fromRim ? 'auto' : (this.vt + (this.land ? 52 : 62)) + 'px';
+    P.style.top = fromRim || low ? 'auto' : (this.vt + (this.land ? 52 : 62)) + 'px';
     P.style.right = this.land ? (12 + this.sr) + 'px' : '';
     P.style.left = this.land && P.className.match(/guide|picture/) ? (12 + this.sl) + 'px' : '';
-    P.style.bottom = fromRim ? (this.vh - seam) + 'px' : 'auto';
+    P.style.bottom = fromRim ? (this.vh - seam) + 'px' : low ? (this.vh - this.edgeY() + 12) + 'px' : 'auto';
     P.style.maxHeight = (fromRim ? seam - this.vt - 62 : this.edgeY() - 12 - this.vt - 62) + 'px';
     if (this.land) {
       /* sideways (α0.4): a menu on the right reaches down to the seam where it stands, not the seam's top in the middle */
@@ -1772,6 +1796,7 @@ export class UI {
     else if (this.mode === 'guide') this.guidePanel(P);
     else if (this.mode === 'link') this.linkPanel(P);
     else if (this.mode === 'picture') this.picturePanel(P);
+    else if (this.mode === 'photo') this.app.photo.menu(P);
     if (fromRim) P.scrollTop = P.scrollHeight;   /* the layers open at the end nearest their lamp: new layer, background */
     /* the sheets unfold one after another, the one nearest its lamp first (α0.6) */
     const kids = [...P.children];
@@ -1923,7 +1948,9 @@ export class UI {
       }
     };
     group('what', hasSketch ? ['whole piece', 'this layer', 'sketch layer'] : ['whole piece', 'this layer'], 'saveWhat');
-    group('background', ['as drawn', 'see-through', 'on black', 'key colour'], 'saveBg');
+    const photo = app.photo.here;                /* drawn over a photo, the two can be saved together (α1.1) */
+    if (this.saveBg === 'on the photo' && !photo) this.saveBg = 'as drawn';
+    group('background', ['as drawn', 'see-through', 'on black', 'key colour', ...(photo ? ['on the photo'] : [])], 'saveBg');
     if (this.saveBg === 'key colour') this.keyGroup(P);
     const sz = h('div', 'mem group', P);
     h('div', 'head', sz, 'size');
@@ -1933,7 +1960,7 @@ export class UI {
     h('span', null, go, 'save to photos');
     go.addEventListener('click', () => this.savePicture());
     /* the picture is made now, so the tap only has to open the share sheet (Safari allows that only straight from a tap) */
-    const key = [this.saveWhat, this.saveBg, this.keyId(), this.app.keep.changes, this.app.piece.bg, this.app.piece.active, this.app.piece.layers.map(l => l.id + (l.visible ? 'v' : 'h')).join('.')].join('|');
+    const key = [this.saveWhat, this.saveBg, this.keyId(), this.app.keep.changes, this.app.photo.mark(), this.app.piece.bg, this.app.piece.active, this.app.piece.layers.map(l => l.id + (l.visible ? 'v' : 'h')).join('.')].join('|');
     if (this.prepared !== key) { this.prepared = key; this.preparePicture(); }
   }
 

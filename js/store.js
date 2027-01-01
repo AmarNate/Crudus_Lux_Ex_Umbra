@@ -6,6 +6,7 @@
    - rev: the stamp of the newest save, whole or tail. A tab knows the stamp it last saw, so an old tab can tell that
      another one has saved since
    - seal: what the last whole save looked like. An app from before α0.4.4 saves without touching it, so its save is seen
+   - photo: the photo he draws over (α1.1)
    - aside-…: the original of a piece that could not be read in full (the newest three)
 
    A full disk ends a write with "abort", not "error": both are listened for. */
@@ -179,6 +180,28 @@ export async function setAside(piece) {
 export async function askToKeep() {
   /* asks the browser to keep this app's storage; home-screen apps usually get it */
   try { return navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : false; } catch (e) { return false; }
+}
+
+/* the photo he draws over (α1.1). It is no part of the piece, so it never touches its stamps. How it lies is a small setting, written
+   at once: a record here could still be on its way when the app is put away */
+const PHOTO = 'photo', LOOK = 'photo-look';
+export async function savePhoto(photo, look) {
+  await tx('readwrite', s => s.put(photo, PHOTO));
+  setSetting(LOOK, look);
+}
+/* only for the photo that is there: another tab may have brought in another one since */
+export function savePhotoLook(look) {
+  const there = getSetting(LOOK, null);
+  if (!there || there.id === look.id) setSetting(LOOK, look);
+}
+export function dropPhoto() { return tx('readwrite', s => s.delete(PHOTO)); }
+export async function loadPhoto() {
+  const photo = await tx('readonly', (s, out) => {
+    s.get(PHOTO).onsuccess = e => {
+      out.value = e.target.result;
+    };
+  });
+  return { photo, look: getSetting(LOOK, null) };
 }
 
 /* small settings (tone, feedback notes) live beside the piece */

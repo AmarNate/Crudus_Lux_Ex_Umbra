@@ -1,7 +1,7 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α1.0';
+export const VERSION = 'α1.1';
 
 export const DB = {
   /* the piece's own version: 1, or 2 as soon as a shape is in it (α0.5), so an app from before the shapes never draws one

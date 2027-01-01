@@ -3,6 +3,17 @@
 
 export const PATCHES = [
   {
+    v: 'α1.1', date: '1 Jan 2027', title: 'a photo to draw over',
+    lines: [
+      'The small frame at the top, beside the book: tap it and choose a photo. It lies under your light while you draw.',
+      'While its menu is open, drag the photo, pinch it, twist it into place. Whole shows all of it, fill covers the piece, turn goes a quarter round.',
+      'Slide how much it shows, so your light reads over it. Hold the frame to put the photo out, and hold it again to bring it back.',
+      'What you save is your light alone, as before. Want both? Save now has "on the photo", as bright as you see it.',
+      'The scoop picks colours out of the photo too.',
+      'It stays on this phone with your piece, and never goes to the PC. Undo never touches it.'
+    ]
+  },
+  {
     v: 'α1.0', date: '31 Dec 2026', title: 'the heat pen',
     lines: [
       'A pen that lays warmth instead of a colour: black, red, orange, yellow, white in the middle, like a thermal camera.',

@@ -84,6 +84,12 @@ The shelf spells the name: **Lux** on the left (the light pens), **the Core** in
    - **Never off the way**: no green, no blue, no hard step, and white heat is warm and stays under the screen's own white.
    - **It is a guest on the glow pen's lamp**, the last of its tips, with its own strings: size, softness and **climb**, how fast it heats. The lamp carries its sign, three warmths one inside the other.
    - **While he holds it the chamber is an ember** (`#ff6a1c`), so he sees which pen he has. It has no colour to pick: asking for one puts the glow pen back in his hand, in that colour.
+41. **The photo he draws over** (α1.1, 1 Jan 2027: "I can't draw if I can't import a pic"). It is **ground**, like the black and the teal: under every layer, out of the history, out of the piece.
+   - **His light alone is what gets saved.** Only "on the photo" in save puts the two together, and then exactly as he sees them.
+   - **His light reads over it.** It comes in at a little over half; a slide says how much of it shows. While it lies there the basin's cloth closes, so the words on it still read.
+   - **Placed by hand, never by numbers:** while its menu is open the drawing itself is the handle. The menu stands low, over the basin, out of the way of a face.
+   - **One lamp:** a small frame in the top row, across from the link. Tap for its menu, hold to put the photo out and back. It says "photo" until he has used it once.
+   - **It stays on the phone.** The PC shows the piece without it.
 
 ## The home and the way in (α0.6)
 

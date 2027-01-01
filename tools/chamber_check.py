@@ -58,7 +58,7 @@ def lamps(pg):
     seen = pg.evaluate("[...__lux.lamps].map(([id, m]) => [id, m.x, m.y, m.r])")
     lum = im.max(2)
     faint = [i for i, x, y, r in seen if i not in ('undo', 'redo') and lum[int(y - r):int(y + r), int(x - r):int(x + r)].max() < 70]
-    line('every lamp can be found in the dark', len(seen) == 14 and not faint, f'{len(seen)} lamps, too faint: {faint}')
+    line('every lamp can be found in the dark', len(seen) == 15 and not faint, f'{len(seen)} lamps, too faint: {faint}')
     core = pg.evaluate('__app.ui.core')
     sides = []
     for i, x, y, r in seen:

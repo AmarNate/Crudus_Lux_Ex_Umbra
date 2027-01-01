@@ -303,7 +303,7 @@ body.pad #art { opacity: 0; }
   animation: glint .6s ease-out both; animation-delay: calc(var(--i, 0) * 42ms + 160ms);
 }
 #folding, #unfolding { perspective: 900px; position: fixed; width: 204px; right: 12px; overflow: hidden; pointer-events: none; }
-:is(#folding, #unfolding):is(.mode-guide, .mode-picture) { left: 12px; right: 12px; width: auto; }
+:is(#folding, #unfolding):is(.mode-guide, .mode-picture, .mode-photo:not(.slim)) { left: 12px; right: 12px; width: auto; }
 #folding > * { transform-origin: 100% 50%; animation: fold .24s ease-in both; }
 #folding.mode-guide > * { transform-origin: 50% 0; animation-name: rise-out; }
 @keyframes unfold { from { opacity: 0; transform: translateX(26px) rotateY(-68deg); } to { opacity: 1; transform: none; } }
@@ -318,3 +318,26 @@ body.pad #art { opacity: 0; }
   #art { transition: none; }
   #swash { animation: none; }
 }
+
+/* ---------- the photo he draws over (α1.1) ---------- */
+#photo-in { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#panel.mode-photo { left: 12px; right: 12px; width: auto; }
+.photo .plain { line-height: 1.5; }
+.photo label { cursor: pointer; box-sizing: border-box; }
+.photo-word { font-size: 13px; line-height: 1.4; color: var(--pen-text, #e07aa0); padding: 2px 12px 8px; }
+.photo-show { display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 13px; color: var(--text); }
+.photo-show span { flex: none; }
+.photo-rod { position: relative; flex: 1; height: 44px; touch-action: none; cursor: pointer; }
+.photo-rod::before, .photo-rod::after { content: ''; position: absolute; left: 12px; top: 21px; height: 3px; border-radius: 2px; }
+.photo-rod::before { right: 12px; background: var(--head); opacity: .55; }
+.photo-rod::after { width: calc((100% - 24px) * var(--at)); background: var(--pen, #d12d69); }
+.photo-rod i {
+  position: absolute; z-index: 1; left: calc(12px + (100% - 24px) * var(--at)); top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, var(--pen-text, #e07aa0), var(--pen, #d12d69) 55%); box-shadow: 0 0 0 3px #000, 0 0 0 4.2px var(--catch);
+}
+.photo-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 6px 12px 12px; }
+.photo-keys .chip { display: grid; place-items: center; padding: 0 6px; }
+#panel.mode-photo.slim { left: auto; width: 204px; }
+.slim .photo-show { flex-direction: column; align-items: stretch; gap: 0; }
+.slim .photo-rod { flex: none; }
+.slim .photo-keys { grid-template-columns: repeat(2, 1fr); }

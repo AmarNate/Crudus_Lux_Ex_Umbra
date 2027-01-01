@@ -119,13 +119,26 @@ export const ROOMS = [
     ]
   },
   {
+    id: 'photo', title: 'a photo under it', open: 'photo',
+    lede: 'Bring in a photo and draw over it; your light is still all that gets saved.',
+    steps: [
+      { title: 'the frame', sel: '[data-hit="photo"]', text: 'Top left, beside the book: opens this. Once a photo is in, hold the frame to put it out, hold again to bring it back.' },
+      { title: 'choose a photo', sel: '[data-hit="photo-pick"]', text: 'From your photos, or take one now. It stays on this phone, and never goes to the PC.' },
+      {
+        title: 'put it in place', sel: '[data-tour="photo"]',
+        text: 'While this is open: drag the photo with one finger, pinch and twist it with two. Slide how much it shows. Tap the drawing and you draw again.'
+      },
+      { title: 'saving both', sel: '[data-hit="save"]', text: 'The photo stays out of the picture you save. To have it in, pick "on the photo" in save.' }
+    ]
+  },
+  {
     id: 'save', title: 'save', open: 'save',
     lede: 'The piece keeps itself on the phone; save makes the picture for your photos.',
     steps: [
       { title: 'what', sel: '[data-tour="what"]', text: 'The whole piece, only the layer you are on, or only the sketch.' },
       {
         title: 'background', sel: '[data-tour="background"]',
-        text: 'As drawn, see-through, on black, or one flat key colour a video editor can cut out (a green screen).'
+        text: 'As drawn, see-through, on black, or one flat key colour a video editor can cut out (a green screen). With a photo under it, also on the photo.'
       },
       {
         title: 'save to photos', sel: '[data-hit="save-go"]',
