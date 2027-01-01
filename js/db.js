@@ -1,13 +1,14 @@
 /* The metadata db: what must not drift. Counts, sizes, tools, colours and contracts the code reads.
    Every value here is ruled (see DESIGN.md and tools/settled.md). Tuning numbers still being played with live in FEEL. */
 
-export const VERSION = 'α1.1';
+export const VERSION = 'α1.2';
 
 export const DB = {
   /* the piece's own version: 1, or 2 as soon as a shape is in it (α0.5), so an app from before the shapes never draws one
      wrong and saves over it */
-  /* 3: a flat shape is in it (α0.6); 4: a line of the blend brush's paint (α0.9); 5: heat (α1.0) */
-  piece: { plain: 1, shapes: 2, flat: 3, wet: 4, heat: 5 },
+  /* 3: a flat shape is in it (α0.6); 4: a line of the blend brush's paint (α0.9); 5: heat (α1.0);
+     6: heat that says which one it is (α1.2) */
+  piece: { plain: 1, shapes: 2, flat: 3, wet: 4, heat: 5, hues: 6 },
   story: { w: 1206, h: 2144 },               /* the saved story picture, 9:16, the pack's own size */
   layerCap: 12,                               /* the most layers ever offered; the phone's own ceiling is measured under it */
   tools: ['pencil', 'glow', 'blend', 'mesh', 'shadow', 'eraser'],   /* the blend brush: α0.4.2, his ask for a gradient between colours */
@@ -18,7 +19,14 @@ export const DB = {
      top: how bright each is there. ember: how the chamber is lit while the pen is in hand.
      mark: its own small sign, from the outside in */
   heat: { climb: { red: [0, 0.42], green: [0.24, 0.86], blue: [0.64, 1] }, top: [1.35, 1.29, 1.19], ember: '#ff6a1c',
-    mark: ['#c2140c', '#ff8a1e', '#ffe9a8'] },
+    mark: ['#c2140c', '#ff8a1e', '#ffe9a8'],
+    /* the whole spectrum (α1.2), as a heat camera shows it: nine colours from cold to white, even steps apart. ink: the one colour
+       that stands for all of it, for the chamber's light. js/hues.js makes the same kind of way out of any colour */
+    all: {
+      way: ['#000000', '#14105a', '#243ce6', '#7828eb', '#d628aa', '#f02c28', '#ff8214', '#ffde46', '#fffaec'],
+      ink: '#b03ae0', mark: ['#2f48ea', '#f02c28', '#ffde46']
+    }
+  },
   lux: ['pencil', 'glow'],
   umbra: ['mesh', 'shadow', 'eraser'],
   shelf: {                                    /* DESIGN.md rule 6: the pens stand on the basin's slope round the Core (α0.3) */
@@ -180,7 +188,8 @@ export const DB = {
     nameTries: 3,
     nameMs: 2000,
     darkMs: 5000,
-    speaks: 5                       /* 2: the shapes (α0.5); 3: the flat ones (α0.6); 4: the blend brush's paint (α0.9); 5: heat (α1.0) */
+    /* 2: the shapes (α0.5); 3: the flat ones (α0.6); 4: the blend brush's paint (α0.9); 5: heat (α1.0); 6: its colours (α1.2) */
+    speaks: 6
   },
   /* the PC (α0.4, statute Art. 8): a fixed 1920 x 1080 stage scaled to the window; every piece at its seat.
      frame: the story frame's height upright; wide: its width when the phone is held sideways (the frame turns with it) */

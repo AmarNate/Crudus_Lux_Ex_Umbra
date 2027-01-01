@@ -67,7 +67,7 @@ export const ROOMS = [
       },
       {
         title: 'heat', sel: '[data-hit="tip-heat"]',
-        text: 'The heat pen: it lays warmth, not a colour. A quick line is red; slower, or over it again, goes to orange and yellow; held still it climbs to white in the middle. Climb says how fast.'
+        text: 'The heat pen: it lays warmth, and the warmth picks the colour, through the whole spectrum: blue, violet, red, orange, yellow, white. Slower is hotter, over it again is hotter, held still it climbs. Its colours have a wheel of their own: the spectrum, ember, or heat in any one colour.'
       },
       { title: 'the swash', sel: '[data-tour="dab"]', text: 'Laid by the pen itself, at its real size: exactly what you will get.' },
       {

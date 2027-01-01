@@ -11,6 +11,7 @@
    3. the light: what is written into the stroke buffer, and how the pencil and the glow pen lay it */
 
 import { DB, FEEL } from './db.js';
+import { heatOf, inkOfHeat } from './hues.js';
 
 const TAU = Math.PI * 2;
 const EYE = 0.5333;         /* a cat's eye: how far its two circles stand from its middle, in its own half lengths */
@@ -39,8 +40,8 @@ export const tipsFor = lamp => (DB.tipped.includes(lamp) ? DB.tips.concat(Object
 /* a string by the word he reads: the blend's opacity is how far it melts, the heat pen's how fast it climbs */
 export const wordOf = (tool, name) => (name === 'opacity' && { blend: 'strength', heat: 'climb' }[tool]) || name;
 
-/* the colour the chamber is lit in: the pen's, or an ember while the heat pen is in hand */
-export const inkOf = piece => (piece.tool === 'heat' ? DB.heat.ember : piece.color);
+/* the colour the chamber is lit in: the pen's, or the heat's while the heat pen is in hand */
+export const inkOf = piece => (piece.tool === 'heat' ? inkOfHeat(heatOf(piece.tools.heat)) : piece.color);
 
 /* the strings that do something for a pen as it is held: a shape has no tail and no waves, a flat one has a rim (α0.6) */
 export function stringsOf(tool, settings, pen) {

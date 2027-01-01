@@ -90,6 +90,12 @@ The shelf spells the name: **Lux** on the left (the light pens), **the Core** in
    - **Placed by hand, never by numbers:** while its menu is open the drawing itself is the handle. The menu stands low, over the basin, out of the way of a face.
    - **One lamp:** a small frame in the top row, across from the link. Tap for its menu, hold to put the photo out and back. It says "photo" until he has used it once.
    - **It stays on the phone.** The PC shows the piece without it.
+42. **Heat in colours** (α1.2, 1 Jan 2027: "I wanted the whole spectrum, though … the heat doesn't have to be orange only", "make a specific wheel for the heat pen"). Replaces what rule 40 says about heat's colours; how it heats stays.
+   - **Three kinds of heat** (`js/hues.js`): the whole spectrum, as a heat camera shows it, and the one it starts with; **ember**, the black-to-white through orange of α1.0; and heat in any one colour, from its own deep dark through itself to white.
+   - **Its wheel:** the drop in the middle is his heat as it burns; the ring picks one colour; the spectrum and ember stand on its two sides where the other pens have their rods. No rods, no ramps and no black: heat runs from dark to white by itself.
+   - **Picking a colour never takes the pen away.** Heat keeps its own colour, apart from the other pens'.
+   - **Heat always reads.** Over his other lights, and over a lighter ground or a photo, what is under it gives way as it gets hot.
+   - **A layer remembers its heat**, so going over it warms it on, and a spot that was erased or covered since is cold again.
 
 ## The home and the way in (α0.6)
 

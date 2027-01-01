@@ -123,12 +123,15 @@ One line per thing he presses, what it should do, and how it is proven. Every li
 | the circle, opened from the glow pen's core (α0.7) | the core takes the colour; the drop goes back to the strings; pale all the way up is the neon | wheel check: the core line |
 | hold a colour while the circle is open (α0.7) | its ramp, the circle steps aside | wheel check: the ramp line |
 | a stray tap with a small shape (α0.7) | nothing is laid; "drag out to size it" | wheel check: the speck lines |
-| hold the glow pen, tap heat (α1.0) | the heat pen is in his hand: strings size, softness and climb, one line saying how; the chamber turns to an ember | `tools/heat_check.py`: control lines, at eight screen sizes |
-| a line with the heat pen (α1.0) | warmth: quick is red, slower or over it again goes to orange, yellow, white in the middle | heat check: colour lines |
+| hold the glow pen, tap heat (α1.0) | the heat pen is in his hand: strings size, softness and climb, one line saying how; the chamber takes its colour | `tools/heat_check.py`: control lines, at eight screen sizes |
+| a line with the heat pen (α1.0) | warmth: slower or over it again is hotter, white in the middle; through the spectrum, ember or one colour (α1.2) | heat check: colour lines for each kind |
 | the heat pen held still (α1.0) | it climbs by itself to white and spreads, in finger mode and in pen mode | heat check: held lines; **his hands** for how fast it should |
 | slide climb (α1.0) | how fast it heats; all the way down it does not climb | heat check: the climb line |
 | tap another pen, then the glow pen's lamp (α1.0) | heat is still there; its name says so | heat check: the lamp lines |
-| pick a colour, slide the circle or tap its drop while holding heat (α1.0) | the glow pen, in that colour | heat check: the colour lines |
+| the colour chip beside heat's strings, or the light at the bottom while holding heat (α1.2) | heat's own circle | `tools/heat_check.py`: the circle lines |
+| spectrum / ember, beside the ring (α1.2) | that heat, back to drawing | heat check: their lines |
+| slide round the ring, or tap any colour, while holding heat (α1.2; until then it gave the glow pen back) | heat in that colour, the heat pen stays in hand, the other pens keep their colour | heat check: the ring and colour lines |
+| the scoop while holding heat (α1.2) | heat in the colour he touched | heat check: the circle lines (same way in) |
 | heat and everything else (α1.0) | undo, redo, layers, eraser, blend, shadow, the mesh catching it, zoom, saving, opening again, the PC | heat check: same, meets and kept lines; link check: heat lines |
 | tap the frame at the top, choose a photo (α1.1) | the phone's own picker; the photo lies under the drawing, whole, a little over half as bright | `tools/photo_check.py`: the first lines; **his hands** for the real picker on the iPhone |
 | one finger on the drawing while the photo's menu is open (α1.1) | moves the photo, draws nothing; a tap goes back to drawing | photo check: moving lines |

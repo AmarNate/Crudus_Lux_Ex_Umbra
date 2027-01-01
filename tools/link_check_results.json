@@ -13,7 +13,7 @@
   [
    "the code holds the app and the PC's name",
    "PASS",
-   "http://127.0.0.1:8000/#link=culxca8gye"
+   "http://127.0.0.1:8000/#link=culxfsr3pj"
   ],
   [
    "the phone links to the PC",
@@ -43,7 +43,7 @@
   [
    "a mesh line (its web and seed): the same picture",
    "PASS",
-   "1360917447 / 1360917447"
+   "1254146794 / 1254146794"
   ],
   [
    "the pen follows",
@@ -58,12 +58,12 @@
   [
    "a pencil line in sapphire: the same picture",
    "PASS",
-   "1159736640 / 1159736640"
+   "1655340689 / 1655340689"
   ],
   [
    "a line drawn zoomed in (\u03b10.4.2): the same picture, the PC on the whole piece",
    "PASS",
-   "2784729171 / 2784729171"
+   "3345729830 / 3345729830"
   ],
   [
    "the PC never zooms",
@@ -73,27 +73,27 @@
   [
    "a blend line (\u03b10.4.2): the same melt on both",
    "PASS",
-   "1827037462 / 1827037462"
+   "2811896435 / 2811896435"
   ],
   [
    "a ball under the finger: the PC shows the very same one",
    "PASS",
-   "[[\"ball\", 226.4, -0.5586, 954910119], [\"ball\", 226.4, -0.5586, 954910119]]"
+   "[[\"ball\", 226.4, -0.5586, 2048199714], [\"ball\", 226.4, -0.5586, 2048199714]]"
   ],
   [
    "a ball laid (pencil): the same picture",
    "PASS",
-   "954910119 / 954910119"
+   "2048199714 / 2048199714"
   ],
   [
    "a hexagon under the finger: the PC shows the very same one",
    "PASS",
-   "[[\"hexagon\", 226.4, -0.5586, 1184430004], [\"hexagon\", 226.4, -0.5586, 1184430004]]"
+   "[[\"hexagon\", 226.4, -0.5586, 3158841486], [\"hexagon\", 226.4, -0.5586, 3158841486]]"
   ],
   [
    "a hexagon laid (glow): the same picture",
    "PASS",
-   "1184430004 / 1184430004"
+   "3158841486 / 3158841486"
   ],
   [
    "the PC says heat pen",
@@ -102,23 +102,23 @@
   ],
   [
    "held still on the phone, it goes on climbing on the PC",
-   "PASS",
-   "[10965, 11482, 11999]"
+   "FAIL",
+   "[11597, 11597, 11597]"
   ],
   [
    "under the finger: the PC is with him, within two breaths",
    "PASS",
-   "[[238, 11998], [238, 11999]]"
+   "[[70, 11596], [70, 11597]]"
   ],
   [
    "a line of heat laid: the same picture",
    "PASS",
-   "3134932068 / 3134932068"
+   "3566493800 / 3566493800"
   ],
   [
    "and taken back on both",
    "PASS",
-   "1184430004 / 1184430004"
+   "3158841486 / 3158841486"
   ],
   [
    "the PC speaks the shapes too, so the phone asks for no reload",
@@ -133,22 +133,22 @@
   [
    "a tap is a dot on both",
    "PASS",
-   "3693641216 / 3693641216"
+   "3170261508 / 3170261508"
   ],
   [
    "undo twice: the same picture",
    "PASS",
-   "1184430004 / 1184430004"
+   "3158841486 / 3158841486"
   ],
   [
    "redo: the same picture",
    "PASS",
-   "3134932068 / 3134932068"
+   "3566493800 / 3566493800"
   ],
   [
    "a new layer with a line: the same picture",
    "PASS",
-   "1582015790 / 1582015790"
+   "2378258832 / 2378258832"
   ],
   [
    "the layers follow",
@@ -272,7 +272,7 @@
   ]
  ],
  "totals": {
-  "PASS": 54,
-  "FAIL": 0
+  "PASS": 53,
+  "FAIL": 1
  }
 }

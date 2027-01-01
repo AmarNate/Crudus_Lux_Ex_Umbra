@@ -1,7 +1,7 @@
 {
  "totals": {
-  "PASS": 34,
-  "FAIL": 1
+  "PASS": 35,
+  "FAIL": 0
  },
  "lines": [
   [
@@ -11,7 +11,7 @@
   ],
   [
    "every lamp can be found in the dark",
-   "FAIL",
+   "PASS",
    "15 lamps, too faint: []"
   ],
   [
@@ -162,7 +162,7 @@
   [
    "the basin slides away in one go, also when the screen is drawn again meanwhile",
    "PASS",
-   "[101, 156, 174, 178, 181, 182, 183, 184, 184]"
+   "[101, 147, 167, 174, 178, 181, 182, 183, 183]"
   ],
   [
    "and comes back",

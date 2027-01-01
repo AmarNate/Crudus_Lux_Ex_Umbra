@@ -1,5 +1,29 @@
 # Changelog
 
+## α1.2 · heat in colours · 1 Jan 2027
+
+What was asked (1 Jan): "Pen has one color only? If I choose anything other than orange, it goes off"; "I wanted the whole spectrum, though. You know, the heat doesn't have to be orange only"; his picture for it: Kai'Sa in the vogue moment of the FIRESTARTER video, a heat camera's colours. Then: "you can like make a specific wheel for the heat pen … but like make it have colors". The orange alone was Claude's wording in α1.0, not his.
+
+What was done:
+- **The whole spectrum** is what the heat pen starts with: black, deep blue, violet, magenta, red, orange, yellow, white (`js/hues.js`, new). **Ember** is the orange it had. And **heat in any one colour:** from that colour's own deep dark, through it, to white.
+- **Its own wheel.** The drop in the middle is the heat as it burns, the ring picks one colour, spectrum and ember stand on its two sides. His colours, Instagram's and the scoop work for it too. A chip beside its strings opens it. Picking a colour never takes the pen out of his hand, and heat keeps its own colour apart from the other pens'.
+- **A layer remembers its heat**, spot by spot: the light before it, how hot, and which heat, in half the room of a layer. So the same heat over it always goes on warming, another one crosses it clean, and an erased spot is cold again.
+- **Heat reads over anything:** what is under it gives way as it gets bright. Until now it only added, which over blue came out pink.
+- **Old lines stay.** Each line says which heat it is; one that says nothing is laid by the light of α1.0, to the last bit.
+- **Newer than the rest:** a piece with such a line is version 6; the link speaks 6.
+
+Tried and cut: reading the heat back out of the picture by its nearest colour (a blue glow read as heat, and left a red seam); remembering it without which heat it is (two white heats melted into one, with a box round it); heat as a colour of the ordinary circle with its two rods (heat runs from dark to white by itself, so they did nothing).
+
+Not touched: how it climbs, its strings, every other pen.
+
+**The cold review** (somebody who didn't build it) found six, all fixed, each that can be measured with a check line: new heat over an old hot line went cold; heat swallowed the faintest light around it with a hard edge; the memory was twice as big as it had to be, and stayed after its heat was gone; a damaged heat in the pen's settings could stop the app from opening; black from the scoop gave grey heat; without the chamber's light the ring showed a colour he hadn't picked. Found while looking: ember over the spectrum turned green.
+
+Browser guidance: nothing on colour ramps or painting in WebGL.
+
+Checks: the heat pen 89 (28 new, also against α1.0); every function 196 pass, 0 fail, 7 his hands; the photo 55; the shapes 46; the colour circle 57; the blend brush 20; the chamber's light 35; sideways 38; the pen 28; the link when things go wrong 33; finger drawing pixel for pixel against α1.0. The link 53 of 54: "held still, it goes on climbing on the PC" failed because the test machine, drawing both screens without a graphics card, is slower than the pause after which heat stops for a phone that hung; given more patience it passes (the test says so now). Keeping 46 of 47: "full by the browser's own limit" fails the same way on α1.0 untouched, so it is the test browser; the other lines about a full phone pass. What α1.1 owed is paid with this.
+
+His hands: how the spectrum climbs under the pen on his iPhone, and whether its colours are the ones he sees in the FIRESTARTER video.
+
 ## α1.1 · a photo to draw over · 1 Jan 2027
 
 What was asked (1 Jan): "can we also do the import picture stuff? Because, like, I can't draw if I can't import a pic."

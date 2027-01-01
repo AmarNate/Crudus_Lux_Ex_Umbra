@@ -370,7 +370,12 @@ export class Renderer {
     return t;
   }
 
-  free(t) { if (!t) return; this.gl.deleteFramebuffer(t.fb); this.gl.deleteTexture(t.tex); }
+  free(t) {
+    if (!t) return;
+    this.gl.deleteFramebuffer(t.fb);
+    this.gl.deleteTexture(t.tex);
+    this.free(t.warmth);                /* what it remembers of its heat (α1.2) */
+  }
 
   clear(t, c) {
     const gl = this.gl;
@@ -378,6 +383,10 @@ export class Renderer {
     gl.viewport(0, 0, W, H);
     gl.clearColor(c[0], c[1], c[2], c[3]);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    if (t && t.warmth) {
+      this.clear(t.warmth, [0, 0, 0, 0]);
+      t.warmth.heats = [];
+    }
   }
 
   /* how many story-size layers this phone can hold, under the cap. Allocated, then freed straight away. */
@@ -552,7 +561,7 @@ export class Renderer {
       this.layWet(stroke, t);
       return;
     }
-    const gl = this.gl;
+    const gl = this.gl, landing = !under;      /* under given: a line still under the finger, shown but not laid */
     const b = this.box(stroke);
     if (['mesh', 'blend', 'heat'].includes(stroke.tool) && !under) {
       /* the strands can catch the light already on the layer: set it aside first (never read what is being written) */
@@ -564,7 +573,7 @@ export class Renderer {
       under = this.below;
     }
     if (stroke.tool === 'heat') {
-      this.heat.bake(t, under, b);
+      this.heat.bake(t, under, b, stroke.heat, landing ? t : under, landing);
       return;
     }
     gl.enable(gl.SCISSOR_TEST);

@@ -667,6 +667,7 @@ export class Chamber {
     gl.uniform4f(u.uSlide, a, b, w.head, w.foot);
     gl.uniform3f(u.uHsv, w.h, w.s, w.v);
     gl.uniform3fv(u.uCol, rgb(w.c));
+    gl.uniform2f(u.uPart, w.rods ? 1 : 0, w.aim ? 1 : 0);
     gl.uniform1f(u.uOpen, clamp(this.wheel.open.v, 0, 1));
     gl.uniform2f(u.uCore, this.scene.core.x, this.scene.core.y);
     this.quad();

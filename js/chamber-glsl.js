@@ -479,6 +479,7 @@ uniform vec3 uSize;                      // half the ring's thickness, the knob,
 uniform vec4 uSlide;                     // where the two rods stand, their head and foot
 uniform vec3 uHsv;                       // the colour in hand: its place, how vivid, how light
 uniform vec3 uCol;                       // and as it is
+uniform vec2 uPart;                      // 1 with the two rods, 1 with a colour picked on the ring: heat may have neither (α1.2)
 uniform float uOpen;
 uniform vec2 uCore;
 vec3 hsv(float h, float s, float v) {
@@ -532,19 +533,19 @@ void main() {
   vec2 aim = vec2(sin(to), -cos(to));
   float along = dot(p, aim), off = abs(dot(p, vec2(-aim.y, aim.x)));
   vec3 mine = hsv(uHsv.x, 1.0, 1.0);
-  float beam = step(0.0, along) * smoothstep(uSize.z - 2.0, uSize.z + 6.0, along) * step(along, uAt.z) * uOpen;
+  float beam = step(0.0, along) * smoothstep(uSize.z - 2.0, uSize.z + 6.0, along) * step(along, uAt.z) * uOpen * uPart.y;
   light += beam * mine * (exp(-sq(off / 1.1)) * 0.9 + exp(-off / 5.0) * 0.24);
   light = mix(light, glass(all * (0.84 + 0.24 * vein), way * (r - uAt.z) / uSize.x, L), ring);
   cover = max(cover, ring);
   /* the knob on the ring */
   vec2 k = p - aim * uAt.z;
-  float kr = length(k), K = uSize.y * uOpen + 0.01, gap = clamp(0.5 - (kr - K - 2.5) / uPx, 0.0, 1.0) * uOpen;
+  float aim_ = uOpen * uPart.y, kr = length(k), K = uSize.y * uOpen + 0.01, gap = clamp(0.5 - (kr - K - 2.5) / uPx, 0.0, 1.0) * aim_;
   light = mix(light, vec3(0.0), gap);
   cover = max(cover, gap);
-  light += mix(mine, vec3(1.0, 0.95, 0.96), 0.3) * exp(-sq((kr - K - 3.4) / 0.9)) * 0.85 * uOpen;
-  light = mix(light, glass(mine, k / K, L), clamp(0.5 - (kr - K) / uPx, 0.0, 1.0) * uOpen);
-  rod(uSlide.x, hsv(uHsv.x, clamp((uSlide.w - vP.y) / (uSlide.w - uSlide.z), 0.0, 1.0), max(uHsv.z, 0.3)), uHsv.y, L, light, cover);
-  rod(uSlide.y, hsv(uHsv.x, uHsv.y, clamp((uSlide.w - vP.y) / (uSlide.w - uSlide.z), 0.0, 1.0)), uHsv.z, L, light, cover);
+  light += mix(mine, vec3(1.0, 0.95, 0.96), 0.3) * exp(-sq((kr - K - 3.4) / 0.9)) * 0.85 * aim_;
+  light = mix(light, glass(mine, k / K, L), clamp(0.5 - (kr - K) / uPx, 0.0, 1.0) * aim_);
+  if (uPart.x > 0.5) rod(uSlide.x, hsv(uHsv.x, clamp((uSlide.w - vP.y) / (uSlide.w - uSlide.z), 0.0, 1.0), max(uHsv.z, 0.3)), uHsv.y, L, light, cover);
+  if (uPart.x > 0.5) rod(uSlide.y, hsv(uHsv.x, uHsv.y, clamp((uSlide.w - vP.y) / (uSlide.w - uSlide.z), 0.0, 1.0)), uHsv.z, L, light, cover);
   o = laid(light, cover) * smoothstep(0.0, 0.25, uOpen);
   /* the drop in the middle: his colour as the pen lays it, flat where he reads it, glass only at its edge */
   float D = uSize.z * uOpen + 0.01, dr = r / D, mid = clamp(0.5 - (r - D) / uPx, 0.0, 1.0);

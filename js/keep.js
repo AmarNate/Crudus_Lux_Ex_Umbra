@@ -8,6 +8,7 @@
    5. what the drawing screen says */
 
 import { DB, FEEL } from './db.js';
+import { isHeat } from './hues.js';
 import { loadPiece, savePiece, saveTail, setAside, key, Newer } from './store.js';
 
 const K = DB.keep;
@@ -363,6 +364,7 @@ function soundOp(op) {
   fix('w', w => nums(w) && w.length === op.pts.length / 2, null);
   fix('core', hex);
   fix('scale', num);
+  fix('heat', v => op.tool === 'heat' && isHeat(v));
   fix('wet', v => v === 1 && op.tool === 'blend');
   if (op.tool === 'heat') fix('dt', d => nums(d) && d.length === op.pts.length / 2, new Array(op.pts.length / 2).fill(0));
   fix('tip', t => DB.tips.includes(t) && t !== 'line' && DB.tipped.includes(op.tool));
@@ -415,6 +417,7 @@ function soundTools(kept) {
     const d = FEEL.defaults[t], own = Object.assign({}, d, kept && kept[t]);
     for (const k in d) if (num(d[k]) && !num(own[k])) own[k] = d[k];
     if (own.core && !hex(own.core)) delete own.core;
+    if (own.of !== undefined && !(t === 'heat' && isHeat(own.of))) delete own.of;
     if (own.guest && DB.guests[own.guest] !== t) delete own.guest;
     if (own.tip && !(DB.tipped.includes(t) && DB.tips.includes(own.tip))) delete own.tip;
     out[t] = own;

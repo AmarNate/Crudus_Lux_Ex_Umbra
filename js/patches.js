@@ -3,6 +3,17 @@
 
 export const PATCHES = [
   {
+    v: 'α1.2', date: '1 Jan 2027', title: 'heat in colours',
+    lines: [
+      'The heat pen goes through the whole spectrum now: black, deep blue, violet, magenta, red, orange, yellow, white in the middle.',
+      'It has a wheel of its own. Beside its strings, or from the light at the bottom: the spectrum on the left, ember on the right (the orange you had), and the ring gives heat in any one colour.',
+      'Your own colours and Instagram\'s work for it too. Pick one and the heat pen stays in your hand.',
+      'Heat keeps its own colour, apart from your other pens.',
+      'It reads over anything: where it gets hot, the light under it gives way.',
+      'Heat you drew before looks the way it did.'
+    ]
+  },
+  {
     v: 'α1.1', date: '1 Jan 2027', title: 'a photo to draw over',
     lines: [
       'The small frame at the top, beside the book: tap it and choose a photo. It lies under your light while you draw.',

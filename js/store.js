@@ -194,7 +194,7 @@ export function savePhotoLook(look) {
   const there = getSetting(LOOK, null);
   if (!there || there.id === look.id) setSetting(LOOK, look);
 }
-export function dropPhoto() { return tx('readwrite', s => s.delete(PHOTO)); }
+export const dropPhoto = () => tx('readwrite', s => s.delete(PHOTO));
 export async function loadPhoto() {
   const photo = await tx('readonly', (s, out) => {
     s.get(PHOTO).onsuccess = e => {

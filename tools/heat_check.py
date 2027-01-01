@@ -21,7 +21,7 @@ def line(what, ok, note=''):
 TOOLS = open(os.path.join(HERE, 'blend_check.py')).read().split('HAND = """')[1].split('"""')[0]
 HAND = TOOLS + """;(() => { const A = __app;
   /* a line of heat: each point with the milliseconds it took. frames: drawn as it goes, or all at once */
-  window.hot = (pts, ms, set = {}, o = {}) => { A.piece.tool = 'heat'; Object.assign(A.piece.tools.heat, { size: 0.78, softness: 0.55, opacity: 0.5 }, set);
+  window.hot = (pts, ms, set = {}, o = {}) => { A.piece.tool = 'heat'; Object.assign(A.piece.tools.heat, { size: 0.78, softness: 0.55, opacity: 0.5, of: 'ember' }, set);
     let t = 5000; A.mirror = true; A.startStroke(pts[0][0], pts[0][1], t); if (o.frames) A.frame(t);
     for (const p of pts.slice(1)) { A.addPoint(p[0], p[1], t += ms); if (o.frames) A.frame(t); }
     if (o.hold) return; A.endStroke(false); A.mirror = false; };
@@ -70,6 +70,97 @@ def colours(pg):
     line('climb: the same 0.6 seconds held, hotter the higher the string; all the way down it does not climb', heat(r[0]) < heat(r[1]) < heat(r[2]) and r[2][2] > 100 and r[0][1] < 12, r)
 
 
+def hues(pg):
+    """heat in colours (α1.2)"""
+    ev = pg.evaluate
+    ev("""import('./js/hues.js').then(m => { window.H = m;
+      /* how hot a light is on a way, and how far off the way it lies */
+      window.onWay = (c, of) => { const w = m.wayOf(of); let best = [0, 9]; for (let i = 0; i < 8; i++) { const e = w[i + 1].map((v, k) => v - w[i][k]), q = e.reduce((a, v) => a + v * v, 0);
+          const t = Math.min(1, Math.max(0, e.reduce((a, v, k) => a + v * (c[k] - w[i][k]), 0) / q)), d = Math.hypot(...e.map((v, k) => c[k] - w[i][k] - v * t)); if (d < best[1]) best = [(i + t) / 8, d]; } return best; };
+      window.raw = (p, x, y) => { const i = ((2143 - y) * 1206 + x) * 4; return [p[i], p[i + 1], p[i + 2], p[i + 3]]; }; })""")
+    flip = ev("""(() => { hot(ln(200, 300, 1000, 300, 30), 20, { of: 'all' }); const p = layerPx(), a = raw(p, 600, 300), b = (() => { const i = (300 * 1206 + 600) * 4; return [p[i], p[i + 1], p[i + 2], p[i + 3]]; })(); wipe(); return a[0] + a[1] + a[2] > b[0] + b[1] + b[2]; })()""")
+    if not flip: ev("window.raw = (p, x, y) => { const i = (y * 1206 + x) * 4; return [p[i], p[i + 1], p[i + 2], p[i + 3]]; }")
+    for of in ('all', 'ember', '#4a8cff', '#63b8be', '#ffffff', '#ac3827'):
+        r = ev("""of => { const out = []; for (let k = 0; k < 9; k++) { hot(ln(200, 600, 1000, 600, 40), 10, { of }); out.push(onWay(raw(layerPx(), 600, 600), of)); } const most = __app.maxChannel(); wipe(); return { out, most }; }""", of)
+        ok = all(b[0] > a[0] or b[0] > 0.98 for a, b in zip(r['out'], r['out'][1:])) and all(d < 0.01 for _, d in r['out']) and r['out'][-1][0] > 0.95
+        line(f'heat in {"the whole spectrum" if of == "all" else of}: nine passes climb its own way to white, never off it', ok, [[round(h, 2), round(d, 3)] for h, d in r['out']])
+    r = ev("""(() => { for (let k = 0; k < 4; k++) hot(ln(200, 600, 1000, 600, 40), 30, { of: 'all' }); shot(); const c = down(__app._snap, 600, 460, 600), most = __app.maxChannel(); wipe(); return { c, most }; })()""")
+    first = [next((i for i, c in enumerate(r['c']) if ok(c)), 999) for ok in (lambda c: c[2] > 90 and c[0] < 90, lambda c: c[0] > 150 and c[2] > 100, lambda c: c[0] > 200 and c[2] < 70 and c[1] < 90, lambda c: c[0] > 200 and c[1] > 150)]
+    line('the spectrum from the outside in: blue, violet and magenta, red, yellow', first == sorted(first) and first[-1] < 999 and r['most'] <= 247, f"first seen at pixel {first}, most {r['most']}")
+    jump = max(abs(a[k] - b[k]) for a, b in zip(r['c'], r['c'][1:]) for k in range(3))
+    line('no hard step between two of its colours', jump < 40, f'biggest step {jump} of 255')
+    r = ev("""(() => { const w = Array.from({ length: 90 }, (_, i) => [200 + 9 * i, 700 + 120 * Math.sin(i / 11)]), L = __app.activeLayer(), seed = Math.random; Math.random = () => 0.4; wipe();
+      hot(ln(200, 640, 1000, 760, 40), 20, { of: '#63b8be' }); hot(w, 14, { of: 'all' }, { frames: true }); hot(w, 14, { of: 'all' }, { frames: true }); const a = hash(layerPx()); __app.undo(); const none = hash(layerPx()); __app.redo(); const c = hash(layerPx());
+      __app.rebuild(L); const d = hash(layerPx()); wipe(); Math.random = seed; return { a, c, d, none }; })()""")
+    line('over other heat, frame by frame, after undo and redo, painted again: the very same picture', r['a'] == r['c'] == r['d'] != r['none'], r)
+    r = ev("""(() => { const w = Array.from({ length: 60 }, (_, i) => [220 + 12 * i, 700 + 90 * Math.sin(i / 8)]); hot(w, 16, { of: 'all' });
+      hot(w, 16, { of: 'all' }, { hold: true }); __app.frame(9000); const a = compPx(); __app.endStroke(false); __app.mirror = false; __app.frame(9010); const b = compPx(); wipe(); return far(a, b, 3); })()""")
+    line('what he sees under the finger is what lands, also over heat', r == 0, r)
+    r = ev("""(() => { pen('glow', '#4a8cff', { size: 0.8, softness: 0.45, opacity: 0.85 }, ln(200, 700, 1000, 700)); hot(ln(600, 400, 600, 1000, 40), 20, { of: 'all' }); const p = layerPx(); let most = 0, at = 0;
+      for (let y = 480; y < 920; y++) { const a = raw(p, 600, y), b = raw(p, 600, y + 1), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d > most) [most, at] = [d, y]; } const o = onWay(raw(p, 600, 700), 'all'); wipe(); return { most, at, o }; })()""")
+    line('over the glow pen: it reads as heat, with no seam where the two meet', r['most'] < 0.02 and r['o'][1] < 0.25, r)
+    r = ev("""(() => { let low = 9; for (const [a, b] of [['all', '#4a8cff'], ['#263c40', '#ffffff'], ['#ffd64a', 'all'], ['#70c050', '#d12d69']]) { const lit = of => { for (let k = 0; k < 6; k++) hot(ln(300, 700, 900, 700, 30), 30, { of }); };
+        lit(a); const p = layerPx(); hot(ln(600, 400, 600, 1000, 40), 20, { of: b }); const q = layerPx(); for (let y = 660; y < 740; y += 2) for (let x = 560; x < 640; x += 2) low = Math.min(low, Math.max(...raw(q, x, y).slice(0, 3))); wipe(); } return low; })()""")
+    line('two heats crossing leave no dark spot', r > 0.4, r)
+    r = ev("""(() => { for (let k = 0; k < 5; k++) hot(ln(300, 700, 900, 700, 40), 30, { of: 'all' }); pen('eraser', 0, { size: 0.9, softness: 0, opacity: 1 }, ln(600, 500, 600, 900)); hot(ln(300, 700, 900, 700, 40), 10, { of: 'all' }); const p = layerPx();
+      const a = onWay(raw(p, 600, 700), 'all'); wipe(); hot(ln(300, 700, 900, 700, 40), 10, { of: 'all' }); const b = onWay(raw(layerPx(), 600, 700), 'all'); wipe(); return [a, b]; })()""")
+    line('erased, a spot is cold again: the next line starts there from nothing', abs(r[0][0] - r[1][0]) < 0.01 and r[0][1] < 0.01, r)
+    r = ev("""(() => { const A = __app; hot(ln(300, 700, 900, 700, 40), 20, { of: 'all' }); const v = A.plain().v, k = A.proposeKey(), o = A.piece.ops[0]; hot(ln(600, 400, 600, 1000, 40), 20, { of: 'ember' }); const c = at(shot(), 600, 700); wipe();
+      const old = Object.assign({}, o, { heat: undefined, color: '#ff6a1c' }); A.r.paintStroke(old, A.activeLayer().t); const p = at((A._snap = null, shot()), 600, 700); A.rebuild(A.activeLayer()); return { v, k, c, p }; })()""")
+    line('the piece says it has heat in colours; the key offered with the spectrum is green; ember over it stays warm', r['v'] == 6 and r['k'] == 'green' and r['c'][0] > r['c'][1] > r['c'][2], r)
+    line('a line from before says nothing, and is ember as it was', r['p'][0] > 220 and r['p'][2] < 12, r['p'])
+    r = ev("""(() => { const A = __app, L = A.activeLayer(), q = ln(300, 700, 900, 700, 40), out = {}; for (let k = 0; k < 7; k++) hot(q, 40, { of: 'ember' }); for (const o of A.piece.ops) delete o.heat; A.rebuild(L); out.old = raw(layerPx(), 600, 700);
+      hot(q, 10, { of: 'ember' }); out.now = raw(layerPx(), 600, 700); wipe();
+      for (let k = 0; k < 4; k++) hot(q, 30, { of: 'all' }); pen('glow', '#4a8cff', { size: 0.8, softness: 0.9, opacity: 0.85 }, ln(300, 860, 900, 860)); out.lit = raw(layerPx(), 600, 712); hot(q, 10, { of: 'all' }); out.on = raw(layerPx(), 600, 712); wipe();
+      let snap = 0; pen('glow', '#4a8cff', { size: 0.8, softness: 0.9, opacity: 0.85 }, ln(600, 400, 600, 1000)); const a = layerPx(); hot(ln(300, 700, 900, 700, 40), 10, { of: 'all' }); const b = layerPx();
+      for (const x of [440, 470, 500, 530, 560]) for (let y = 560; y < 700; y++) { const d = Math.max(...[0, 1, 2].map(k => Math.abs(raw(b, x, y)[k] - raw(a, x, y)[k]))); if (d > 0) { snap = Math.max(snap, d); break; } } out.snap = snap; wipe();
+      hot(q, 10, { of: 'all' }); out.keeps = !!L.t.warmth; A.undo(); out.free = !L.t.warmth; wipe(); return out; })()""")
+    line('ember over the white heat of an old line stays white', min(r['now'][:3]) > 0.9 * min(r['old'][:3]) > 0.8, [r['old'], r['now']])
+    line('a faint light beside it since doesn\'t make hot heat cold', sum(r['on'][:3]) > 0.97 * sum(r['lit'][:3]), [r['lit'], r['on']])
+    line('at the far edge of a glow, heat begins without a step', 0 < r['snap'] < 0.006, r['snap'])
+    line('a layer without heat left on it remembers nothing', r['keeps'] and r['free'])
+    r = ev("""(() => { const A = __app; A.piece.bg = 'teal'; for (let k = 0; k < 3; k++) hot(ln(300, 700, 900, 700, 40), 30, { of: 'all' }); const a = at(shot(), 600, 700); A.piece.bg = 'black'; const b = at(shot(), 600, 700); wipe(); return [a, b]; })()""")
+    line('on a lighter ground its hot middle stays the colour it is', max(abs(x - y) for x, y in zip(*r)) < 12, r)
+
+
+def wheel(pg):
+    """the heat pen's own circle (α1.2)"""
+    ev = pg.evaluate
+    now = lambda: ev("[__app.piece.tool, __app.piece.tools.heat.of || 'all', __app.ui.mode, __app.piece.color]")
+    colour = now()[3]
+    ev("delete __app.piece.tools.heat.of; __app.ui.setMode('strings')")
+    tap(pg, 'heat-colour')
+    hits = ev("[...document.querySelectorAll('#chrome [data-hit]')].map(e => e.dataset.hit)")
+    line('the chip beside its strings opens its colours: the ring, the spectrum, ember, no rods, no black', now()[2] == 'colours' and {'wheel-ring', 'heat-all', 'heat-ember', 'own-0', 'ig-0'} <= set(hits) and not {'wheel-vivid', 'wheel-light', 'ig-1'} & set(hits), [h for h in hits if h[:4] in ('whee', 'heat')])
+    line('until he picks another one it is the whole spectrum', ev("__app.ui.scene.wheel.aim") is False and now()[1] == 'all')
+    tap(pg, 'own-0')
+    line('a colour picked: heat in that colour, and the heat pen stays in his hand', now() == ['heat', '#4a8cff', 'rest', colour], now())
+    tap(pg, 'core')
+    x, y = spot(pg, 'wheel-ring')
+    r = float(pg.locator('[data-hit="wheel-ring"]').first.get_attribute('r'))
+    pg.mouse.move(x + r, y)
+    pg.mouse.down()
+    pg.mouse.move(x + r * 0.7, y + r * 0.7, steps=4)
+    pg.mouse.up()
+    n = now()
+    line('slid round the ring: heat in that colour, the other pens keep theirs', n[0] == 'heat' and n[1] not in ('#4a8cff', 'all') and n[2] == 'colours' and n[3] == colour, n)
+    tap(pg, 'wheel-take')
+    line('the drop goes back to drawing with it', now()[:3] == ['heat', n[1], 'rest'])
+    tap(pg, 'core')
+    tap(pg, 'heat-ember')
+    line('ember is one tap away', now()[:3] == ['heat', 'ember', 'rest'])
+    tap(pg, 'core')
+    tap(pg, 'heat-all')
+    line('and so is the whole spectrum', now()[:3] == ['heat', 'all', 'rest'])
+    ev("__app.ui.takeColour('#000000')")
+    line('black scooped up is no heat: he keeps the one he had', now()[1] == 'all')
+    tap(pg, 'tool-pencil')
+    tap(pg, 'core')
+    line('the pencil\'s circle is the one it was, with its rods', pg.locator('[data-hit="wheel-vivid"]').count() == 1 and pg.locator('[data-hit="heat-all"]').count() == 0)
+    ev("__app.ui.setMode('rest')")
+    tap(pg, 'tool-glow')
+
+
 def same(pg):
     ev = pg.evaluate
     r = ev("""(() => { const w = Array.from({ length: 90 }, (_, i) => [200 + 9 * i, 700 + 120 * Math.sin(i / 11)]);
@@ -91,10 +182,10 @@ def same(pg):
 def meets(pg):
     ev = pg.evaluate
     r = ev("""(() => { pen('glow', '#4a8cff', { size: 0.7, softness: 0.45, opacity: 0.85 }, ln(600, 400, 600, 1000)); pen('pencil', '#ffd64a', { size: 0.9, softness: 0, opacity: 1 }, ln(800, 400, 800, 1000));
-      const a = layerPx(); hot(ln(300, 700, 1000, 700, 40), 20); const b = layerPx(); let less = 0, cover = 0;
+      const was = at(shot(), 640, 500), a = layerPx(); hot(ln(300, 700, 1000, 700, 40), 20); const b = layerPx(); let less = 0, cover = 0;
       for (let i = 0; i < a.length; i++) if (i % 4 < 3) less = Math.max(less, a[i] - b[i]); else cover = Math.max(cover, Math.abs(a[i] - b[i]));
-      const out = { less, cover, on: at(shot(), 640, 700), off: at(shot(), 640, 500) }; wipe(); return out; })()""")
-    line('over his other pens it only ever warms: nothing gets darker, nothing is covered', r['less'] < 0.003 and r['cover'] == 0, r)
+      const out = { less, cover, on: at(shot(), 640, 700), off: at(shot(), 640, 500), way: [onWay(raw(b, 600, 700), 'ember'), onWay(raw(b, 800, 700), 'ember')], was }; wipe(); return out; })()""")
+    line('over his other pens it reads as heat: what is under it gives way, and a little beside it nothing changed (α1.2; ember used to add to them)', all(d < 0.2 for _, d in r['way']) and r['off'] == r['was'], r)
     r = ev("""(() => { hot(ln(300, 700, 900, 700, 40), 40); const a = at(shot(), 600, 700); pen('eraser', 0, { size: 0.8, softness: 0, opacity: 1 }, ln(600, 500, 600, 900)); const b = at(shot(), 600, 700);
       __app.undo(); const c = at(shot(), 600, 700); pen('shadow', 0, { size: 0.8, softness: 0, opacity: 1 }, ln(600, 500, 600, 900)); const d = at(shot(), 600, 700); __app.undo();
       pen('blend', 0, { size: 0.9, softness: 0.7, opacity: 0.85 }, ln(600, 500, 600, 900)); const e = at(shot(), 600, 700); wipe(); return { a, b, c, d, e }; })()""")
@@ -216,11 +307,11 @@ def held(pg):
     ev('__app.ui.setView(1, 0, 0); wipe()')
 
 
-TARGETS = """(() => { const b = [...document.querySelectorAll('[data-hit^="tip-"],[data-hit^="string-"],[data-hit="core-colour"]')].map(e => [e.dataset.hit, e.getBoundingClientRect()]);
+TARGETS = """(() => { const b = [...document.querySelectorAll('[data-hit^="tip-"],[data-hit^="string-"],[data-hit="core-colour"],[data-hit="heat-colour"]')].map(e => [e.dataset.hit, e.getBoundingClientRect()]);
   const small = [], over = [], off = [];
   b.forEach(([n, r], i) => { if (r.width < 43.9 || r.height < 43.9) small.push(n); if (r.left < -0.5 || r.right > innerWidth + 0.5 || r.top < 0 || r.bottom > innerHeight) off.push(n);
     b.slice(i + 1).forEach(([m, q]) => { if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 0.6 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 0.6) over.push(n + '/' + m); }); });
-  const t = [...document.querySelectorAll('#chrome text')].filter(e => e.closest('[role=button]') || e.dataset.tipSay || ['size', 'softness', 'soft', 'climb', 'opacity', 'taper', 'steady', 'core', 'rim'].includes(e.textContent)).map(e => [e.textContent, e.getBoundingClientRect()]);
+  const t = [...document.querySelectorAll('#chrome text')].filter(e => e.closest('[role=button]') || e.dataset.tipSay || ['size', 'softness', 'soft', 'climb', 'opacity', 'taper', 'steady', 'core', 'colour', 'rim'].includes(e.textContent)).map(e => [e.textContent, e.getBoundingClientRect()]);
   const words = [];
   t.forEach(([n, r], i) => { if (r.left < 2 || r.right > innerWidth - 2) words.push(n + ' off');
     t.slice(i + 1).forEach(([m, q]) => { if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > -2 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1) words.push(n + '/' + m); }); });
@@ -272,28 +363,7 @@ def controls(pg):
     tap(pg, 'tool-glow')
     said = ev("[...document.querySelectorAll('#chrome text')].map(e => e.textContent)")
     line('one tap on that lamp gives heat back, and says so', ev('__app.piece.tool') == 'heat' and 'heat pen' in said, ev('__app.piece.tool'))
-    tap(pg, 'core')
-    tap(pg, 'own-0')
-    line('a colour picked while he holds heat: the glow pen, in that colour', ev('[__app.piece.tool, __app.piece.color, __app.piece.tools.glow.guest === undefined]') == ['glow', '#4a8cff', True])
-    back = "(() => { __app.piece.tool = 'heat'; __app.piece.tools.glow.guest = 'heat'; __app.ui.setMode('rest'); })()"
-    ev(back)
-    tap(pg, 'core')
-    tap(pg, 'wheel-take')
-    line('the drop in the circle says draw, in its colour: so it does', ev('[__app.piece.tool, __app.piece.color, __app.ui.mode]') == ['glow', '#4a8cff', 'rest'])
-    ev(back)
-    tap(pg, 'core')
-    x, y = spot(pg, 'wheel-ring')
-    r = pg.locator('[data-hit="wheel-ring"]').first.get_attribute('r')
-    pg.mouse.move(x + float(r), y)
-    pg.mouse.down()
-    pg.mouse.move(x + float(r) * 0.7, y + float(r) * 0.7, steps=4)
-    pg.mouse.up()
-    line('slid round the circle: the glow pen takes the colour', ev('__app.piece.tool') == 'glow' and ev('__app.piece.color') != '#4a8cff', ev('[__app.piece.tool, __app.piece.color]'))
-    ev(back)
-    tap(pg, 'core')
-    pg.mouse.click(200, 90)
-    pg.wait_for_timeout(100)
-    line('the colours opened and closed again without picking: still heat', ev('[__app.piece.tool, __app.ui.mode]') == ['heat', 'rest'])
+    wheel(pg)
     hold(pg, 'tool-glow')
     tap(pg, 'tip-ball')
     line('another tip: the glow pen with that shape', ev('[__app.piece.tool, __app.piece.tools.glow.tip, __app.piece.tools.glow.guest === undefined]') == ['glow', 'ball', True])
@@ -340,9 +410,13 @@ def kept(p):
     ready(pg)
     c = pg.evaluate(see)
     line('opened again: the same picture, and heat still in his hand', a == c, f'{a} / {c}')
-    line('a piece with heat in it says so in its version', pg.evaluate('__app.plain().v') == 5)
+    line('a piece with heat in it says so in its version', pg.evaluate('__app.plain().v') == 6)
     pg.evaluate("(() => { const p = __app.plain(); p.ops[0].dt = ['x']; window.__bad = p; })()")
     r = pg.evaluate("import('./js/keep.js').then(m => { const s = m.sound(structuredClone(window.__bad)); return [s.piece.ops.length, s.mended, s.left, s.piece.ops[0].dt.length === s.piece.ops[0].pts.length / 2]; })")
+    r2 = pg.evaluate("(() => { const p = __app.plain(); p.ops[0].heat = '<b>'; window.__bad = p; return import('./js/keep.js').then(m => { const s = m.sound(structuredClone(window.__bad)); return [s.piece.ops.length, s.mended, 'heat' in s.piece.ops[0]]; }); })()")
+    line('a heat nobody knows is laid as ember, not lost', r2 == [1, 1, False], r2)
+    r2 = pg.evaluate("import('./js/keep.js').then(m => [5, {}, 'foo', '#4a8cff'].map(of => { const p = __app.plain(); p.tools = structuredClone(p.tools); p.tools.heat.of = of; return m.sound(structuredClone(p)).piece.tools.heat.of || 'none'; }))")
+    line('a damaged heat in the pen\'s settings goes back to the spectrum', r2 == ['none', 'none', 'none', '#4a8cff'], r2)
     line('a line whose times were damaged is mended, not lost', r == [1, 1, 0, True], r)
     if OLD:
         rev = pg.evaluate("new Promise(r => { const q = indexedDB.open('crudus-lux'); q.onsuccess = () => { q.result.close(); r(1); }; })")
@@ -368,6 +442,7 @@ def main():
         ready(pg)
         pg.evaluate(HAND)
         colours(pg)
+        hues(pg)
         same(pg)
         meets(pg)
         held(pg)

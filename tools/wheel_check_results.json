@@ -213,7 +213,7 @@
   [
    "open and left alone, nothing moves and nothing is drawn",
    "PASS",
-   "0 at rest, 31 while sliding"
+   "0 at rest, 25 while sliding"
   ],
   [
    "without its graphics the circle is drawn plain and still works",

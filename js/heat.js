@@ -8,9 +8,11 @@
    A line keeps how long the hand took from point to point (dt, whole milliseconds). Points and times make the same heat everywhere:
    under the finger, after undo, on reopening, on the PC.
 
-   Contents: 1. the numbers  2. the heat a line has earned  3. the shaders  4. Heat, which lays it */
+   Contents: 1. the numbers  2. the heat a line has earned  3. the shaders  4. Heat, which lays it
+   Its colours are in js/hues.js (α1.2) */
 
 import { DB } from './db.js';
+import { wayOf } from './hues.js';
 
 const W = DB.story.w, H = DB.story.h;
 
@@ -133,6 +135,65 @@ void main() {
   o.rgb = max(under.rgb - look(was), 0.0) + look(now);
 }`;
 
+/* heat in colours (α1.2). Its way can go up and down in one channel (blue rises, sinks and comes back), so the picture alone can't say
+   how hot a spot is. So a layer with heat on it remembers it, spot by spot: the light that was there before, how hot it is, and which
+   heat. The same heat over it goes on from there. Another heat, or a spot erased or covered since: what is there now is just light, and
+   the new heat starts on it from cold. A faint light that came over it since stays. What is under heat gives way as that gets bright,
+   so heat always reads */
+const HUES = `#version 300 es
+precision highp float;
+precision highp int;
+uniform sampler2D uStroke, uUnder, uKept;
+uniform vec3 uWay[9];
+uniform float uFull;
+uniform uint uTag;              // which of the layer's heats this is: another one's heat is just light to it
+out vec4 o;
+
+vec3 look(float h) {
+  float at = clamp(h, 0.0, 1.0) * 8.0;
+  int i = min(int(at), 7);
+  return mix(uWay[i], uWay[i + 1], at - float(i));
+}
+/* how far what is under it gives way: as much as the heat is bright, so a dark edge never cuts a dark line into another light */
+float over(float h) {
+  vec3 c = look(h);
+  return 0.94 * smoothstep(0.0, 0.62, max(c.r, max(c.g, c.b)));
+}
+vec3 laid(vec3 ground, float h) { return ground * (1.0 - over(h)) + look(h); }
+
+/* what a spot remembers, in the 32 bits of one small pixel: its light (6 bits each, up to 2), its heat (9), which heat (5) */
+vec4 pack(vec3 ground, float h) {
+  uvec3 g = uvec3(clamp(ground * 31.5, 0.0, 63.0) + 0.5);
+  uint all = g.r | (g.g << 6) | (g.b << 12) | (uint(h * 511.0 + 0.5) << 18) | (uTag << 27);
+  return vec4(uvec4(all, all >> 8, all >> 16, all >> 24) & 255u) / 255.0;
+}
+vec4 unpack(vec4 p, out uint tag) {
+  uvec4 b = uvec4(p * 255.0 + 0.5);
+  uint all = b.r | (b.g << 8) | (b.b << 16) | (b.a << 24);
+  tag = all >> 27;
+  return vec4(vec3(uvec3(all, all >> 6, all >> 12) & 63u) / 31.5, float((all >> 18) & 511u) / 511.0);
+}
+
+void main() {
+  ivec2 ip = ivec2(gl_FragCoord.xy);
+  uint tag;
+  vec4 under = texelFetch(uUnder, ip, 0), was = texelFetch(uKept, min(ip, textureSize(uKept, 0) - 1), 0), kept = unpack(was, tag);
+  float more = texelFetch(uStroke, ip, 0).r;
+  if (more <= 0.0) { PASSED }
+  /* since heat left it: light that came over it stays, as long as it is faint; light that went says it was erased or covered */
+  vec3 since = under.rgb - laid(kept.rgb, kept.a);
+  float same = (tag == uTag && kept.a > 0.0 ? 1.0 : 0.0) * (1.0 - smoothstep(0.06, 0.3, length(min(since, 0.0)))) * (1.0 - smoothstep(0.3, 0.9, length(max(since, 0.0))));
+  /* on: hotter than it was. anew: heat on what is there now */
+  float on = min(1.0 - (1.0 - kept.a) * exp(-more), max(kept.a, uFull)), anew = min(1.0 - exp(-more), uFull);
+  LAID
+}`;
+/* into the layer: the light, and how much of the ground under the layer it hides */
+const FS_HUES = HUES.replace('PASSED', 'o = under; return;').replace('LAID', `
+  o = vec4(mix(laid(under.rgb, anew), max(laid(kept.rgb, on) + since, 0.0), same), max(under.a, over(mix(anew, on, same))));`);
+/* and what the layer remembers of it */
+const FS_KEEP = HUES.replace('PASSED', 'o = was; return;').replace('LAID', `
+  o = same > 0.5 ? pack(kept.rgb, on) : pack(under.rgb, anew);`);
+
 /* ---------- 4. laying it ---------- */
 
 /* how far from its line heat can be seen, in story pixels */
@@ -146,6 +207,8 @@ export class Heat {
     this.r = renderer;
     this.breath = renderer.program(VS, FS_BREATH);
     this.warm = renderer.program(VS_ALL, FS_WARM);
+    this.hues = renderer.program(VS_ALL, FS_HUES);
+    this.keep = renderer.program(VS_ALL, FS_KEEP);
     this.vao = gl.createVertexArray();
     this.buf = gl.createBuffer();
     gl.bindVertexArray(this.vao);
@@ -178,16 +241,41 @@ export class Heat {
     gl.disable(gl.BLEND);
   }
 
-  /* the stroke buffer's heat into a layer, over the layer as it was before the line. box: the part it can touch */
-  bake(t, under, box) {
-    const gl = this.gl, { p, u } = this.warm, C = DB.heat.climb;
+  /* the stroke buffer's heat into a layer, over the layer as it was before the line. box: the part it can touch. of: the line's mark,
+     which heat it is; a line without one is ember from before α1.2, laid as it always was. layer: the one that remembers its heat;
+     landing: the line is laid for good, so it does */
+  bake(t, under, box, of, layer, landing) {
+    const gl = this.gl, keeps = landing && this.canKeep(layer);
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(box[0], box[1], box[2], box[3]);
-    gl.useProgram(p);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, under.tex);
+    [this.r.stroke, under, layer.warmth || this.none()].forEach((from, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, from && from.tex);
+    });
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.r.stroke.tex);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(this.r.vao);
+    gl.viewport(0, 0, W, H);
+    const tag = this.tagOf(layer, of || 'ember');
+    if (of) this.pass(this.hues, t, of, tag);
+    else this.ember(t);
+    if (keeps) {                         /* an old line is remembered too, so new heat goes on from it */
+      this.pass(this.keep, this.next, of || 'ember', tag);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.next.fb);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, layer.warmth.fb);
+      const to = [box[0], box[1], box[0] + box[2], box[1] + box[3]];
+      gl.blitFramebuffer(...to, ...to, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.disable(gl.SCISSOR_TEST);
+  }
+
+  ember(t) {
+    const gl = this.gl, { p, u } = this.warm, C = DB.heat.climb;
+    gl.useProgram(p);
     gl.uniform1i(u.uStroke, 0);
     gl.uniform1i(u.uUnder, 1);
     gl.uniform2fv(u.uR, C.red);
@@ -196,10 +284,45 @@ export class Heat {
     gl.uniform3fv(u.uTop, DB.heat.top);
     gl.uniform1f(u.uFull, FEEL_HEAT.full);
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
-    gl.viewport(0, 0, W, H);
-    gl.disable(gl.BLEND);
-    gl.bindVertexArray(this.r.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.disable(gl.SCISSOR_TEST);
+  }
+
+  /* which of the layer's heats one is, from 1 to 31, in the order they came onto it. Past that the oldest number is used again */
+  tagOf(layer, of) {
+    const M = layer.warmth;
+    if (!M) return 1;
+    M.heats = M.heats || [];
+    const at = M.heats.lastIndexOf(of), n = M.heats.length;
+    if (at >= 0 && n - at <= 31) return 1 + at % 31;
+    M.heats.push(of);
+    return 1 + n % 31;
+  }
+
+  pass({ p, u }, into, of, tag) {
+    const gl = this.gl;
+    gl.useProgram(p);
+    gl.uniform1i(u.uStroke, 0);
+    gl.uniform1i(u.uUnder, 1);
+    gl.uniform1i(u.uKept, 2);
+    gl.uniform3fv(u['uWay[0]'], wayOf(of).flat());
+    gl.uniform1f(u.uFull, FEEL_HEAT.full);
+    gl.uniform1ui(u.uTag, tag);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, into.fb);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /* room for what a layer remembers, and for writing it beside itself first (it can't be read while it is written). A phone without
+     that room: the layer's heat starts over with every line */
+  canKeep(layer) {
+    if (layer === this.r.scratch) return false;            /* a pen's swash: shown once, nothing goes over it */
+    layer.warmth = layer.warmth || this.r.target('u8');    /* half the size of a layer */
+    this.next = this.next || this.r.target('u8');
+    return !!(layer.warmth && this.next);
+  }
+
+  /* a layer with no heat on it: one empty spot */
+  none() {
+    this.empty = this.empty || this.r.target(undefined, 1, 1);
+    return this.empty;
   }
 }

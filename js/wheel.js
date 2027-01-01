@@ -70,8 +70,9 @@ export function drawPlain(el, to, seat, m, soft) {
     el('path', { d: `M${a.x} ${a.y} A${seat.r} ${seat.r} 0 0 1 ${b.x} ${b.y}`, stroke: soft(pure((i + 0.5) * step)), 'stroke-width': DB.wheel.tube * 2, fill: 'none' }, to);
   }
   const at = pointOf(seat, m.h), long = (seat.foot - seat.head) / 12;
-  el('circle', { cx: at.x, cy: at.y, r: DB.wheel.knob, fill: soft(pure(m.h)), stroke: '#000', 'stroke-width': 3 }, to);
+  if (seat.aim !== false) el('circle', { cx: at.x, cy: at.y, r: DB.wheel.knob, fill: soft(pure(m.h)), stroke: '#000', 'stroke-width': 3 }, to);
   el('circle', { cx: seat.x, cy: seat.y, r: seat.r * DB.wheel.drop, fill: soft(hexOf(m)), stroke: DB.lamp.dim, 'stroke-width': 1 }, to);
+  if (seat.rods === false) return;             /* heat has no rods (α1.2) */
   seat.slides.forEach((x, side) => {
     for (let i = 0; i < 12; i++) {
       const u = (i + 0.5) / 12, c = side ? { h: m.h, s: m.s, v: u } : { h: m.h, s: u, v: Math.max(0.3, m.v) };

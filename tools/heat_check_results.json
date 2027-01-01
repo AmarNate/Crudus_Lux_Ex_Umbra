@@ -2,17 +2,17 @@
  {
   "what": "a quick line is red",
   "result": "PASS",
-  "note": "[245, 53, 0]"
+  "note": "[245, 56, 0]"
  },
  {
   "what": "slower is hotter, every step of the way",
   "result": "PASS",
-  "note": "[[245, 53, 0], [245, 74, 0], [245, 126, 0], [245, 208, 35]]"
+  "note": "[[245, 56, 0], [245, 76, 0], [245, 125, 0], [245, 206, 41]]"
  },
  {
   "what": "going over it again adds up: red, orange, yellow, white",
   "result": "PASS",
-  "note": "[[245, 61, 0], [245, 193, 13], [245, 233, 118], [245, 234, 180], [245, 234, 204], [245, 234, 212], [245, 234, 215], [245, 234, 215], [245, 234, 215]]"
+  "note": "[[245, 64, 0], [245, 190, 27], [245, 227, 118], [245, 234, 171], [245, 234, 191], [245, 234, 202], [245, 234, 209], [245, 234, 209], [245, 234, 209]]"
  },
  {
   "what": "never a colour that is not on the way from black to white (no green, no blue), after every one of nine passes",
@@ -22,37 +22,137 @@
  {
   "what": "white in the middle, and never the screen's own white",
   "result": "PASS",
-  "note": "[245, 234, 215], most 215"
+  "note": "[245, 234, 209], most 211"
  },
  {
   "what": "from the outside in: black, then red, then yellow, then white",
   "result": "PASS",
-  "note": "lit from pixel [70, 79, 86]"
+  "note": "lit from pixel [69, 79, 86]"
  },
  {
   "what": "no hard step between two warmths, gone over twice",
   "result": "PASS",
-  "note": "biggest step 29 of 255"
+  "note": "biggest step 28 of 255"
  },
  {
   "what": "no beads along a line, from a hair to the widest",
   "result": "PASS",
-  "note": "[[0, 285, 285], [0.1, 242, 242], [0.3, 290, 290], [0.6, 304, 304], [0.78, 325, 325], [1, 395, 395]]"
+  "note": "[[0, 286, 287], [0.1, 245, 245], [0.3, 293, 293], [0.6, 307, 308], [0.78, 326, 326], [1, 394, 395]]"
  },
  {
   "what": "softness: a steep edge at the bottom, a long one at the top",
   "result": "PASS",
-  "note": "the edge is 8 and 33 pixels"
+  "note": "the edge is 10 and 45 pixels"
  },
  {
   "what": "climb: the same 0.6 seconds held, hotter the higher the string; all the way down it does not climb",
   "result": "PASS",
-  "note": "[[44, 0, 0], [245, 186, 7], [245, 234, 165]]"
+  "note": "[[55, 0, 0], [245, 183, 21], [245, 234, 162]]"
+ },
+ {
+  "what": "heat in the whole spectrum: nine passes climb its own way to white, never off it",
+  "result": "PASS",
+  "note": "[[0.45, 0.001], [0.69, 0.003], [0.83, 0.003], [0.91, 0.005], [0.95, 0.005], [0.97, 0.006], [0.99, 0.006], [0.99, 0.007], [0.99, 0.007]]"
+ },
+ {
+  "what": "heat in ember: nine passes climb its own way to white, never off it",
+  "result": "PASS",
+  "note": "[[0.45, 0.001], [0.69, 0.002], [0.83, 0.003], [0.91, 0.003], [0.95, 0.003], [0.97, 0.003], [0.98, 0.003], [0.98, 0.003], [0.99, 0.003]]"
+ },
+ {
+  "what": "heat in #4a8cff: nine passes climb its own way to white, never off it",
+  "result": "PASS",
+  "note": "[[0.45, 0.0], [0.69, 0.001], [0.83, 0.001], [0.91, 0.001], [0.95, 0.002], [0.97, 0.002], [0.98, 0.002], [0.98, 0.003], [0.98, 0.003]]"
+ },
+ {
+  "what": "heat in #63b8be: nine passes climb its own way to white, never off it",
+  "result": "PASS",
+  "note": "[[0.45, 0.0], [0.69, 0.0], [0.83, 0.0], [0.91, 0.0], [0.95, 0.0], [0.97, 0.0], [0.98, 0.0], [0.98, 0.001], [0.98, 0.001]]"
+ },
+ {
+  "what": "heat in #ffffff: nine passes climb its own way to white, never off it",
+  "result": "PASS",
+  "note": "[[0.45, 0], [0.69, 0.0], [0.83, 0], [0.91, 0.0], [0.95, 0], [0.97, 0], [0.98, 0], [0.98, 0.0], [0.98, 0.0]]"
+ },
+ {
+  "what": "heat in #ac3827: nine passes climb its own way to white, never off it",
+  "result": "PASS",
+  "note": "[[0.45, 0.0], [0.69, 0.001], [0.83, 0.001], [0.91, 0.001], [0.95, 0.001], [0.97, 0.001], [0.98, 0.001], [0.98, 0.001], [0.98, 0.002]]"
+ },
+ {
+  "what": "the spectrum from the outside in: blue, violet and magenta, red, yellow",
+  "result": "PASS",
+  "note": "first seen at pixel [95, 104, 109, 116], most 139"
+ },
+ {
+  "what": "no hard step between two of its colours",
+  "result": "PASS",
+  "note": "biggest step 38 of 255"
+ },
+ {
+  "what": "over other heat, frame by frame, after undo and redo, painted again: the very same picture",
+  "result": "PASS",
+  "note": "{'a': 862835141, 'c': 862835141, 'd': 862835141, 'none': 503656901}"
+ },
+ {
+  "what": "what he sees under the finger is what lands, also over heat",
+  "result": "PASS",
+  "note": "0"
+ },
+ {
+  "what": "over the glow pen: it reads as heat, with no seam where the two meet",
+  "result": "PASS",
+  "note": "{'most': 0.014237815734202472, 'at': 665, 'o': [0.49510544403872936, 0.13816570494609628]}"
+ },
+ {
+  "what": "two heats crossing leave no dark spot",
+  "result": "PASS",
+  "note": "0.425537109375"
+ },
+ {
+  "what": "erased, a spot is cold again: the next line starts there from nothing",
+  "result": "PASS",
+  "note": "[[0.45627715903231714, 0.0005542570207982482], [0.45627715903231714, 0.0005542570207982482]]"
+ },
+ {
+  "what": "the piece says it has heat in colours; the key offered with the spectrum is green; ember over it stays warm",
+  "result": "PASS",
+  "note": "{'v': 6, 'k': 'green', 'c': [245, 83, 7], 'p': [245, 83, 0]}"
+ },
+ {
+  "what": "a line from before says nothing, and is ember as it was",
+  "result": "PASS",
+  "note": "[245, 83, 0]"
+ },
+ {
+  "what": "ember over the white heat of an old line stays white",
+  "result": "PASS",
+  "note": "[[1.349609375, 1.2890625, 1.18359375, 0], [1.349609375, 1.2890625, 1.1845703125, 0.93994140625]]"
+ },
+ {
+  "what": "a faint light beside it since doesn't make hot heat cold",
+  "result": "PASS",
+  "note": "[[1.2783203125, 1.1357421875, 0.64013671875, 0.93994140625], [1.3056640625, 1.189453125, 0.83154296875, 0.93994140625]]"
+ },
+ {
+  "what": "at the far edge of a glow, heat begins without a step",
+  "result": "PASS",
+  "note": "0.00048828125"
+ },
+ {
+  "what": "a layer without heat left on it remembers nothing",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "on a lighter ground its hot middle stays the colour it is",
+  "result": "PASS",
+  "note": "[[243, 209, 81], [243, 208, 78]]"
  },
  {
   "what": "drawn frame by frame, all at once, after undo and redo, painted again: the very same picture",
   "result": "PASS",
-  "note": "{'a': 208163269, 'b': 208163269, 'c': 208163269, 'd': 208163269, 'none': 2353009093}"
+  "note": "{'a': 1752347077, 'b': 1752347077, 'c': 1752347077, 'd': 1752347077, 'none': 2353009093}"
  },
  {
   "what": "what he sees under the finger is what lands",
@@ -67,22 +167,22 @@
  {
   "what": "a phone that hung for half a minute burns no hole",
   "result": "PASS",
-  "note": "[245, 123, 0]"
+  "note": "[245, 122, 0]"
  },
  {
-  "what": "over his other pens it only ever warms: nothing gets darker, nothing is covered",
+  "what": "over his other pens it reads as heat: what is under it gives way, and a little beside it nothing changed (α1.2; ember used to add to them)",
   "result": "PASS",
-  "note": "{'less': 0, 'cover': 0, 'on': [245, 131, 60], 'off': [25, 46, 84]}"
+  "note": "{'less': 1.27783203125, 'cover': 0.93994140625, 'on': [245, 82, 4], 'off': [25, 46, 84], 'way': [[0.5088733982661378, 0.10934626610568313], [0.5, 0.055195557636801285]], 'was': [25, 46, 84]}"
  },
  {
   "what": "the eraser takes it away, undo brings it back, shadow covers it, the blend brush works in it",
   "result": "PASS",
-  "note": "{'a': [245, 118, 0], 'b': [0, 0, 0], 'c': [245, 118, 0], 'd': [0, 0, 0], 'e': [240, 64, 0]}"
+  "note": "{'a': [245, 118, 0], 'b': [0, 0, 0], 'c': [245, 118, 0], 'd': [0, 0, 0], 'e': [239, 63, 0]}"
  },
  {
   "what": "the mesh catches it like any line",
   "result": "PASS",
-  "note": "31 strands"
+  "note": "43 strands"
  },
  {
   "what": "and is not drawn to the spot where heat was held",
@@ -92,57 +192,57 @@
  {
   "what": "on another layer it is its own heat; the two still add up to a warm colour",
   "result": "PASS",
-  "note": "{'both': [247, 84, 0], 'one': [245, 83, 0], 'odd': False}"
+  "note": "{'both': [246, 85, 0], 'one': [245, 84, 0], 'odd': False}"
  },
  {
   "what": "saved see-through it is there; the key colour offered is not a warm one",
   "result": "PASS",
-  "note": "{'c': [247, 87, 0, 245], 'key': 'blue'}"
+  "note": "{'c': [247, 88, 0, 245], 'key': 'blue'}"
  },
  {
   "what": "finger mode: pressed and held without moving, it climbs by itself to white",
   "result": "PASS",
-  "note": "[[119, 0, 0], [245, 169, 0], [245, 234, 182], [245, 234, 215]]"
+  "note": "[[122, 0, 0], [245, 181, 19], [245, 234, 181], [245, 234, 209]]"
  },
  {
   "what": "finger mode: and spreads as it climbs",
   "result": "PASS",
-  "note": "[31, 42, 47, 50] story px"
+  "note": "[34, 43, 48, 51] story px"
  },
  {
   "what": "finger mode: at the end of a line, held, the heat gathers at the tip",
   "result": "PASS",
-  "note": "tip [245, 234, 193], a little before it [245, 225, 80]"
+  "note": "tip [245, 234, 187], a little before it [245, 231, 138]"
  },
  {
   "what": "pen mode: pressed and held without moving, it climbs by itself to white",
   "result": "PASS",
-  "note": "[[245, 43, 0], [245, 206, 31], [245, 234, 193], [245, 234, 215]]"
+  "note": "[[244, 32, 0], [245, 215, 53], [245, 234, 190], [245, 234, 209]]"
  },
  {
   "what": "pen mode: and spreads as it climbs",
   "result": "PASS",
-  "note": "[38, 43, 47, 50] story px"
+  "note": "[39, 45, 48, 51] story px"
  },
  {
   "what": "pen mode: at the end of a line, held, the heat gathers at the tip",
   "result": "PASS",
-  "note": "tip [245, 234, 194], a little before it [245, 226, 83]"
+  "note": "tip [245, 234, 188], a little before it [245, 230, 136]"
  },
  {
   "what": "pen mode, steady all the way up: a slow line is even from end to end, no beads, no hot start",
   "result": "PASS",
-  "note": "size, points a second, coolest and hottest: [[0.6, 100, 325, 325, 257], [0.45, 150, 301, 301, 246], [0.78, 60, 421, 424, 296], [0.78, 250, 328, 330, 250]]"
+  "note": "size, points a second, coolest and hottest: [[0.6, 100, 326, 327, 262], [0.45, 150, 304, 305, 251], [0.78, 60, 430, 432, 299], [0.78, 250, 329, 331, 255]]"
  },
  {
   "what": "pen mode: stopped in the middle of a slow line, only the tip heats, not a spot behind it",
   "result": "PASS",
-  "note": "[325, 325, 607]"
+  "note": "[326, 327, 602]"
  },
  {
   "what": "a held hand is never quite still, and it climbs all the same",
   "result": "PASS",
-  "note": "[325, 325, 694]"
+  "note": "[326, 327, 688]"
  },
  {
   "what": "pen mode: his hand comes to rest while the pen is held: the burn stays, and the hand burns nothing",
@@ -177,12 +277,12 @@
  {
   "what": "tapped, it is in his hand: size, softness and climb, no core, one line saying how",
   "result": "PASS",
-  "note": "{'tool': 'heat', 'names': ['size', 'softness', 'opacity'], 'say': 'slow is hotter · hold still and it climbs', 'red': 24212, 'white': 142, 'word': True, 'core': False, 'pen': '#e46a1c'}"
+  "note": "{'tool': 'heat', 'names': ['size', 'softness', 'opacity'], 'say': 'slow is hotter · hold still and it climbs', 'red': 24840, 'white': 142, 'word': True, 'core': False, 'pen': '#e46a1c'}"
  },
  {
   "what": "the swash over the strings shows the climb, red to white",
   "result": "PASS",
-  "note": "24212 red, 142 white pixels"
+  "note": "24840 red, 142 white pixels"
  },
  {
   "what": "the chamber is lit like an ember while he holds it",
@@ -205,22 +305,47 @@
   "note": "heat"
  },
  {
-  "what": "a colour picked while he holds heat: the glow pen, in that colour",
+  "what": "the chip beside its strings opens its colours: the ring, the spectrum, ember, no rods, no black",
+  "result": "PASS",
+  "note": "['heat-all', 'heat-ember', 'wheel-ring', 'wheel-take']"
+ },
+ {
+  "what": "until he picks another one it is the whole spectrum",
   "result": "PASS",
   "note": ""
  },
  {
-  "what": "the drop in the circle says draw, in its colour: so it does",
+  "what": "a colour picked: heat in that colour, and the heat pen stays in his hand",
+  "result": "PASS",
+  "note": "['heat', '#4a8cff', 'rest', '#d12d69']"
+ },
+ {
+  "what": "slid round the ring: heat in that colour, the other pens keep theirs",
+  "result": "PASS",
+  "note": "['heat', '#00ff40', 'colours', '#d12d69']"
+ },
+ {
+  "what": "the drop goes back to drawing with it",
   "result": "PASS",
   "note": ""
  },
  {
-  "what": "slid round the circle: the glow pen takes the colour",
+  "what": "ember is one tap away",
   "result": "PASS",
-  "note": "['glow', '#00ff40']"
+  "note": ""
  },
  {
-  "what": "the colours opened and closed again without picking: still heat",
+  "what": "and so is the whole spectrum",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "black scooped up is no heat: he keeps the one he had",
+  "result": "PASS",
+  "note": ""
+ },
+ {
+  "what": "the pencil's circle is the one it was, with its rods",
   "result": "PASS",
   "note": ""
  },
@@ -287,12 +412,22 @@
  {
   "what": "opened again: the same picture, and heat still in his hand",
   "result": "PASS",
-  "note": "[3458054747, 'heat', 'heat', 1, 40] / [3458054747, 'heat', 'heat', 1, 40]"
+  "note": "[2745490826, 'heat', 'heat', 1, 40] / [2745490826, 'heat', 'heat', 1, 40]"
  },
  {
   "what": "a piece with heat in it says so in its version",
   "result": "PASS",
   "note": ""
+ },
+ {
+  "what": "a heat nobody knows is laid as ember, not lost",
+  "result": "PASS",
+  "note": "[1, 1, False]"
+ },
+ {
+  "what": "a damaged heat in the pen's settings goes back to the spectrum",
+  "result": "PASS",
+  "note": "['none', 'none', 'none', '#4a8cff']"
  },
  {
   "what": "a line whose times were damaged is mended, not lost",
@@ -307,6 +442,6 @@
  {
   "what": "no page errors",
   "result": "PASS",
-  "note": "['warning [.WebGL-0x16540037d600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels', 'warning [.WebGL-0x165400376a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels', 'warning [.WebGL-0x165400376a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels']"
+  "note": "['warning [.WebGL-0xdac003bca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels', 'warning [.WebGL-0xdac003b8200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels', 'warning [.WebGL-0xdac003b8200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels']"
  }
 ]

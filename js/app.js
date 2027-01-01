@@ -12,6 +12,7 @@ import { Home } from './home.js';
 import { PhoneLink } from './link.js';
 import { linkIdOf } from './scan.js';
 import { FEEL_HEAT } from './heat.js';
+import { heatOf, huesOf, inkOfHeat } from './hues.js';
 import { Photo } from './photo.js';
 
 const W = DB.story.w, H = DB.story.h;
@@ -56,6 +57,10 @@ export const app = {
   },
   rebuild(L) {
     this.r.clear(L.t, [0, 0, 0, 0]);
+    if (L.t.warmth && !this.piece.ops.some(op => op.tool === 'heat' && op.layer === L.id)) {      /* no heat left on it, nothing to remember (α1.2) */
+      this.r.free(L.t.warmth);
+      L.t.warmth = null;
+    }
     for (const op of this.piece.ops) if (op.k === 'stroke' && op.layer === L.id) { ensureWeb(this.r, op); this.r.paintStroke(op, L.t); }
   },
   addLayer(sketch) {
@@ -173,11 +178,12 @@ export const app = {
     const tool = this.piece.tool;
     const spec = {
       layer: this.activeLayer().id, tool,
-      color: tool === 'shadow' || tool === 'eraser' || tool === 'blend' ? '#000000' : tool === 'heat' ? DB.heat.ember : this.piece.color,
+      color: tool === 'shadow' || tool === 'eraser' || tool === 'blend' ? '#000000' : tool === 'heat' ? inkOfHeat(heatOf(s)) : this.piece.color,
       size: s.size, softness: tool === 'mesh' ? 0 : (s.softness || 0), opacity: s.opacity,   /* pencil softness: α0.4.1 */
       taper: s.taper, seed: Math.random(), catch: tool === 'mesh' ? (s.catch || 0) : 0
     };
     if (tool === 'blend') spec.wet = 1;                    /* wet paint (α0.9): lines without it are laid by the old melt */
+    if (tool === 'heat') spec.heat = heatOf(s);            /* which heat (α1.2) */
     if (tool === 'glow' && s.core) spec.core = s.core;     /* the light pen (α0.4): his own core colour */
     const tip = shapes.tipOf(tool, s);
     if (tip) {
@@ -280,6 +286,7 @@ export const app = {
       pts: s.pts.map(v => Math.round(v * 10) / 10), w: s.w ? s.w.map(v => Math.round(v * 1000) / 1000) : null
     };
     if (s.wet) op.wet = 1;
+    if (s.heat) op.heat = s.heat;
     if (s.dt) op.dt = s.dt;
     if (s.core) op.core = s.core;
     if (s.scale) op.scale = s.scale;
@@ -378,6 +385,7 @@ export const app = {
     let v = tips.some(shapes.isFlat) ? DB.piece.flat : tips.length ? DB.piece.shapes : DB.piece.plain;
     if (all.some(op => op.wet)) v = DB.piece.wet;
     if (p.tool === 'heat' || all.some(op => op.tool === 'heat')) v = DB.piece.heat;
+    if (all.some(op => op.heat)) v = DB.piece.hues;
     return Object.assign({}, p, { v, layers: p.layers.map(meta), ops: p.ops.slice(), redo: p.redo.slice() });
   },
   /* something about the keeping changed: the build page's numbers follow */
@@ -443,8 +451,10 @@ export const app = {
     const hues = [];
     for (const op of this.piece.ops) {
       if (op.k !== 'stroke' || op.tool === 'shadow' || op.tool === 'eraser' || op.tool === 'blend') continue;
-      const h = hueOf(op.color);
-      if (h !== null && !hues.includes(h)) hues.push(h);
+      for (const c of op.heat ? huesOf(op.heat) : [op.color]) {
+        const h = hueOf(c);
+        if (h !== null && !hues.includes(h)) hues.push(h);
+      }
     }
     let best = DB.keys[0], far = -1;
     for (const k of DB.keys) {

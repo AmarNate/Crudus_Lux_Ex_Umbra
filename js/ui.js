@@ -7,6 +7,7 @@ import { askMotion } from './link.js';
 import { scanCode, unlockDirect } from './scan.js';
 import { PATCHES } from './patches.js';
 import { inkOf, isFlat, lampFor, stringsOf, tipOf, tipsFor, wordOf } from './shapes.js';
+import { dark, heatOf, shade, signOf } from './hues.js';
 import { preview } from './swash.js';
 import { FEEL_HEAT } from './heat.js';
 import { drawPlain, hexOf, partsOf, placeAt, seatOf } from './wheel.js';
@@ -1164,13 +1165,12 @@ export class UI {
     this.app.scheduleSave();
   }
 
-  /* a colour for the pen in hand. The heat pen has none: asking for one puts the glow pen back in his hand (α1.0) */
+  /* a colour for the pen in hand. The heat pen has its own, apart from the other pens': heat in that colour (α1.2; until then asking
+     for one put the glow pen back in his hand: "If I choose anything other than orange, it goes off") */
   takeColour(c) {
-    const p = this.app.piece, lamp = lampFor(p.tool);
-    p.color = c;
-    if (lamp === p.tool) return;
-    p.tool = lamp;
-    delete p.tools[lamp].guest;
+    const p = this.app.piece;
+    if (p.tool !== 'heat') p.color = c;
+    else if (!dark(c)) p.tools.heat.of = c;      /* black is no heat: scooped, he keeps the one he had */
   }
 
   icon(d, x, y, colour, opts = {}, parent = this.svg) {
@@ -1381,11 +1381,12 @@ export class UI {
     const app = this.app, tool = app.piece.tool, s = app.settings(tool), c = inkOf(app.piece);
     const lampC = (tool === 'shadow' || tool === 'eraser' || tool === 'blend' || c === '#000000') ? DB.lamp.catch : lampOf(c);
     const names = stringsOf(tool, s, this.pen), tips = tipsFor(lampFor(tool)), glow = tool === 'glow';
-    const t = this.tools.find(x => x.id === lampFor(tool)), R = this.room(names.length + (glow ? 1 : 0), tips.length);
+    const t = this.tools.find(x => x.id === lampFor(tool)), R = this.room(names.length + (glow || tool === 'heat' ? 1 : 0), tips.length);
     if (!this.lux.ok) el('rect', { x: 0, y: this.vt + 48, width: this.vw, height: this.edgeY() - this.vt - 48, fill: '#020506', 'fill-opacity': 0.9 }, this.svg);
     this.scene.strings = { list: names.map((n, i) => ({ id: n, x: R.x[i], v: this.level(s, n) })), foot: R.foot, head: R.head, pen: { x: t.x, y: this.land ? R.foot : t.y - 7 }, c: lampC };
     names.forEach((name, i) => this.string(name, R, R.x[i], s, tool, lampC));
     if (glow) this.coreChip(R.x[names.length], R.head + 6, s, lampC);
+    if (tool === 'heat') this.heatChip(R.x[names.length], R.head + 6, heatOf(s));
     if (tips.length) this.tips(tips, tool === 'heat' ? 'heat' : s.tip || 'line', R.tips, lampC);
     this.showSwash(R.swash, tool, s);
   }
@@ -1487,7 +1488,7 @@ export class UI {
 
   /* heat, small: three warmths one inside the other, as a thermal picture draws them. On, they are lit; off, they are teal */
   heatMark(x, y, r, g, on) {
-    const C = on ? DB.heat.mark : [DB.lamp.off, DB.lamp.dim, DB.lamp.catch];
+    const C = on ? signOf(heatOf(this.app.piece.tools.heat)) : [DB.lamp.off, DB.lamp.dim, DB.lamp.catch];
     const blob = (k, dx, dy) => {
       const a = r * k, cx = x + dx * r, cy = y + dy * r;
       return `M${cx - a} ${cy + a * 0.1} C${cx - a} ${cy - a * 0.75} ${cx - a * 0.2} ${cy - a * 1.15} ${cx + a * 0.35} ${cy - a * 0.9}`
@@ -1497,6 +1498,22 @@ export class UI {
     el('path', { d: blob(1.12, 0, 0), fill: C[0], filter: on ? 'url(#gTight)' : 'url(#gSoft)' }, g);
     el('path', { d: blob(0.7, 0.06, 0.12), fill: C[1] }, g);
     el('path', { d: blob(0.34, 0.1, 0.2), fill: C[2] }, g);
+  }
+
+  /* a heat as a drop of it (α1.2): white in the middle, out through its colours into the dark */
+  heatDrop(x, y, r, of, to = this.svg) {
+    const id = 'hd' + (this.gid++), g = el('radialGradient', { id, gradientUnits: 'userSpaceOnUse', cx: x, cy: y, r }, this.defs);
+    for (let i = 0; i <= 12; i++) el('stop', { offset: i / 12, 'stop-color': shade(of, 0.98 - 0.94 * (i / 12) ** 1.25) }, g);
+    return el('circle', { cx: x, cy: y, r, fill: `url(#${id})`, 'pointer-events': 'none' }, to);
+  }
+
+  /* beside the heat pen's strings: which heat is in his hand. Tap it for the others */
+  heatChip(x, y, of) {
+    const g = el('g', { 'data-tour': 'heat-colour' }, this.svg);
+    this.heatDrop(x, y, 12, of, g);
+    el('text', { x, y: this.lux.ok ? y - 20 : y + 26, 'font-size': 12, fill: this.T().text, 'text-anchor': 'middle' }, g).textContent = 'colour';
+    const hit = el('rect', { x: x - 22, y: y - 22, width: 44, height: 44, fill: 'transparent', 'data-hit': 'heat-colour' }, g);
+    this.press(hit, () => this.setMode('colours'));
   }
 
   /* light falling across a small shape from its top left, in one colour */
@@ -1614,8 +1631,10 @@ export class UI {
       this.app.scheduleSave();
       this.setMode('rest');
     };
-    const ramp = c => () => this.setMode('ramp', { rampBase: c });
-    const dim = this.mode === 'ramp', held = p.tool === 'heat' ? null : p.color;      /* heat is none of the colours (α1.0) */
+    /* heat runs from dark to white by itself: a colour has no ramp there, and black no heat (α1.2) */
+    const ramp = c => (this.hotWheel() ? null : () => this.setMode('ramp', { rampBase: c }));
+    const dim = this.mode === 'ramp', hot = this.hotWheel();
+    const held = hot ? heatOf(p.tools.heat) : p.color;
     let from = this.core;                    /* a ramp pours out of its own colour (α0.6) */
     /* α0.4.4: on a narrower phone the outer arc draws in so every dot stays on the screen, and rises so none touch; under
        360 wide the inner one draws in with it */
@@ -1627,8 +1646,9 @@ export class UI {
       if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
       if (this.rampBase === c) from = pt;
     });
-    this.arc(DB.igNine.length, out, O.from, O.to, up).forEach((pt, i) => {
-      const c = DB.igNine[i];
+    const nine = hot ? DB.igNine.filter(c => c !== '#000000') : DB.igNine;
+    this.arc(nine.length, out, O.from, O.to, up).forEach((pt, n) => {
+      const c = nine[n], i = DB.igNine.indexOf(c);
       const g = this.dot(pt, c, held === c || (dim && this.rampBase === c), 12, pick(c), ramp(c), 'ig-' + i, { alpha: dim && this.rampBase !== c ? 0.2 : 1 });
       if (dim && this.rampBase !== c) g.setAttribute('opacity', 0.25);
       if (this.rampBase === c) from = pt;
@@ -1657,13 +1677,16 @@ export class UI {
      The pen (or, opened from the glow pen's core, the core) takes the colour while he slides, so there is nothing to confirm:
      the drop in the middle, or a tap on the drawing, goes back to drawing */
   wheel(seat) {
-    const p = this.app.piece, g = p.tools.glow;
-    const now = this.coreMode ? g.core || '#ffffff' : p.color;      /* no core of its own: the neon's white */
+    const p = this.app.piece, g = p.tools.glow, hot = this.hotWheel(), heat = heatOf(p.tools.heat), hue = heat[0] === '#' ? heat : null;
+    const now = this.coreMode ? g.core || '#ffffff' : hot ? hue || p.color : p.color;      /* no core of its own: the neon's white */
     if (!this.mix) this.mix = Object.assign(partsOf(now, null), { own: false });
     const m = this.mix, T = this.T(), c = hexOf(m);
-    this.scene.wheel = Object.assign({ h: m.h, s: m.s, v: m.v, c }, seat);
-    if (!this.lux.ok) drawPlain(el, this.svg, seat, m, lampOf);
-    this.entering(this.svg, () => this.wheelWords(seat, T));
+    this.scene.wheel = Object.assign({ h: m.h, s: m.s, v: m.v, c: hot ? '#020506' : c, rods: !hot, aim: !hot || !!hue }, seat);
+    if (!this.lux.ok) drawPlain(el, this.svg, this.scene.wheel, m, lampOf);
+    this.entering(this.svg, () => {
+      if (hot) this.hotWords(seat, T, heat);
+      else this.wheelWords(seat, T);
+    });
     /* the band that takes the finger; on a small circle it gives its inner side to the drop */
     const from = Math.max(23, seat.r - DB.wheel.touch / 2), to = seat.r + DB.wheel.touch / 2;
     const ring = el('circle', { cx: seat.x, cy: seat.y, r: (from + to) / 2, fill: 'none', stroke: 'transparent', 'stroke-width': to - from, 'data-hit': 'wheel-ring' }, this.svg);
@@ -1675,7 +1698,7 @@ export class UI {
       if (m.v < 0.06) m.v = 1;
     };
     this.slides(ring, turn);
-    ['vivid', 'light'].forEach((name, i) => {
+    if (!hot) ['vivid', 'light'].forEach((name, i) => {
       const x = seat.slides[i];
       const hit = el('rect', { x: x - 22, y: seat.head - 12, width: 44, height: seat.foot - seat.head + 24, fill: 'transparent', 'data-hit': 'wheel-' + name }, this.svg);
       hit.style.pointerEvents = 'all';
@@ -1688,7 +1711,6 @@ export class UI {
     take.style.pointerEvents = 'all';
     /* pulled out toward the ring, the drop turns it: the beam between them asks for just that */
     this.slides(take, turn, () => {
-      if (!this.coreMode) this.takeColour(p.color);      /* it says draw, in that colour: so he does, also when he held heat (α1.0) */
       this.app.scheduleSave();
       this.setMode(this.coreMode ? 'strings' : 'rest');
     });
@@ -1696,6 +1718,33 @@ export class UI {
     [['circle', seat.r + DB.wheel.knob + 4], ['drop', seat.r * DB.wheel.drop + 4]].forEach(([name, r]) => {
       el('circle', { cx: seat.x, cy: seat.y, r, fill: 'none', 'pointer-events': 'none', 'data-tour': 'wheel-' + name }, this.svg);
     });
+  }
+
+  /* the circle while he holds heat (α1.2, his: "make a specific wheel for the heat pen"). The drop in the middle is his heat as it
+     burns; the ring gives heat in one colour; on its two sides stand the two that are more than one: the whole spectrum, and ember.
+     The guide's tour shows the ordinary circle, which its steps are about */
+  hotWheel() { return this.app.piece.tool === 'heat' && !this.coreMode && !(this.guide && this.guide.tour); }
+
+  hotWords(seat, T, heat) {
+    const word = (x, y, t, size, fill) => {
+      el('text', { x, y, 'font-size': size, fill, 'text-anchor': 'middle', 'pointer-events': 'none' }, this.svg).textContent = t;
+    };
+    const drop = seat.r * DB.wheel.drop, under = (seat.r - DB.wheel.tube - drop) / 2;
+    this.heatDrop(seat.x, seat.y, drop, heat);
+    if (under > 11) word(seat.x, seat.y + drop + under + 4, 'draw', under > 18 ? 14 : 12, 'var(--pen-text)');
+    [['all', 'spectrum'], ['ember', 'ember']].forEach(([of, name], i) => {
+      const x = seat.slides[i], y = seat.y - 8, on = heat === of;
+      this.heatDrop(x, y, 20, of);
+      if (on) el('circle', { cx: x, cy: y, r: 25, fill: 'none', stroke: DB.lamp.catch, 'stroke-width': 1.4, filter: 'url(#gSoft)', 'pointer-events': 'none' }, this.svg);
+      word(x, y + 43, name, 12, on ? 'var(--pen-text)' : T.text);
+      const hit = el('rect', { x: x - 30, y: y - 30, width: 60, height: 80, fill: 'transparent', 'data-hit': 'heat-' + of, role: 'button', 'aria-label': 'heat: ' + name }, this.svg);
+      this.press(hit, () => {
+        this.takeColour(of);
+        this.app.scheduleSave();
+        this.setMode('rest');
+      });
+    });
+    word(this.core.x, seat.hint, 'the ring is heat in one colour', 12, T.text);
   }
 
   wheelWords(seat, T) {
@@ -1717,8 +1766,8 @@ export class UI {
   slides(hit, set, tapped) {
     hit.addEventListener('pointerdown', e => {
       if (this.mixing) return;                 /* one finger at a time */
-      const m = this.mix, was = Object.assign({}, m), before = this.coreMode ? this.app.piece.tools.glow.core : this.app.piece.color;
-      const pen = this.app.piece.tool;
+      const m = this.mix, was = Object.assign({}, m), p = this.app.piece;
+      const before = this.coreMode ? p.tools.glow.core : p.tool === 'heat' ? heatOf(p.tools.heat) : p.color;
       let gone = !tapped;
       const done = () => {
         const tap = !gone;
@@ -1742,7 +1791,6 @@ export class UI {
         gone = true;
         Object.assign(m, was);
         this.giveColour(before);
-        if (pen !== this.app.piece.tool) this.pickTip(pen);      /* the heat pen he held is back too */
         done();
       });
     });
